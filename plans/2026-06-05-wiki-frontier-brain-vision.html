@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision: The Wiki as a Frontier-Tracking Research Brain (2026-06-05)</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--ink:#e6e8ec;--muted:#9aa3af;--accent:#c8956b;--line:#272b34;--ok:#5fb37a;--warn:#d9a441;--risk:#d97070;--code:#11141a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;padding:48px 20px}
+  main{max-width:900px;margin:0 auto}
+  .eyebrow{color:var(--muted);font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:30px;margin:0 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:0 0 22px}
+  h2{font-size:19px;margin:36px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  h3{font-size:15px;margin:20px 0 6px;color:var(--accent)}
+  p,li{color:var(--ink)}
+  code{background:var(--code);padding:1px 6px;border-radius:4px;font:13px/1.5 ui-monospace,Consolas,monospace;color:#d7c3a8}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:16px;overflow:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0}
+  .tag{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin-right:6px}
+  .tag.new{color:var(--accent);border-color:var(--accent)}
+  .tag.ok{color:var(--ok);border-color:var(--ok)}
+  .tag.todo{color:var(--muted)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .risk{color:var(--risk)}
+  ul{margin:8px 0;padding-left:22px} li{margin:5px 0}
+  table{border-collapse:collapse;width:100%;margin:10px 0}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;font-size:14px;vertical-align:top}
+  th{color:var(--accent);font-weight:600}
+  nav.toc{margin:0 0 8px}
+  nav.toc a{display:inline-block;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 11px;margin:0 6px 6px 0;text-decoration:none}
+  nav.toc a:hover{color:var(--ink);border-color:var(--accent)}
+  .principle{border-left:3px solid var(--accent);padding:6px 0 6px 16px;margin:14px 0}
+  .lede{font-size:16.5px}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">2026-06-05 &middot; North Star (vision, not a build spec)</p>
+  <h1>The Wiki as a Frontier-Tracking Research Brain</h1>
+  <p class="sub lede">The umbrella vision behind three build-plans. The wiki stops being a passive archive and becomes an <strong>active research organism</strong> &mdash; it acquires on its own, weighs who to trust, changes its mind on better evidence, knows its own gaps, and goes and fills them.</p>
+  <p class="sub" style="margin-top:-12px"><span class="tag">Owner Donovan</span><span class="tag">Workspace C:\AI Projects\wiki</span><span class="tag">Scope the GENERAL wiki (not domain KBs)</span></p>
+
+  <nav class="toc">
+    <a href="#ctx">01 The jump</a>
+    <a href="#tier">02 Two-tier architecture</a>
+    <a href="#north">03 North star</a>
+    <a href="#loop">04 The loop</a>
+    <a href="#doctrine">05 Doctrine threads</a>
+    <a href="#cost">06 Cost posture</a>
+    <a href="#plans">07 The build-plans</a>
+    <a href="#open">08 Another day</a>
+  </nav>
+
+  <h2 id="ctx">01 &middot; The jump: archive &rarr; organism</h2>
+  <p>Today the wiki grows by <strong>accretion</strong>: feeders drop raw material, <code>compile-wiki</code> merges it, contradictions get <em>flagged</em> to an "Open Threads" list and then sit there. Every source counts equally; nothing ages; understanding never actually <em>revises</em>. Karpathy's captured model (the compounding loop) is the same &mdash; it stores and connects, it doesn't <em>judge</em> or <em>change its mind</em>.</p>
+  <p class="principle">The vision is the qualitative jump from a system that <strong>stores</strong> to one that <strong>seeks</strong> &mdash; with genuine epistemic agency: it forms a current best belief, weighs who to trust, revises when better/newer/more-authoritative evidence arrives, senses where it's ignorant, and acts to reduce that ignorance. That is <strong>active learning at the knowledge-base level.</strong></p>
+
+  <h2 id="tier">02 &middot; Two-tier architecture (read first &mdash; it scopes everything)</h2>
+  <table>
+    <tr><th>Tier</th><th>What it is</th><th>This exercise?</th></tr>
+    <tr><td><strong>General / frontier wiki</strong></td><td>A general-purpose <em>capability brain</em> &mdash; makes us able to take on <em>any</em> project well. Tracks the frontier (below). <code>C:\AI Projects\wiki</code>.</td><td><strong>YES</strong> &mdash; all three build-plans serve this tier.</td></tr>
+    <tr><td><strong>Domain / project KBs</strong></td><td>Knowledge for a <em>single</em> project (real estate, etc.) &mdash; unknown up front, spun up on demand, a <strong>separate place</strong>.</td><td>No &mdash; explicitly out of scope. A consumer of the general brain, not part of it.</td></tr>
+  </table>
+  <p>Domain knowledge is a different concern and lives elsewhere. (See <a href="#open">&sect;07</a> for the implication that today's <code>wiki/compiled/domains/real-estate/</code> arguably wants to migrate out &mdash; "another day.")</p>
+
+  <h2 id="north">03 &middot; The north star: the frontier (AI-dominant)</h2>
+  <p>"Gap" needs a denominator. For this brain the denominator is the <strong>frontier</strong>, across four pillars &mdash; with AI as the dominant force everything else is warping around:</p>
+  <div class="panel"><strong>AI</strong> (dominant) &nbsp;&#9656;&nbsp; <strong>Product</strong> &nbsp;&#9656;&nbsp; <strong>Design</strong> &nbsp;&#9656;&nbsp; <strong>Engineering practice</strong></div>
+  <p>A gap is therefore not "we're incomplete" but "<em>the frontier moved across one of these pillars and we haven't caught up.</em>" That denominator is <strong>external and moving</strong>, which is why discovery (plan 3) must look outward, not just audit our own corpus.</p>
+
+  <h2 id="loop">04 &middot; The cybernetic loop</h2>
+  <p>One closed loop. Each stage is a build-plan's home:</p>
+  <pre>        +------------- FRONTIER-SCAN heartbeat (SOP) ---------------+
+        |   follow authority graph -> diff vs corpus -> enqueue     |
+        |   ^ governed by the COVERAGE MAP (balance: AI>product>design>eng)
+        v                                                           |
+   ACQUIRE ---> SYNTHESIZE ---> JUDGE ----> EVOLVE ----> DETECT-GAP -+
+   (watchers)   (compile-wiki)  (authority) (belief      (gaps /
+   deterministic LLM owns       per-speaker  revision)    conflicts /
+   fetch         write path     de-biased    entrenchment staleness)
+        ^                                    +half-life
+        |                                    +falsification
+        +------- DEMAND-SIDE interrupt: weak answer -> targeted fill <--</pre>
+  <ul>
+    <li><strong>Acquire</strong> &mdash; watchers (YouTube now; blog; discovered sources later). <em>Deterministic fetch; LLM only for synthesis.</em></li>
+    <li><strong>Synthesize</strong> &mdash; <code>compile-wiki</code>; the LLM owns the write path.</li>
+    <li><strong>Judge</strong> &mdash; per-speaker authority, de-biased via independence &amp; corroboration (not popularity).</li>
+    <li><strong>Evolve</strong> &mdash; entrenchment-gated belief revision + half-life recency + an audit trail; new beliefs must <em>earn</em> their place (incubation &rarr; falsification).</li>
+    <li><strong>Detect-gap</strong> &mdash; the epistemics signals (low corroboration, unresolved conflict, staleness) <em>are</em> the gap map.</li>
+    <li><strong>Discover</strong> &mdash; the <strong>frontier-scan SOP</strong> (authority-graph reach, coverage-map steering) + a <strong>demand-side interrupt</strong> (a query answered poorly fires a targeted fill).</li>
+  </ul>
+  <p class="principle"><strong>The loop closes on itself:</strong> the Judge/Evolve layer emits the weakness signal that drives Discover, which feeds Acquire. Detection is cheap and deterministic; intelligence is spent only on judgment and synthesis.</p>
+
+  <h2 id="doctrine">05 &middot; Four doctrine threads (already committed elsewhere)</h2>
+  <table>
+    <tr><th>Thread</th><th>Here it means</th></tr>
+    <tr><td><strong>Deterministic fetch, LLM only for judgment</strong></td><td>Watchers + scan + coverage-map + query-log are pure/cheap; tokens go to synthesis, authority assessment, and falsification.</td></tr>
+    <tr><td><strong>Sensor &rarr; actuator / no dead-ends</strong></td><td>Every gap, contradiction, or stale signal terminates in an <em>action</em> (acquire / supersede+record / re-verify), never a list that rots.</td></tr>
+    <tr><td><strong>Auto-heal over halt, with a veto path</strong></td><td>Autonomous by default; low-confidence authority calls / belief reversals surface via Telegram veto (the "less biased than me" guardrail).</td></tr>
+    <tr><td><strong>LLM owns the write path</strong> (Karpathy)</td><td>You feed and read; the brain curates. The extension is that it now also <em>judges</em> and <em>seeks</em>.</td></tr>
+  </table>
+
+  <h2 id="cost">06 &middot; Cost posture (cross-cutting)</h2>
+  <p><strong>Unit: subscription usage, not dollars.</strong> Every standing job draws on the rolling usage limit shared with the factory + other wiki crons; nothing hits the API. The whole loop is cost-shaped &mdash; deterministic fetch/detect is ~free, tokens go only to synthesis + judgment. Three rules keep it honest:</p>
+  <ul>
+    <li><strong>Instrument (sensor):</strong> a deterministic, ~free <strong>usage ledger</strong> &mdash; <code>wiki/compiled/.usage-ledger.jsonl</code> &mdash; every cron/compile run appends one line: <code>{ts, job, sessions, duration_s, items}</code> (+ est. tokens where cheaply parseable from the session transcript). The proxies cost nothing to capture, and they turn "how expensive is this?" into a <em>real curve</em> instead of a guess.</li>
+    <li><strong>Cadence = the master dial:</strong> every standing job's interval is a config knob (compile, frontier-scan, watcher poll). Dial up for currency, down for budget; default conservative. The speed of "searching for new info" is yours to set at any time.</li>
+    <li><strong>Governor (actuator):</strong> if the ledger trends past a budget threshold, auto-throttle cadence (and/or Telegram alert) &mdash; never a silent overrun (sensor&rarr;actuator). Manual override always wins. <em>(Optional/later; the ledger + manual dial is the MVP &mdash; build the cheap phases first, watch a week of real usage, then decide on the costly ones.)</em></li>
+  </ul>
+
+  <h2 id="plans">07 &middot; The build-plans this vision spawns</h2>
+  <table>
+    <tr><th>Plan</th><th>Loop stage</th><th>Status</th><th>Sequence</th></tr>
+    <tr><td><code>2026-06-05-youtube-channel-wiki-watcher.html</code></td><td>Acquire</td><td><span class="ok">Ready</span> (awaiting /execute)</td><td><strong>1st</strong> &mdash; unblocked; the acquisition substrate</td></tr>
+    <tr><td><code>2026-06-05-wiki-epistemics-layer.html</code></td><td>Judge + Evolve</td><td><span class="warn">Draft</span> (research done)</td><td><strong>2nd</strong> &mdash; needs a fed corpus; the brain's judgment</td></tr>
+    <tr><td><code>2026-06-05-wiki-source-discovery.html</code></td><td>Detect-gap + Discover</td><td><span class="tag todo">Draft / roadmap</span></td><td><strong>3rd</strong> &mdash; depends on the epistemics authority model</td></tr>
+  </table>
+  <p><strong>Why this order:</strong> you can't <em>judge</em> a corpus until watchers <em>feed</em> it; you can't <em>discover &amp; vet</em> new sources until the <em>authority model</em> exists. Acquire &rarr; Judge/Evolve &rarr; Discover. Each is built directly in the wiki (self-contained, interactive &mdash; <strong>not</strong> the autonomous factory).</p>
+
+  <h2 id="open">08 &middot; "Another day" (named, not designed)</h2>
+  <ul>
+    <li><strong>General&rarr;domain migration:</strong> today's <code>wiki/compiled/domains/real-estate/</code> sits inside the general brain; under the two-tier view it wants to move out to a project-scoped KB. Parked.</li>
+    <li><strong>The finetuning endpoint</strong> (Karpathy's north star): once the corpus is large + well-judged, finetune so the brain "knows" the frontier in weights, not just context. Far horizon.</li>
+    <li><strong>Speaker extraction</strong> reliability (diarization vs named-guest-only) and the exact entrenchment/incubation thresholds &mdash; calibration, handled inside the epistemics plan.</li>
+  </ul>
+
+  <h2>Next</h2>
+  <p>This doc is the reference the three build-plans cite. Ship <strong>plan 1 (watcher)</strong> first; build <strong>plan 2 (epistemics)</strong> next; <strong>plan 3 (discovery)</strong> last. Research substrate: <code>research/2026-06-05-wiki-epistemics-layer.md</code>.</p>
+</main>
+</body>
+</html>

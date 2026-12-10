@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>no-mistakes — adoption analysis</title>
+<style>
+  :root{
+    --bg:#1a1714; --bg2:#211d19; --panel:#26211c; --panel2:#2d2722;
+    --ink:#ece4d8; --ink-dim:#b8ab9a; --ink-faint:#8a7e6f;
+    --coral:#e0795f; --coral-soft:#c96a52; --amber:#d9a544; --green:#7faa6b;
+    --red:#c95b52; --blue:#6f93b0; --line:#3a322b; --line2:#483f36;
+    --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:Inter,"SF Pro Text",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:linear-gradient(180deg,#181512,#1a1714 240px);color:var(--ink);
+    font-family:var(--sans);font-size:16px;line-height:1.62;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+  a{color:var(--coral);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.86em;background:#1f1b17;border:1px solid var(--line);
+    padding:.08em .38em;border-radius:5px;color:#e7d8c4}
+  h1,h2,h3{line-height:1.2;letter-spacing:-.01em}
+  /* hero */
+  header.hero{padding:54px 0 30px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--ink-faint);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .eyebrow .dot{width:5px;height:5px;border-radius:50%;background:var(--ink-faint);display:inline-block}
+  h1.title{font-size:40px;margin:.32em 0 .18em;font-weight:680}
+  h1.title .mono{font-family:var(--mono);font-weight:600;color:var(--coral)}
+  .lede{font-size:18.5px;color:var(--ink-dim);max-width:760px;margin:0}
+  .meta{display:flex;gap:26px;flex-wrap:wrap;margin-top:22px;font-size:13.5px;color:var(--ink-faint)}
+  .meta b{color:var(--ink-dim);font-weight:600}
+  /* badges */
+  .badge{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;
+    text-transform:uppercase;padding:.18em .5em;border-radius:5px;border:1px solid;vertical-align:middle}
+  .b-draft{color:var(--amber);border-color:#5e4d28;background:#2c2516}
+  .b-verdict{color:var(--coral);border-color:#5e3a2e;background:#2e1f18}
+  /* sticky toc */
+  nav.toc{position:sticky;top:0;z-index:20;background:rgba(24,21,18,.86);backdrop-filter:blur(9px);
+    border-bottom:1px solid var(--line);padding:11px 0;margin-bottom:8px}
+  nav.toc .wrap{display:flex;gap:8px;flex-wrap:wrap}
+  nav.toc a{font-family:var(--mono);font-size:12px;color:var(--ink-dim);border:1px solid var(--line);
+    padding:.28em .62em;border-radius:20px;background:var(--panel)}
+  nav.toc a:hover{border-color:var(--coral-soft);color:var(--ink);text-decoration:none}
+  /* sections */
+  section{padding:34px 0;border-bottom:1px solid var(--line)}
+  .sec-num{font-family:var(--mono);font-size:12.5px;color:var(--coral);letter-spacing:.05em}
+  h2{font-size:25px;margin:.18em 0 .5em;font-weight:660}
+  h3{font-size:17.5px;margin:1.3em 0 .4em;color:#f1e7d9}
+  p{margin:.55em 0}
+  .muted{color:var(--ink-dim)}
+  .faint{color:var(--ink-faint)}
+  /* callouts */
+  .call{border-left:3px solid var(--coral);background:var(--panel);padding:13px 17px;border-radius:0 9px 9px 0;margin:16px 0}
+  .call.amber{border-color:var(--amber)} .call.green{border-color:var(--green)}
+  .call.red{border-color:var(--red)} .call.blue{border-color:var(--blue)}
+  .call h4{margin:0 0 .3em;font-size:14px;font-family:var(--mono);letter-spacing:.03em;text-transform:uppercase;color:var(--ink-dim)}
+  blockquote{margin:16px 0;padding:12px 18px;border-left:3px solid var(--line2);background:var(--bg2);
+    border-radius:0 8px 8px 0;color:var(--ink-dim);font-style:italic}
+  blockquote cite{display:block;font-style:normal;font-size:12.5px;color:var(--ink-faint);margin-top:.5em;font-family:var(--mono)}
+  /* tables */
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-faint);font-weight:600}
+  tr:hover td{background:#241f1a}
+  td code{white-space:nowrap}
+  /* tags */
+  .tag{display:inline-block;font-family:var(--mono);font-size:10.5px;letter-spacing:.03em;text-transform:uppercase;
+    padding:.14em .46em;border-radius:5px;border:1px solid;font-weight:600}
+  .tag.adopt{color:var(--green);border-color:#3f5733;background:#1f2a1a}
+  .tag.reject{color:var(--red);border-color:#5a302c;background:#2a1816}
+  .tag.note{color:var(--amber);border-color:#5e4d28;background:#2c2516}
+  .tag.decide{color:var(--blue);border-color:#33485a;background:#1a242c}
+  .tag.harness{color:#d8b48c;border-color:#574231;background:#2a2118}
+  .tag.wiki{color:#9fb0c4;border-color:#384452;background:#1c232b}
+  .tag.project{color:#c79fc4;border-color:#503a4e;background:#271a26}
+  /* idea cards */
+  .idea{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:16px 18px;margin:14px 0}
+  .idea .hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .idea .hd h3{margin:0;font-size:16.5px}
+  .idea .rank{font-family:var(--mono);color:var(--coral);font-size:13px}
+  .idea .row{margin:.5em 0}
+  .idea .lbl{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-faint);margin-right:8px}
+  /* checklist */
+  ul.check{list-style:none;padding-left:0;margin:.6em 0}
+  ul.check li{padding-left:28px;position:relative;margin:.42em 0}
+  ul.check li::before{content:"\2713";position:absolute;left:4px;top:0;color:var(--green);font-weight:700}
+  ul.check li.x::before{content:"\2717";color:var(--red)}
+  ul.check li.q::before{content:"?";color:var(--amber);font-weight:700}
+  /* editable */
+  .editable-block{background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:18px 20px;margin:16px 0}
+  .hint{font-size:13px;color:var(--ink-faint);margin:.1em 0 1em}
+  .toggle-row{display:grid;grid-template-columns:26px 1.1fr 2fr auto;gap:10px;align-items:center;
+    padding:7px 0;border-bottom:1px solid var(--line)}
+  .toggle-row input[type=text]{background:#1e1a16;border:1px solid var(--line);color:var(--ink);
+    border-radius:6px;padding:5px 8px;font-size:13px;font-family:var(--sans);width:100%}
+  .toggle-row input[type=text].name{font-family:var(--mono);font-size:12.5px;color:#e7d8c4}
+  .toggle-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--coral)}
+  .pri{font-family:var(--mono);font-size:11px;padding:.16em .5em;border-radius:5px;text-align:center;border:1px solid}
+  .pri.P0{color:var(--coral);border-color:#5e3a2e;background:#2e1f18}
+  .pri.P1{color:var(--amber);border-color:#5e4d28;background:#2c2516}
+  .pri.P2{color:var(--ink-faint);border-color:var(--line2);background:#221d18}
+  button.primary{background:var(--coral);color:#1a1410;border:none;font-weight:650;font-size:14px;
+    padding:10px 18px;border-radius:8px;cursor:pointer;margin-top:14px;font-family:var(--sans)}
+  button.primary:hover{background:#ec866b}
+  textarea.out{width:100%;min-height:200px;margin-top:14px;background:#171410;border:1px solid var(--line2);
+    color:#d8cbb8;border-radius:9px;padding:13px;font-family:var(--mono);font-size:12.5px;line-height:1.5}
+  /* file tree-ish stage list */
+  .stage{border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+  .stage > summary{cursor:pointer;padding:12px 16px;background:var(--panel);font-weight:600;list-style:none;
+    display:flex;align-items:center;gap:10px}
+  .stage > summary::-webkit-details-marker{display:none}
+  .stage > summary::before{content:"\25B8";color:var(--coral);transition:.2s}
+  .stage[open] > summary::before{transform:rotate(90deg)}
+  .stage .body{padding:6px 18px 14px}
+  .pill{font-family:var(--mono);font-size:10.5px;padding:.12em .5em;border-radius:20px;border:1px solid var(--line2);color:var(--ink-faint)}
+  footer{padding:40px 0 80px;color:var(--ink-faint);font-size:13px}
+  .first-prompt{background:#171410;border:1px solid var(--line2);border-radius:9px;padding:13px 16px;
+    font-family:var(--mono);font-size:13px;color:#e7d8c4;margin:10px 0}
+  @media(max-width:760px){
+    .toggle-row{grid-template-columns:24px 1fr;}
+    .toggle-row .pri,.toggle-row input.name{grid-column:2}
+    h1.title{font-size:30px}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">
+      <span>2026-06-08</span><span class="dot"></span>
+      <span class="badge b-draft">Draft</span>
+      <span class="badge b-verdict">Decision brief + backlog</span>
+      <span class="dot"></span><span>adoption analysis</span>
+    </div>
+    <h1 class="title">Should we adopt <span class="mono">no-mistakes</span>?</h1>
+    <p class="lede">A difference-first read of <code>kunchenguid/no-mistakes</code> against our factory.
+      Bottom line: <b>it's a last-mile PR gate, not a factory — harvest ~6 patterns, don't adopt the tool.</b></p>
+    <div class="meta">
+      <span><b>Owner</b> Donovan</span>
+      <span><b>Source</b> <a href="https://github.com/kunchenguid/no-mistakes">github.com/kunchenguid/no-mistakes</a> (v1.24.0, 2026-06-07)</span>
+      <span><b>Routes to</b> harness · wiki · project</span>
+      <span><b>Status</b> review only — nothing installed/built</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#s01">01 · Context</a>
+  <a href="#s02">02 · Verdict</a>
+  <a href="#s03">03 · What it is</a>
+  <a href="#s04">04 · Architecture deltas</a>
+  <a href="#s05">05 · The gap in us</a>
+  <a href="#s06">06 · Gleanable ideas</a>
+  <a href="#s07">07 · Reject</a>
+  <a href="#s08">08 · Routing</a>
+  <a href="#s09">09 · Flagged decision</a>
+  <a href="#s10">10 · Backlog</a>
+  <a href="#s11">11 · Tune the harvest</a>
+  <a href="#s12">12 · Verification</a>
+  <a href="#s13">13 · Risks</a>
+  <a href="#s14">14 · Next</a>
+</div></nav>
+
+<div class="wrap">
+
+<!-- 01 -->
+<section id="s01">
+  <div class="sec-num">§01</div>
+  <h2>Context — why we looked</h2>
+  <p>You asked whether <code>no-mistakes</code> belongs in our workflows — harness, wiki, project, or a combo —
+  explicitly wanting a <b>difference-first</b> read: don't assume "we have something similar" means "covered,"
+  and mine it for ideas that produce the same outcome <em>more elegantly</em>. The framing was "largely someone
+  else's interpretation of our factory."</p>
+
+  <div class="call">
+    <h4>The framing correction this whole doc rests on</h4>
+    <p><code>no-mistakes</code> is <b>not</b> a feature factory. It's a <b>last-mile PR-quality gate</b>: it assumes
+    the diff already exists (a human or agent wrote it) and validates + ships it cleanly. Our factory owns the
+    <em>whole mile</em> — goal → research → story → spec → build → ship. They overlap <b>only in the back half</b>
+    (review → test → lint → push → PR → CI-autofix). So the right question isn't "is theirs a better factory" —
+    it's "does their last-mile gate beat ours, and does it fill a gap we have." It does both, narrowly.</p>
+  </div>
+
+  <blockquote>
+    "AI agents can write and modify code faster than most teams can validate it. The expensive part is no longer
+    producing the diff. It is making sure the diff is rebased, reviewed, tested, documented, linted, and safe to share."
+    <cite>no-mistakes docs — start-here/introduction.md ("The Bottleneck Moved")</cite>
+  </blockquote>
+  <p class="muted">That thesis is the same premise behind our entire factory — which is exactly why their take on the
+  back half is worth mining.</p>
+</section>
+
+<!-- 02 -->
+<section id="s02">
+  <div class="sec-num">§02</div>
+  <h2>Verdict &amp; success criteria</h2>
+  <p><b>Don't adopt the tool. Harvest ~6 patterns — mostly into the harness, two into the wiki.</b></p>
+  <div class="call green">
+    <h4>Outcome (final — 2026-06-09)</h4>
+    <p><b>Pre-push gate: built, dogfooded, merged (#85).</b> Stage 0 knowledge: captured (memory + wiki note).
+    <b>Stage 1/2 harness patterns: re-evaluated against the now-updated harness (6 PRs richer) → DECLINED.</b>
+    All five (findings action-model, evidence-into-PR, PR provenance, skill drift-guard, provenance-signature) proved
+    marginal / redundant / N-A for our <em>autonomous, auto-merge, explicit-intent-in-Linear</em> factory — they were
+    designed for no-mistakes' <em>human-in-the-loop, intent-inferred, PR-review</em> model. The genuinely-transferable
+    idea was the pre-push gate. <b>Difference-first beat cargo-cult.</b> Per-pattern reasons in §10.</p>
+  </div>
+  <ul class="check">
+    <li class="x"><b>No install.</b> It duplicates our worktree isolation + auto-PR + CI-autofix, imports a multi-agent
+      abstraction we deliberately rejected, adds a daemon/managed-service, and clashes with our autonomous posture.</li>
+    <li class="x"><b>Harness patterns (4) + CI pattern (1) — re-evaluated 2026-06-09 → DECLINED.</b> Originally recommended,
+      but re-grounding against the live harness showed them marginal/redundant for our autonomous model (see the Outcome banner above + §10).</li>
+    <li class="q"><b>One flagged decision for you:</b> the local pre-push gate ("factory-lite for hand-authored diffs") —
+      the only net-new capability. Presented, not recommended-as-build.</li>
+    <li><b>Two wiki notes</b> (TOON format; validation-gate pipeline ordering) — knowledge, deferred.</li>
+  </ul>
+  <div class="call amber">
+    <h4>Safety precondition if we ever run it</h4>
+    <p>Its Claude adapter passes <code>--dangerously-skip-permissions</code> by default and installs a skill into
+    <b>both</b> <code>.claude/skills/</code> and <code>.agents/skills/</code>. A <code>skill-security-auditor</code>
+    pass would be a hard precondition before running it. We're not running it — this is harvest-only.</p>
+  </div>
+</section>
+
+<!-- 03 -->
+<section id="s03">
+  <div class="sec-num">§03</div>
+  <h2>What it actually is</h2>
+  <p>A polished Go CLI + background daemon. <code>no-mistakes init</code> puts a <b>local bare git repo between your
+  working repo and <code>origin</code></b> and adds a remote named <code>no-mistakes</code>. Then:</p>
+  <div class="first-prompt">git push no-mistakes &nbsp;→&nbsp; post-receive hook &nbsp;→&nbsp; daemon &nbsp;→&nbsp; disposable worktree<br>
+  &nbsp;&nbsp;→ intent → rebase → review → test → document → lint → push → pr → ci &nbsp;→&nbsp; origin + clean PR</div>
+  <ul class="check">
+    <li><b>Non-blocking</b> — runs in a disposable worktree; your tree stays clean while you keep working.</li>
+    <li><b>Agent-agnostic</b> — claude / codex / rovodev / opencode / pi / acp.</li>
+    <li><b>Human-in-the-loop</b> via a TUI, or an agent drives it via a non-interactive <code>axi</code> surface that emits <b>TOON</b>.</li>
+    <li><b>State</b> in SQLite; every step execution is a recorded "round" used for provenance.</li>
+    <li><b>Opinionated, fixed pipeline order</b> — you configure the <em>commands</em> each step runs, never the order.</li>
+  </ul>
+  <p class="faint">Maturity: v1.24.0 released 2026-06-07, 240+ merged PRs, release-please automation, race-tested,
+  cross-platform daemon services. This is a serious project, not a toy.</p>
+</section>
+
+<!-- 04 -->
+<section id="s04">
+  <div class="sec-num">§04</div>
+  <h2>Architecture-level differences (why wholesale adoption is wrong)</h2>
+  <table>
+    <thead><tr><th>Dimension</th><th>no-mistakes</th><th>Our factory</th><th>Implication</th></tr></thead>
+    <tbody>
+      <tr><td><b>Scope</b></td><td>Last-mile: validate an existing diff</td><td>Whole-mile: goal → shipped feature</td><td>Not a replacement; overlaps only in back half</td></tr>
+      <tr><td><b>Trigger</b></td><td><code>git push no-mistakes</code> (git-native)</td><td>/factory plan, inbox drop, heartbeat</td><td><b>They have a lightweight local-change trigger we lack</b></td></tr>
+      <tr><td><b>Posture</b></td><td>Human-in-loop by default (review auto-fix = 0)</td><td>Autonomous by default (auto-heal, no human PR gate)</td><td>Adopt their <em>mechanisms</em>, keep our <em>autonomy</em></td></tr>
+      <tr><td><b>Agent</b></td><td>Multi-agent abstraction</td><td>Claude-only (deliberate)</td><td>Reject the abstraction (matches the InsForge call)</td></tr>
+      <tr><td><b>Orchestration</b></td><td>Per-push, single branch, SQLite daemon</td><td>Linear epics/deps, heartbeat, &le;3 sessions</td><td>Ours is more capable; don't downgrade</td></tr>
+      <tr><td><b>Distribution</b></td><td>Installable Go binary + managed OS service</td><td>In-repo skills + shared harness</td><td>Heavy infra we don't want to import</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 05 -->
+<section id="s05">
+  <div class="sec-num">§05</div>
+  <h2>The one thing it exposes about us (the real value)</h2>
+  <p>We have <b>no gate for hand-authored changes on <code>main</code>.</b> The factory only runs in the background
+  heartbeat on Linear issues. But plenty of our work is interactive small changes committed straight to <code>main</code>
+  with only manually-run local gates — and that's exactly where we keep bleeding:</p>
+  <ul class="check">
+    <li class="x"><b>"run ALL CI gates locally"</b> — skipping <code>eslint .</code> on #68 burned a CI round-trip.</li>
+    <li class="x"><b>"no tail masks exit code"</b> — a piped gate looked green and shipped broken code.</li>
+    <li class="x"><b>merge-gate incident</b> — red CI auto-merged because a required check was missing from the ruleset.</li>
+  </ul>
+  <div class="call green">
+    <h4>The cure they already embody</h4>
+    <p>One deliberate local gate, in a disposable worktree, that runs review + test + lint + evidence <b>before</b> the
+    branch goes public, without blocking your tree. We don't need <em>their</em> tool to get it — we'd need a
+    "factory-lite" pre-push gate for non-factory diffs. That's the headline takeaway, captured as the flagged decision in §09.</p>
+  </div>
+</section>
+
+<!-- 06 -->
+<section id="s06">
+  <div class="sec-num">§06</div>
+  <h2>Ranked gleanable ideas — difference-first</h2>
+  <p class="muted">Each is framed as: <em>what they do · how it differs from what we already have (grounded in our real files) ·
+  verdict · route.</em> "We have it" is never assumed — every claim cites where ours lives.</p>
+
+  <div class="idea">
+    <div class="hd"><h3>1 · Findings action-model: <code>auto-fix | ask-user | no-op</code> &times; severity</h3>
+      <span class="rank">#1</span></div>
+    <div class="row"><span class="lbl">they</span>Every check returns findings tagged with a severity <em>and</em> an action that decouples <b>fixability</b> from <b>importance</b>. The sharp part is <code>ask-user</code>: reserved for findings that <b>challenge author intent</b> (undoing an intentional deletion, questioning a design choice) — never auto-fixed — while routine correctness/security stays <code>auto-fix</code>.</div>
+    <div class="row"><span class="lbl">us</span>Our <code>implementation-validator</code> (<code>claude-harness/agents/implementation-validator.md:49-65</code>) already emits structured findings — severity (critical/important/minor) + <code>type</code> + a JSON machine block the orchestrator routes on — but <b>no per-finding <code>action</code> axis</b>. Routing is inferred (Critical → loop-back).</div>
+    <div class="row"><span class="lbl">why it's a delta</span>Orthogonal new axis, and a clean fit for our <b>sensor→actuator / auto-heal-over-halt</b> doctrine: every finding terminates in a typed action, never a dead-end.</div>
+    <div class="row"><span class="tag adopt">Adopt</span> <span class="tag harness">Harness</span> &nbsp;<span class="faint">validator + build-with-tests output contract</span></div>
+  </div>
+
+  <div class="idea">
+    <div class="hd"><h3>2 · Evidence-as-PR-artifact</h3><span class="rank">#2</span></div>
+    <div class="row"><span class="lbl">they</span>When intent is known, the test step gathers <b>reviewer-visible evidence</b> (screenshots, rendered HTML, logs) proving the change does what it claims, stores it under an evidence dir (optionally committed: <code>test.evidence.store_in_repo</code>), and embeds it in the PR's <code>## Testing</code> section.</div>
+    <div class="row"><span class="lbl">us</span>We <em>already collect</em> evidence — hashed test output in <code>.claude/logs/factory-evidence/&lt;issue&gt;.json</code> + Playwright artifacts + the "closer" bundle (<code>claude-harness/skills/build-with-tests/SKILL.md:65-71</code>). What we <b>don't</b> do is <b>surface it to reviewers in the PR</b>.</div>
+    <div class="row"><span class="lbl">why it's a delta</span>The gap is <em>render existing evidence into the PR</em>, not start collecting it. Pairs directly with the design-system visual-conformance gate.</div>
+    <div class="row"><span class="tag adopt">Adopt</span> <span class="tag harness">Harness</span> <span class="tag project">Project tie-in</span></div>
+  </div>
+
+  <div class="idea">
+    <div class="hd"><h3>3 · Deterministic, generated PR provenance</h3><span class="rank">#3</span></div>
+    <div class="row"><span class="lbl">they</span>Because every step is a recorded "round," the PR body's <code>## Risk Assessment</code>, <code>## Testing</code>, <code>## Pipeline</code> sections are <b>generated from data</b> (an issue → fix → verification narrative), not free-text.</div>
+    <div class="row"><span class="lbl">us</span>Ours is a raw <code>gh pr create</code> (<code>claude-harness/skills/feature-factory/SKILL.md:87</code>); durable state lives in <b>Linear comments</b>, not the PR. We have the data (factory-metrics.jsonl, per-issue capture) but it doesn't surface as a structured PR/Linear provenance artifact.</div>
+    <div class="row"><span class="lbl">why it's a delta</span>Reviewer-facing auditability for cheap; complements (doesn't replace) the Linear-as-source-of-truth model.</div>
+    <div class="row"><span class="tag adopt">Adopt</span> <span class="tag harness">Harness</span></div>
+  </div>
+
+  <div class="idea">
+    <div class="hd"><h3>4 · Generate-skill-from-source + CI drift guard</h3><span class="rank">#4</span></div>
+    <div class="row"><span class="lbl">they</span><code>make skill</code> regenerates <code>SKILL.md</code> from the code, and <code>make lint</code> <b>fails CI if the committed skill drifted</b> — the skill cannot fall out of sync with the tool.</div>
+    <div class="row"><span class="lbl">us</span>Our skills are <b>all hand-written, no drift check</b> (confirmed across <code>claude-harness/</code>). This is our own <em>single-source / no-cargo-cult</em> principle applied to skills.</div>
+    <div class="row"><span class="lbl">honest scoping</span>Only earns its keep for skills that <em>mirror a separate source of truth</em> (a CLI's flags, a config). Most of ours don't — apply <b>selectively</b>, not wholesale.</div>
+    <div class="row"><span class="tag adopt">Adopt (narrow)</span> <span class="tag harness">Harness</span></div>
+  </div>
+
+  <div class="idea">
+    <div class="hd"><h3>5 · Provenance-signature required check</h3><span class="rank">#5</span></div>
+    <div class="row"><span class="lbl">they</span><code>no-mistakes-required.yml</code> fails any PR whose body lacks the gate's signature marker (bots exempt) — the enforcement teeth that make the gate non-bypassable.</div>
+    <div class="row"><span class="lbl">us</span>We already have the <em>pattern</em> of a content-assertion required check: <code>.claude/safety/check-selfconfig-lock.js</code> invoked at <code>.github/workflows/ci.yml:132</code> (hardDeny superset assertion).</div>
+    <div class="row"><span class="lbl">why it's a delta</span>A "came-through-the-gate" provenance check is a direct counter to the merge-gate missing-required-check incident.</div>
+    <div class="row"><span class="tag adopt">Adopt</span> <span class="tag harness">Harness</span> <span class="tag project">Project CI</span></div>
+  </div>
+
+  <div class="idea">
+    <div class="hd"><h3>6 · TOON — token-efficient agent I/O</h3><span class="rank">#6</span></div>
+    <div class="row"><span class="lbl">they</span>The <code>axi</code> agent interface emits <a href="https://toonformat.dev">TOON</a> (<code>key: value</code>, <code>name[N]{cols}:</code> tables) instead of JSON, explicitly to cut tokens for structured agent exchange.</div>
+    <div class="row"><span class="lbl">us</span>Relevant to our usage-cap sensitivity (shared rolling limit). Not a behavior change — a reference note.</div>
+    <div class="row"><span class="lbl">already scoped</span><b>Defer to the axi adoption plan</b> (<code>plans/2026-06-08-axi-adoption.html</code>) — same author, and its P1 wiki article already covers TOON + the agent-experience interface far more deeply (915 graded runs). no-mistakes' <code>axi</code> command <em>is</em> that standard. <b>Don't duplicate — fold into that plan's wiki note.</b></div>
+    <div class="row"><span class="tag note">Note</span> <span class="tag wiki">Wiki (covered by axi plan)</span></div>
+  </div>
+
+  <div class="idea">
+    <div class="hd"><h3>7 · Pipeline-ordering rationales + "the bottleneck moved"</h3><span class="rank">#7</span></div>
+    <div class="row"><span class="lbl">they</span>Reasoning we've never written down: rebase-first (validate against fresh upstream; <em>empty-diff → skip the rest</em>), review-before-fixes-mutate, docs-after-test, lint-last (don't churn over changing code).</div>
+    <div class="row"><span class="lbl">us</span>Our order differs because we <em>generate</em> code; theirs <em>validates</em> it. But "empty-diff short-circuit" and "review before fixes touch the code" are sharp enough to record.</div>
+    <div class="row"><span class="tag note">Note</span> <span class="tag wiki">Wiki (deferred)</span></div>
+  </div>
+
+  <div class="call blue">
+    <h4>Minor / already-covered — named so nothing is silently dropped</h4>
+    <p><b>Intent-from-transcript inference</b> (reads <code>~/.claude/projects</code> to reconstruct intent — clever, but we
+    almost always have explicit Linear intent; their own skill calls inference "slower and flakier"). ·
+    <b>CI polling cadence</b> (30s→60s→120s, 60s grace, <em>watch until merged not until green</em>) — refinements to our
+    <code>loop-on-ci</code>/watchdog. · <b>Per-branch push serialization</b> (new push cancels the in-progress run).</p>
+  </div>
+</section>
+
+<!-- 07 -->
+<section id="s07">
+  <div class="sec-num">§07</div>
+  <h2>What to reject (explicit)</h2>
+  <table>
+    <thead><tr><th>Element</th><th>Why we pass</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag reject">Reject</span> The binary + daemon</td><td>Duplicates our worktree + auto-PR + CI-autofix; heavy infra for a back-half we already own.</td></tr>
+      <tr><td><span class="tag reject">Reject</span> Agent-agnosticism + dual <code>.claude</code>/<code>.agents</code> install</td><td>Contradicts our deliberate Claude-only decision (the InsForge call).</td></tr>
+      <tr><td><span class="tag reject">Reject</span> Human-gated-by-default posture</td><td>Keep our autonomous, auto-heal default; adopt their mechanisms, not their hand-holding.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 08 -->
+<section id="s08">
+  <div class="sec-num">§08</div>
+  <h2>Routing summary</h2>
+  <table>
+    <thead><tr><th>Idea</th><th>Adopt?</th><th>Layer</th><th>Target (grounded)</th></tr></thead>
+    <tbody>
+      <tr><td>Findings action-model</td><td><span class="tag adopt">Yes</span></td><td><span class="tag harness">Harness</span></td><td>implementation-validator.md · build-with-tests</td></tr>
+      <tr><td>Pre-push gate (§09)</td><td><span class="tag decide">Your call</span></td><td><span class="tag harness">Harness</span></td><td>net-new capability</td></tr>
+      <tr><td>Evidence-into-PR</td><td><span class="tag adopt">Yes</span></td><td><span class="tag harness">Harness</span> <span class="tag project">+ project</span></td><td>build-with-tests · DS-conformance</td></tr>
+      <tr><td>Deterministic PR provenance</td><td><span class="tag adopt">Yes</span></td><td><span class="tag harness">Harness</span></td><td>feature-factory pr step</td></tr>
+      <tr><td>Skill drift-guard (narrow)</td><td><span class="tag adopt">Yes</span></td><td><span class="tag harness">Harness</span></td><td>skills that mirror a source</td></tr>
+      <tr><td>Provenance-signature check</td><td><span class="tag adopt">Yes</span></td><td><span class="tag harness">Harness</span> <span class="tag project">Project CI</span></td><td>.github/workflows + ci.yml precedent</td></tr>
+      <tr><td>TOON</td><td><span class="tag note">Note</span></td><td><span class="tag wiki">Wiki</span></td><td>compiled/concepts/ (deferred)</td></tr>
+      <tr><td>Pipeline-ordering / "bottleneck"</td><td><span class="tag note">Note</span></td><td><span class="tag wiki">Wiki</span></td><td>compiled/concepts/ (deferred)</td></tr>
+      <tr><td>Tool / daemon / multi-agent</td><td><span class="tag reject">No</span></td><td>—</td><td>—</td></tr>
+    </tbody>
+  </table>
+  <p class="faint">Net: a combo, weighted to harness — no wholesale adoption, four harness patterns + one CI pattern, two wiki notes, one tie-in to the project's DS gate.</p>
+</section>
+
+<!-- 09 -->
+<section id="s09">
+  <div class="sec-num">§09</div>
+  <h2>Built &amp; merged — the local pre-push gate <span class="badge b-verdict" style="vertical-align:middle">PR #85 · merged 2026-06-08</span></h2>
+  <p class="muted">"Factory-lite for hand-authored diffs." The only net-new capability — now <b>built, dogfooded, and merged to <code>main</code></b>.
+  <b>A native <code>pre-push</code> git hook.</b> Fully automatic (fires on <code>git push</code>), nothing to remember,
+  and — unlike pre-commit — it doesn't re-run the gate on every WIP commit or block your working tree.</p>
+
+  <h3>The gap it closes</h3>
+  <p>Interactive changes on <code>main</code> have no gate (§05) — the documented bleed behind "run ALL CI gates locally",
+  "tail masks exit code", and the merge-gate incident. The factory only fires on Linear issues via the heartbeat.</p>
+
+  <div class="call green">
+    <h4>Decided design (locked)</h4>
+    <ul class="check">
+      <li><b>Trigger:</b> a committed <code>.githooks/pre-push</code> hook — native git, zero commands to remember.</li>
+      <li><b>What it runs:</b> for each workspace package (<code>design-system</code> + <code>prototype</code>) →
+        <code>tsc</code> typecheck + <code>eslint .</code> — the fast, <em>robust</em> checks behind the documented bleed (a skipped <code>eslint .</code>; a masked typecheck).
+        <b>Tests + e2e/conformance/qa stay in CI</b>; opt them into the gate locally with <code>PREPUSH_TEST=1 git push</code>.</li>
+      <li><b>Lint check-only (block + redirect):</b> mirrors CI's <code>eslint .</code> exactly and, on failure, prints the
+        <code>--fix</code> command. It deliberately does <em>not</em> auto-<code>--fix</code> the tree — build-time finding: a repo-wide
+        <code>--fix</code> mutated unrelated files and a "clean→dirty" heuristic also tripped on graphify's background rebuild
+        touching the tree mid-run, both false-blocking pushes CI would pass.</li>
+      <li><b>Factory-safe scope:</b> git worktrees share this repo's <code>.git/hooks</code>, so the hook also fires on the factory's
+        <code>factory/*</code> worktree pushes. It <b>passes through on <code>factory/*</code> branches</b> (the factory already gates pre-PR + CI).</li>
+      <li><b>Escape hatch:</b> <code>git push --no-verify</code> for genuine emergencies (documented, not the default path).</li>
+      <li><b>Auto-installs</b> (no new <em>standing</em> human touches): the root <code>prepare</code> script runs an idempotent, fail-soft
+        installer on every <code>npm install</code> — a thin shim into <code>.git/hooks/pre-push</code> that runs the committed
+        <code>.githooks/pre-push</code>, <b>preserving graphify's existing <code>post-checkout</code>/<code>post-commit</code> hooks</b>.
+        <code>.gitattributes</code> forces LF so <code>autocrlf=true</code> can't CRLF-break the hook on a fresh clone.</li>
+    </ul>
+  </div>
+
+  <h3>Reuses vs net-new</h3>
+  <table>
+    <thead><tr><th>Already own</th><th>Net-new (small)</th></tr></thead>
+    <tbody><tr>
+      <td>The gate commands (each package's <code>typecheck</code>/<code>lint</code>/<code>test</code> scripts) · the CI definition they mirror (<code>ci.yml</code>) · npm workspace</td>
+      <td>A small <code>pre-push</code> sh script (typecheck + lint check-only · skip <code>factory/*</code> · clear failure output) + an idempotent auto-installer</td>
+    </tr></tbody>
+  </table>
+
+  <div class="call amber">
+    <h4>Build-time finding (2026-06-08) — why tests aren't in the default gate</h4>
+    <p>During the build, running tests in the gate <em>false-blocked</em> on this machine: <code>typecheck</code> and <code>lint</code>
+    passed cleanly, but <code>test</code> failed on a stale local install (jsdom declared-but-not-installed; prototype's
+    <code>useRef of null</code> = the known duplicate-React / stale <code>lib-dist</code> issue). CI is green on the same code.
+    A gate hostage to local-env health trains you to <code>--no-verify</code> everything — so the robust subset (typecheck + lint)
+    is the default, tests are CI-owned + opt-in. <b>Separate finding to fix outside this PR: the local <code>node_modules</code> is
+    stale — a clean reinstall is warranted.</b></p>
+  </div>
+
+  <h3>Deliberately deferred (kept simple — karpathy)</h3>
+  <ul class="check">
+    <li class="q">Disposable-worktree isolation (no-mistakes' non-blocking trick) — v1 runs in-place against HEAD; revisit only if blocking-while-it-runs annoys.</li>
+    <li class="q">Diff-scoped gating (only run the changed package) — optional speed optimization, not v1.</li>
+    <li class="q">An AI-review step in the hook — that's the separate §06.1 work; the hook is deterministic-only for v1.</li>
+    <li class="q">Promote the mechanism to the harness / <code>factory-init</code> (so any project gets it) — do it once a 2nd project wants it; v1 is project-local.</li>
+  </ul>
+
+  <div class="call">
+    <h4>Routing &amp; next step</h4>
+    <p>Toolchain/infra change → <b>interactive + branch + PR + CI, never the autonomy factory</b> (per <em>toolchain-changes-human-ci</em>).
+    Gets a short focused implementation plan (the script + installer + a verification that a deliberately-broken push is blocked and a clean push passes) when you say go.</p>
+  </div>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+  <div class="sec-num">§10</div>
+  <h2>Adoption backlog (staged, routed)</h2>
+
+  <details class="stage" open>
+    <summary>Stage 0 — Knowledge <span class="pill">deferred per your call</span></summary>
+    <div class="body">
+      <ul class="check">
+        <li>Wiki note: <code>compiled/concepts/toon-format.md</code></li>
+        <li>Wiki note: validation-gate pipeline ordering + "the bottleneck moved"</li>
+        <li>Memory: the "harvest-don't-adopt" verdict + the harvested pattern list</li>
+      </ul>
+      <p class="faint">Captured <b>after we agree on this plan</b> (your stated preference).</p>
+    </div>
+  </details>
+
+  <details class="stage" open>
+    <summary>Stage 1/2 — Harness patterns <span class="pill">EVALUATED 2026-06-09 → DECLINED</span></summary>
+    <div class="body">
+      <p class="faint">Re-grounded against the live harness (after it absorbed 6 PRs) before building. None cleared the bar for our autonomous, auto-merge, explicit-intent model:</p>
+      <ul class="check">
+        <li class="x"><b>Findings <code>action</code> axis</b> — marginal: the validator already has <code>verdict: clean/loop-back/blocked</code> + severity/type + per-criterion confidence + loop-cap→blocked, and we have the explicit story + standing intent-contract as ground truth, so intent-challenge findings are rare.</li>
+        <li class="x"><b>Evidence-into-PR + deterministic PR provenance</b> — marginal/duplicative: we auto-merge with no human PR reviewer; provenance already lives richer in Linear; the verify-ui gate (#5) already requires a committed e2e test.</li>
+        <li class="x"><b>Skill drift-guard</b> — N/A: no skills are generated from a source of truth (no consumer — same reason InsForge-P1 shelved).</li>
+        <li class="x"><b>Provenance-signature check</b> — redundant: the B15 factory-transition-gate hook + 4 required CI checks + ruleset already enforce "came through the gate."</li>
+      </ul>
+      <p class="faint">These fit no-mistakes' human-in-the-loop model, not our autonomous one. Override open if a specific pattern is wanted later.</p>
+    </div>
+  </details>
+
+  <details class="stage" open>
+    <summary>Stage 3 — The pre-push gate <span class="pill">DECIDED 2026-06-08 · pre-push hook</span></summary>
+    <div class="body">
+      <p>Locked per §09: a committed <code>.githooks/pre-push</code> hook running the fast trio (typecheck + lint + test, both packages),
+      auto-fixing safe lint/format, blocking the residue, passing through <code>factory/*</code>, with a one-time idempotent installer.
+      Interactive + PR + CI, never the factory. Gets its own short focused implementation plan on go.</p>
+    </div>
+  </details>
+</section>
+
+<!-- 11 editable -->
+<section id="s11">
+  <div class="sec-num">§11</div>
+  <h2>Tune the harvest</h2>
+  <p class="hint">Uncheck anything you want to drop, edit names/notes inline, then "Generate summary" to emit a markdown
+  list you can paste back to steer the next step.</p>
+  <div class="editable-block">
+    <h3>Harvestable items</h3>
+    <div id="items-list">
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" class="name" value="findings-action-model"><input type="text" value="auto-fix|ask-user|no-op axis in the validator contract — harness"><div class="pri P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" class="name" value="evidence-into-pr"><input type="text" value="surface existing evidence bundle to PR reviewers — harness"><div class="pri P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" class="name" value="deterministic-pr-provenance"><input type="text" value="generated risk/testing/pipeline sections — harness"><div class="pri P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" class="name" value="skill-drift-guard"><input type="text" value="generate-from-source + CI drift check, narrow — harness"><div class="pri P2">P2</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" class="name" value="provenance-signature-check"><input type="text" value="required CI check that PR came through the gate — project CI"><div class="pri P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" class="name" value="prepush-gate"><input type="text" value="pre-push hook: typecheck+lint check-only, skip factory/* — MERGED #85"><div class="pri P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" class="name" value="wiki-toon"><input type="text" value="TOON token-efficient format note — wiki (deferred)"><div class="pri P2">P2</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" class="name" value="wiki-pipeline-ordering"><input type="text" value="pipeline-ordering rationales + bottleneck-moved — wiki (deferred)"><div class="pri P2">P2</div></div>
+    </div>
+    <button class="primary" onclick="generateSummary()">Generate summary &rarr;</button>
+    <textarea class="out" id="summary-out" readonly placeholder="Markdown summary appears here..."></textarea>
+  </div>
+</section>
+
+<!-- 12 -->
+<section id="s12">
+  <div class="sec-num">§12</div>
+  <h2>Verification (of this artifact)</h2>
+  <ul class="check">
+    <li>File exists at <code>plans/2026-06-08-no-mistakes-adoption-analysis.html</code> and is a complete standalone HTML doc (no remote assets).</li>
+    <li>Opens cleanly rendered in a browser — all sections present, tables render, the §11 "Generate summary" button emits markdown.</li>
+    <li>Every "we already have X" claim cites a real file path (validator <code>:49-65</code>, build-with-tests <code>:65-71</code>, feature-factory <code>:87</code>, ci.yml <code>:132</code>).</li>
+    <li><code>plans/CLAUDE.md</code> lists the new plan under "Currently saved."</li>
+  </ul>
+  <p class="faint">Each Stage-1/2 item, when built, carries its own code-level verification (a failing-then-passing test for the
+  validator contract; a CI run proving the drift-guard / provenance check fires). Those land with their PRs, not here.</p>
+</section>
+
+<!-- 13 -->
+<section id="s13">
+  <div class="sec-num">§13</div>
+  <h2>Risks &amp; open questions</h2>
+  <table>
+    <thead><tr><th>Risk / question</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag">risk</span> Cargo-culting their mechanisms verbatim re-introduces duplication we've fought.</td><td>Each harvest is grounded to a specific existing file; we <em>extend</em> ours, never paste theirs. Single-source rule holds.</td></tr>
+      <tr><td><span class="tag">risk</span> The findings-action axis bloats the validator contract / confuses routing.</td><td>Additive field with a default; ship behind a failing→passing eval (factory-evals) before it gates anything.</td></tr>
+      <tr><td><span class="tag">risk</span> Skill drift-guard applied too broadly creates noise for hand-written skills.</td><td>Scope strictly to skills that mirror a CLI/config source; everything else stays hand-authored.</td></tr>
+      <tr><td><span class="tag">resolved</span> Pre-push gate: hook type + autonomy posture?</td><td><b>Resolved:</b> native <code>pre-push</code> (not pre-commit / not a <code>/gate</code> command); lint check-only, block + redirect; tests CI-only. Shipped in #85.</td></tr>
+      <tr><td><span class="tag">q</span> Does evidence-into-PR conflict with Linear-as-source-of-truth?</td><td>Treat the PR section as a <em>generated mirror</em> of Linear data, not a second source.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 14 -->
+<section id="s14">
+  <div class="sec-num">§14</div>
+  <h2>Next session</h2>
+  <ul class="check">
+    <li>You review this in the browser; tune §11; tell me which items are in.</li>
+    <li>On agreement, I capture Stage 0 (memory + the two wiki notes).</li>
+    <li>Stage 1/2 items become small harness branches (interactive + CI), each its own PR — <b>not</b> the factory.</li>
+    <li>§09 pre-push gate: only if you say go → its own dedicated plan.</li>
+  </ul>
+  <p class="muted">First prompt to resume:</p>
+  <div class="first-prompt">"From the no-mistakes adoption plan: capture Stage 0, and open harness PRs for the findings-action-model and the provenance-signature check. Hold the pre-push gate."</div>
+</section>
+
+<footer><div class="wrap">
+  no-mistakes adoption analysis · 2026-06-08 · Draft · review-only — nothing installed or built ·
+  source clone in <code>%TEMP%\no-mistakes</code> (not in repo)
+</div></footer>
+
+</div>
+
+<script>
+function generateSummary(){
+  var rows = document.querySelectorAll('#items-list .toggle-row');
+  var on = [], off = [];
+  rows.forEach(function(r){
+    var cb = r.querySelector('input[type=checkbox]');
+    var name = r.querySelector('input.name').value.trim();
+    var desc = r.querySelectorAll('input[type=text]')[1].value.trim();
+    var pri = r.querySelector('.pri').textContent.trim();
+    var line = '- `' + name + '` (' + pri + ') — ' + desc;
+    (cb.checked ? on : off).push(line);
+  });
+  var out = '## no-mistakes harvest — selected\n\n';
+  out += '**In (' + on.length + '):**\n' + (on.join('\n') || '- (none)') + '\n\n';
+  out += '**Out (' + off.length + '):**\n' + (off.join('\n') || '- (none)') + '\n\n';
+  out += '_Verdict: harvest, do not adopt the tool. Routing weighted to harness; wiki notes + memory deferred._';
+  document.getElementById('summary-out').value = out;
+}
+</script>
+</body>
+</html>

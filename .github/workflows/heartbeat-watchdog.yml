@@ -1,0 +1,78 @@
+name: Heartbeat watchdog (dead-man's switch)
+
+# The on-machine watchers (the evidence-check <-> heartbeat mutual liveness, PR #72)
+# cannot catch the whole machine dying -- they would be dead too. This is the
+# EXTERNAL watcher: the host heartbeat stamps the repo Actions variable
+# LAST_HEARTBEAT_UTC every ~30 min (.claude/scripts/factory-heartbeat.ps1 ->
+# Ping-DeadMansSwitch). If that stamp goes stale the factory engine is down, so
+# this opens a GitHub issue (which notifies you) and self-closes it when the
+# heartbeat resumes. Uses the built-in GITHUB_TOKEN, so it needs NO secret; only
+# the host ping needs a PAT with the Actions "Variables: write" permission.
+
+on:
+  schedule:
+    # Every 6 hours (00/06/12/18 UTC). GitHub bills a 1-MINUTE MINIMUM per run, so the
+    # old */30 cadence cost ~1,440 min/month for a 3-second job -- most of a private-repo
+    # budget on a liveness check. The host still pings every ~30 min; this external
+    # backstop only catches WHOLE-MACHINE death (process death is caught instantly by the
+    # on-machine mutual watchers), so ~6h detection latency is fine. ~120 min/month.
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  STALE_MINUTES: "90" # 3 missed 30-min pings -> unambiguously down (tolerates a transient long run). Independent of the 6h check cadence, so detection is still within the next check.
+  ISSUE_TITLE: "Factory heartbeat watchdog: engine appears DOWN"
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate heartbeat freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          LAST_PING: ${{ vars.LAST_HEARTBEAT_UTC }}
+        run: |
+          set -euo pipefail
+
+          find_issue() {
+            gh issue list --repo "$REPO" --state open --limit 100 --json number,title \
+              --jq ".[] | select(.title == \"$ISSUE_TITLE\") | .number" | head -n1
+          }
+
+          if [ -z "${LAST_PING:-}" ]; then
+            echo "LAST_HEARTBEAT_UTC is not set yet -- watchdog not initialized; no alarm."
+            exit 0
+          fi
+
+          now=$(date -u +%s)
+          last=$(date -u -d "$LAST_PING" +%s 2>/dev/null || echo 0)
+          if [ "$last" -eq 0 ]; then
+            echo "Could not parse LAST_HEARTBEAT_UTC='$LAST_PING'; skipping this run."
+            exit 0
+          fi
+          age_min=$(( (now - last) / 60 ))
+          echo "Last heartbeat ping: $LAST_PING -- ${age_min} min ago (threshold ${STALE_MINUTES} min)."
+
+          existing=$(find_issue || true)
+
+          if [ "$age_min" -gt "$STALE_MINUTES" ]; then
+            if [ -n "$existing" ]; then
+              echo "STALE; issue #$existing already open -- leaving it (no comment spam)."
+            else
+              echo "STALE; opening watchdog issue."
+              body=$(printf 'The factory heartbeat has not pinged GitHub in **%s minutes** (last `%s`, threshold %sm).\n\nThe on-machine watchers cannot report this -- the FactoryHeartbeat task or the host machine is likely down. Check Task Scheduler on the host.\n\n_Auto-opened by the heartbeat-watchdog workflow; it auto-closes when the heartbeat resumes pinging._' "$age_min" "$LAST_PING" "$STALE_MINUTES")
+              gh issue create --repo "$REPO" --title "$ISSUE_TITLE" --body "$body"
+            fi
+          else
+            echo "FRESH -- heartbeat is alive."
+            if [ -n "$existing" ]; then
+              echo "Recovered; closing issue #$existing."
+              gh issue close "$existing" --repo "$REPO" \
+                --comment "Heartbeat resumed (last ping ${age_min} min ago). Auto-closing."
+            fi
+          fi

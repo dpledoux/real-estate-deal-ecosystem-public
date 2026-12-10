@@ -1,0 +1,75 @@
+/* Import Tailwind v4 base */
+@import "tailwindcss";
+
+/* Import design system tokens */
+@import "./tokens.css";
+
+/* ============================================================
+   BASE RESET & GLOBAL STYLES
+   ============================================================ */
+/* Must live in @layer base: an UNLAYERED `* { padding/margin: 0 }` reset
+   outranks Tailwind's layered `.px-4`/`.p-6`/`.m-*` utilities (unlayered beats
+   layered in CSS), so every shadcn/DS component would render with no padding.
+   Layering it puts it below @layer utilities, so the utilities win. */
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+html, body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ============================================================
+   TAILWIND v4 DESIGN TOKEN THEME MAPPING
+   Maps CSS custom properties → Tailwind utility classes
+   ============================================================ */
+@theme {
+  /* Spacing scale base — REQUIRED for Tailwind v4 to generate the numeric
+     spacing utilities (px-4, py-2, gap-2, p-6, …). Without it,
+     `calc(var(--spacing) * n)` collapses to 0 and every shadcn/DS component
+     (Card, Button, Badge, MetricTile…) renders with no padding. */
+  --spacing: 0.25rem;
+
+  /* Colors */
+  --color-bg: #1a1a1a;
+  --color-surface: #232323;
+  --color-surface-2: #2a2a2a;
+  --color-surface-3: #333333;
+  --color-border: #3a3a3a;
+  --color-border-soft: #2e2e2e;
+  --color-text: #ebe8df;
+  --color-text-muted: #9a948a;
+  --color-text-dim: #6e6a63;
+  --color-accent: #d97757;
+  --color-accent-hover: #e08860;
+
+  /* Persona accents */
+  --color-sponsor: #e0546b;
+  --color-investor: #5b9bd5;
+  --color-broker: #7cb342;
+  --color-lender: #e0a834;
+  --color-attorney: #7e57c2;
+  --color-title: #26a69a;
+
+  /* Semantic */
+  --color-success: #7fbf7b;
+  --color-warn: #e0b34a;
+  --color-danger: #d96a6a;
+  --color-neutral: #6e6a63;
+}

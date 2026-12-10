@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>No Dead-End Outputs — every check acts, never reports</title>
+<style>
+  :root{
+    --bg:#1a1714; --bg2:#221d19; --panel:#26201b; --line:#3a312a;
+    --ink:#f3ede4; --mut:#b3a899; --dim:#8a7f72;
+    --coral:#e07a5f; --coral2:#f2a07f; --green:#81b29a; --amber:#e0b15f; --red:#d56a6a; --blue:#7fa7c2;
+    --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:Inter,-apple-system,"Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#1a1714,#1d1916 40%,#1a1714);color:var(--ink);font-family:var(--sans);line-height:1.6;font-size:16px}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+  header.hero{padding:64px 0 32px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.06em;color:var(--coral);text-transform:uppercase}
+  h1{font-size:40px;line-height:1.15;margin:14px 0 12px;letter-spacing:-.02em}
+  .lede{font-size:19px;color:var(--mut);max-width:840px}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .meta span{font-family:var(--mono);font-size:12.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);padding:6px 11px;border-radius:7px}
+  nav.toc{position:sticky;top:0;z-index:5;background:rgba(26,23,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 0;margin-bottom:8px}
+  nav.toc .wrap{display:flex;flex-wrap:wrap;gap:8px}
+  nav.toc a{font-family:var(--mono);font-size:12.5px;color:var(--mut);text-decoration:none;background:var(--panel);border:1px solid var(--line);padding:5px 11px;border-radius:20px}
+  nav.toc a:hover{color:var(--ink);border-color:var(--coral)}
+  section{padding:38px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:13px;font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--coral);margin:0 0 6px}
+  h2 .t{display:block;font-family:var(--sans);font-size:27px;letter-spacing:-.01em;color:var(--ink);text-transform:none;margin-top:6px}
+  h3{font-size:19px;margin:26px 0 8px}
+  p{margin:10px 0}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14.5px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+  td code,p code,li code{font-family:var(--mono);font-size:13px;background:var(--bg);border:1px solid var(--line);padding:1px 6px;border-radius:5px;color:var(--coral2)}
+  ul,ol{margin:10px 0;padding-left:22px}
+  li{margin:6px 0}
+  .tag{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:5px;border:1px solid;display:inline-block;white-space:nowrap}
+  .heal{color:var(--green);border-color:var(--green)}
+  .enqueue{color:var(--blue);border-color:var(--blue)}
+  .gate{color:var(--amber);border-color:var(--amber)}
+  .dead{color:var(--red);border-color:var(--red)}
+  .pri{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px}
+  .P0{background:rgba(213,106,106,.16);color:var(--red)}
+  .P1{background:rgba(224,177,95,.16);color:var(--amber)}
+  .P2{background:rgba(129,178,154,.14);color:var(--green)}
+  .check{list-style:none;padding-left:0}
+  .check li{padding-left:28px;position:relative}
+  .check li::before{content:"\2713";position:absolute;left:0;color:var(--green);font-weight:700}
+  .cp{margin-top:12px;padding:11px 15px;background:rgba(129,178,154,.09);border:1px solid rgba(129,178,154,.3);border-radius:8px;font-size:14px}
+  .cp b{color:var(--green);font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+  .danger{background:rgba(213,106,106,.08);border:1px solid rgba(213,106,106,.3);border-radius:8px;padding:11px 15px;margin-top:12px;font-size:14px}
+  .danger b{color:var(--red);font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+  .note{background:rgba(127,167,194,.08);border:1px solid rgba(127,167,194,.3);border-radius:8px;padding:11px 15px;margin-top:12px;font-size:14px}
+  .note b{color:var(--blue);font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+  .phase{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;margin:18px 0}
+  .phase .ph{display:flex;align-items:center;gap:12px;margin-bottom:4px;flex-wrap:wrap}
+  .phase .num{font-family:var(--mono);font-size:13px;color:var(--bg);background:var(--coral);padding:4px 10px;border-radius:6px;font-weight:700}
+  .phase .layer{font-family:var(--mono);font-size:11px;padding:2px 9px;border-radius:20px;border:1px solid var(--line);color:var(--mut)}
+  .loop{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-family:var(--mono);font-size:13px;margin:14px 0}
+  .loop .b{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 13px}
+  .loop .arr{color:var(--dim)}
+  @media(max-width:800px){h1{font-size:30px}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">2026-06-05 &middot; Status: Draft &mdash; for review &middot; Project + Harness</div>
+  <h1>No Dead-End Outputs</h1>
+  <p class="lede">Every check, log, and escalation must terminate in an <b>action</b> &mdash; <b>heal</b>, <b>enqueue</b> a tracked card, or <b>gate</b> &mdash; never in text a human has to read. The forensic audit (R1&ndash;R8) closed the silent-death gaps; this closes the <i>follow-up</i> gap: the mechanisms that produce <i>judgment</i> (the weekly retro, evals, escalations) still dead-end into "a report on a shelf," and nothing supervises the supervisors.</p>
+  <div class="meta">
+    <span>Owner: Donovan</span><span>Trigger: "logs and checks with no automated follow-up &mdash; that is what I want to focus on"</span>
+    <span>Driver: interactive + CI (NOT autonomous factory)</span><span>Extends: R1 (#57) &middot; sibling of the Regression-Spine plan</span>
+  </div>
+</div></header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#ctx">01 Context</a><a href="#principle">02 Principle</a><a href="#inventory">03 Dead-end inventory</a>
+  <a href="#routing">04 Enqueue routing</a><a href="#supervise">05 Watch the watchers</a><a href="#phases">06 Phases</a>
+  <a href="#verify">07 Verification</a><a href="#risks">08 Risks</a><a href="#next">09 Next</a>
+</div></nav>
+
+<div class="wrap">
+
+<section id="ctx">
+  <h2>01 <span class="t">Context &mdash; the residue after the audit</span></h2>
+  <p>The 2026-06-05 forensic audit closed the catastrophic gaps (R1 self-healing loop, R3 effort, R4 B15, R5 selfConfig gate, R7 wiki, R8 evals). But two classes of fragility remain, and they're the ones the owner flagged as the priority:</p>
+  <ul>
+    <li><b>Judgment outputs dead-end into text.</b> The factory self-heals deterministic <i>state</i> well. But the mechanisms that produce <i>judgment</i> &mdash; the weekly <code>factory-retro</code> (prevention proposals), the evals, R1's Tier-B escalations &mdash; still end as a markdown file or a Telegram blip you must notice and act on. <i>"Even if there is a log and the only output is a report I'm supposed to read, we're in trouble."</i></li>
+    <li><b>Nobody watches the watchers.</b> The whole edifice rests on three scheduled tasks (heartbeat, FactoryHealthCheck, FactoryEvidenceCheck). If one silently stops (disabled, S4U credential, crash), its checks go unrun &mdash; <i>including the ones meant to detect silence</i>. The supervisors have no supervisor.</li>
+  </ul>
+  <div class="loop">
+    <span class="b">a check finds something</span><span class="arr">&rarr;</span>
+    <span class="b">it ACTS (heal / enqueue / gate)</span><span class="arr">&rarr;</span>
+    <span class="b">the log is the receipt, not the action</span><span class="arr">&#8635;</span>
+  </div>
+  <div class="note"><b>RELATIONSHIP</b> &mdash; this is the <b>factory/system-health</b> slice of "act, don't log." Its sibling, <code>plans/2026-06-05-regression-spine-self-healing-tests.html</code>, is the <b>test-suite</b> slice (the same doctrine applied to regression coverage + detection power). Shared principle, different surfaces; reconcile scope where they touch <code>factory-evidence-check.ps1</code>'s <code>Run-Check</code> seam.</div>
+</section>
+
+<section id="principle">
+  <h2>02 <span class="t">The principle, shared language &amp; full dead-end coverage</span></h2>
+  <ul class="check">
+    <li><b>No output dead-ends.</b> Every check/log/escalation terminates in <b>heal</b> | <b>enqueue</b> a tracked card | <b>gate</b>. A log is the receipt of an action, never the action.</li>
+    <li><b>Tracked &ne; done.</b> A tracked-only card still needs a human, so "tracked" is a <i>queue</i>, not an action &mdash; and a queue is only honest if it has a <b>guaranteed consumer</b>. Every tracked-only card carries a <b>forcing function</b>: aged past its SLA unreviewed, it escalates (louder, into a channel you reliably consume) until serviced. Tracking without a forcing function is a slow dead-end &mdash; a tidier shelf, and the one place a human gate can still silently rot.</li>
+    <li><b>A gate is block + <i>redirect</i>, not block alone.</b> Blocking protects, but a stranded actor + stalled work is still a dead-end &mdash; a <i>safe</i> one instead of a harmful one. The blocked condition drives a correction loop: <b>the machine self-corrects toward <i>genuine</i> compliance</b> (find a safe path to the legitimate goal &mdash; never evade the gate, never fake-comply), bounded-retry, then <b>forced escalation</b> for the necessary-and-risky residue. (A bare block is a halt; "auto-heal over halt" applies.)</li>
+    <li><b>The retro becomes work.</b> The weekly retro files tracked, deduped Linear cards for its proposals &mdash; not a buried <code>.md</code>.</li>
+    <li><b>Escalations persist.</b> R1/HealthCheck Tier-B items become deduped, self-closing Linear cards &mdash; not a Telegram line you might miss.</li>
+    <li><b>Auto-heal can't mask a chronic defect.</b> The same check healed &ge;N&times; enqueues a root-cause card.</li>
+    <li><b>The supervisors are supervised.</b> The heartbeat asserts the checkers ran recently and re-triggers/escalates if not; a self-stall is loud, not a slow signal.</li>
+    <li><b>Monotonic-toward-safe (as R1).</b> An action may only re-add, regenerate, block, or enqueue &mdash; never loosen a control or delete data. This is what makes "act, don't notify" safe to do aggressively.</li>
+  </ul>
+
+  <h3>Shared language &mdash; so we mean the same thing</h3>
+  <table>
+    <tr><th>Term</th><th>Definition</th></tr>
+    <tr><td><b>Dead-end</b></td><td>An output that does not terminate in a guaranteed <i>next action</i>. The thing we are eliminating.</td></tr>
+    <tr><td><b>Heal</b></td><td>The machine fixes the condition itself &mdash; and <i>verifies it cleared</i>. An unverified heal is not a heal.</td></tr>
+    <tr><td><b>Gate</b></td><td>Block the bad state <i>and</i> redirect to the correct path. Block alone is only half a gate.</td></tr>
+    <tr><td><b>Redirect</b></td><td>The next correct action after a block &mdash; machine-first, toward <i>genuine</i> compliance; never gate-evasion or fakery.</td></tr>
+    <tr><td><b>Enqueue</b></td><td>File a tracked Linear card &mdash; the durable action sink. Routed auto / held-veto / tracked-only (&sect;04).</td></tr>
+    <tr><td><b>Tracked-only</b></td><td>A card with <i>no</i> <code>factory</code> label (won't auto-build) <i>plus</i> a forcing function. Without the forcing function it is a slow dead-end.</td></tr>
+    <tr><td><b>Forcing function</b></td><td>A guaranteed consumer with a bounded service time. What turns a queue into an action sink.</td></tr>
+    <tr><td><b>Telemetry-only</b></td><td>A <i>consciously justified</i> non-action &mdash; still carries an abnormal-case tripwire (e.g., a cost spike). Never a silent default.</td></tr>
+    <tr><td><b>Receipt</b></td><td>A log of an action that already happened (e.g., <code>factory-heal.jsonl</code>). A receipt is fine; a log <i>in place of</i> an action is the dead-end.</td></tr>
+  </table>
+
+  <h3>The dead-end taxonomy &mdash; every terminal, every hidden stall</h3>
+  <p>"No dead-ends" is auditable only if we enumerate every way a terminal can <i>look</i> closed while stranding work. Walk this table; each row must have a closer, or it is a dead-end.</p>
+  <table>
+    <tr><th>Terminal</th><th>Looks closed</th><th>Hidden dead-end</th><th>Closer</th></tr>
+    <tr><td><b>heal</b></td><td>"fixed it"</td><td>(a) the heal didn't actually clear; (b) the same heal recurs, masking a root cause</td><td>re-assert after healing &rarr; escalate if still failing; recurring-heal sensor (&ge;N &rarr; root-cause card)</td></tr>
+    <tr><td><b>gate</b></td><td>"blocked the bad thing"</td><td>(a) actor stranded / work stalls; (b) gate satisfied by evasion or fakery (false-green); (c) the correction loop never ends</td><td>block + redirect (self-correct toward genuine compliance); honest-compliance check; cap-N retries &rarr; forced escalation</td></tr>
+    <tr><td><b>enqueue &rarr; auto-routed</b></td><td>"the factory will build it"</td><td>the build fails / the card sticks in <code>Blocked</code>, unserviced</td><td>the forcing function covers <code>Blocked</code> + tracked alike; validator cap-3 &rarr; escalate</td></tr>
+    <tr><td><b>enqueue &rarr; tracked-only</b></td><td>"it's on the board"</td><td>never reviewed (rots); or reviewed-and-deferred forever</td><td>stale-tracked forcing function &mdash; escalate by age (&sect;05)</td></tr>
+    <tr><td><b>telemetry-only</b></td><td>"no action needed"</td><td>an abnormal value never alarms; or "we forgot to wire it"</td><td>explicit justification + an abnormal-case tripwire (spike &rarr; enqueue)</td></tr>
+    <tr><td><b>the checkers</b></td><td>"the checks run"</td><td>a checker (heartbeat / evidence-check / healthcheck) silently stops</td><td>watch-the-watchers (&sect;05) + the deferred dead-man's switch</td></tr>
+  </table>
+</section>
+
+<section id="inventory">
+  <h2>03 <span class="t">The dead-end inventory &mdash; every output, and its actuator</span></h2>
+  <p>From the audit: each current output, its follow-up today, and the actuator it gets.</p>
+  <table>
+    <tr><th>Output</th><th>Follow-up today</th><th>Actuator</th></tr>
+    <tr><td><b>Weekly <code>factory-retro</code></b> (<code>factory-retro-&lt;date&gt;.md</code>)</td><td><span class="tag dead">DEAD-END</span> a markdown report + a Telegram "ready for review"; proposals accumulate</td><td><span class="tag enqueue">enqueue</span> a tracked, deduped card per actionable proposal</td></tr>
+    <tr><td><b><code>factory-heal.jsonl</code> repetition</b></td><td><span class="tag dead">MASKING</span> the heal happened; if the <i>same</i> thing heals daily, auto-heal hides a root cause</td><td><span class="tag enqueue">enqueue</span> a "root-cause fix" card after &ge;N heals in M days</td></tr>
+    <tr><td><b>R1 / HealthCheck Tier-B escalations</b></td><td><span class="tag dead">EPHEMERAL</span> a Telegram message; scrolls away if missed</td><td><span class="tag enqueue">enqueue</span> a deduped, self-closing card</td></tr>
+    <tr><td><b>Evals</b> (<code>run-evals.mjs</code>)</td><td><span class="tag dead">UNINVOKED</span> a tool nothing calls; prints a score to stdout</td><td><span class="tag enqueue">enqueue</span> on regression &mdash; OR lean on the Regression-Spine plan's mutation-score meter (the stronger detector). <i>Decide in P0.</i></td></tr>
+    <tr><td><b>FactoryHealthCheck</b> (<code>factory-health.txt</code>)</td><td>classifies the heartbeat log; alerts on WARN/FAIL</td><td><span class="tag heal">heal</span>/<span class="tag enqueue">enqueue</span> where it can act; otherwise consciously telemetry-only</td></tr>
+    <tr><td><b>Billing</b> (<code>factory-billing.jsonl</code>)</td><td>raw telemetry; no alarm on a cost spike</td><td>telemetry-only (acceptable) &mdash; optional spike &rarr; <span class="tag enqueue">enqueue</span></td></tr>
+    <tr><td>R1 auto-heals, B15/Z1/CI gates, veto auto-release, breadcrumb read</td><td><span class="tag heal">closed loops</span> the system already acts</td><td>keep &mdash; <i>but a gate is closed only if it <b>redirects</b> (block + correct), not merely blocks (&sect;02)</i></td></tr>
+  </table>
+</section>
+
+<section id="routing">
+  <h2>04 <span class="t">Enqueue routing &mdash; the one precision that makes "enqueue" honest</span></h2>
+  <p>"File a Linear card" hides a decision: <b>does the factory then auto-build it?</b> The answer is not the <i>state</i> &mdash; the heartbeat's eligibility query builds <b>any non-Done issue carrying the <code>factory</code> label, regardless of state.</b> So <i>the <code>factory</code> label gates building, not the column.</i> Three honest settings, chosen per actuator class:</p>
+  <table>
+    <tr><th>Setting</th><th>Labels</th><th>Use for</th></tr>
+    <tr><td><b>Tracked-only</b> (recommended default)</td><td>a <code>system-health</code> / <code>from-retro</code> label, <b>NO <code>factory</code></b></td><td>retro proposals + integrity alerts &mdash; visible on the board, you opt-in to build. Preserves your single plan-level gate.</td></tr>
+    <tr><td><b>Held / veto</b></td><td><code>factory</code> + <code>blocked</code> + a hold timer (the factory-inbox path)</td><td>safe, mechanical fixes &mdash; self-routes after a ~10-min Telegram veto window.</td></tr>
+    <tr><td><b>Auto-routed</b></td><td><code>factory</code></td><td>trivial-safe only &mdash; builds immediately, no gate. Avoid for anything judgment-shaped.</td></tr>
+  </table>
+  <div class="note"><b>HYGIENE</b> &mdash; cards are <b>idempotent</b> (a recurring finding updates the existing card, never duplicates) and <b>self-closing</b> for alerts (an alert card closes when its condition clears). Group them under a <code>Factory Self-Improvement</code> Linear project so they don't clutter the product backlog. (Mitigates the "enqueue floods Linear" risk.)</div>
+</section>
+
+<section id="supervise">
+  <h2>05 <span class="t">Watch the watchers (+ the deferred dead-man's switch)</span></h2>
+  <p>The actuators above are worthless if the thing running them silently dies. Two layers:</p>
+  <ul>
+    <li><b>Heartbeat supervises the checkers</b> (the on-box layer). The heartbeat (5-min, highest frequency) asserts <code>FactoryHealthCheck</code> + <code>FactoryEvidenceCheck</code> ran within their window (last-run timestamp / output-file freshness); if stale &rarr; re-trigger and enqueue. Closes "a checker silently stopped" &mdash; as long as the heartbeat runs.</li>
+    <li><b>Self-stall = loud.</b> If there are eligible issues but nothing has reached Done in N hours, that's "we broke ourselves" &rarr; an <i>immediate</i> escalation/card, not a multi-day metrics signal. Catches a bad gate/launch change that spins the factory while the log stays fresh.</li>
+    <li><b>Watch the board (the stale-tracked forcing function).</b> A tracked-only card is only "not a dead-end" if the board is itself watched. The evidence-check sweeps the <code>Factory Self-Improvement</code> project: a card unreviewed past its SLA (oldest-open age &gt; N days), or a queue filling faster than it drains, is a divergence &rarr; escalate it (bump priority, re-surface, route to a reliably-consumed channel), louder until serviced. So even the human-gated path can't silently age out. <i>"Tracked" only beats "a report on a shelf" when the shelf is watched.</i></li>
+    <li><b>Dead-man's switch</b> <span class="pri P2">P2 / deferred</span> (the off-box layer &mdash; the only signal that survives the machine dying). <b>GitHub Actions</b> (no new account; reuses infra you already trust): the heartbeat records a liveness ping; a scheduled GH Action on GitHub's runners checks "pinged within N min?" and, if not, alerts via the <b>existing Telegram bot</b>. <i>Owner deprioritized: the factory isn't 24/7, so machine downtime is low-criticality &mdash; build last, or skip.</i></li>
+  </ul>
+  <div class="danger"><b>SAFETY (dead-man's switch)</b> &mdash; outbound-only (no inbound surface); the liveness token is a capability &rarr; store in <code>.factory.env.local</code> (gitignored), never commit. Generous grace (alert only after ~30&ndash;60 min silence) so a reboot doesn't false-page.</div>
+</section>
+
+<section id="phases">
+  <h2>06 <span class="t">Phases</span></h2>
+
+  <div class="phase">
+    <div class="ph"><span class="num">P0</span><h3 style="margin:0">Inventory &amp; route &mdash; sign off the actuator per output</h3><span class="pri P0">P0</span><span class="layer">no build</span></div>
+    <p>Confirm the &sect;03 inventory against the as-merged code (the <code>Run-Check</code>/<code>Write-Heal</code> seam in <code>factory-evidence-check.ps1</code>, the retro launch in <code>factory-heartbeat.ps1</code>). For each output pick its actuator + routing (&sect;04). Decide the evals question: enqueue-on-regression vs lean on the Regression-Spine mutation meter. Create the Linear labels (<code>system-health</code>, <code>from-retro</code>) + the <code>Factory Self-Improvement</code> project.</p>
+    <div class="cp"><b>CHECKPOINT</b> &mdash; a half-page "output &rarr; actuator &rarr; routing" table, signed off. No code until then.</div>
+  </div>
+
+  <div class="phase">
+    <div class="ph"><span class="num">P1</span><h3 style="margin:0">Convert the judgment dead-ends</h3><span class="pri P1">P1</span><span class="layer">harness retro + evidence-check</span></div>
+    <ul>
+      <li><b>Retro &rarr; cards.</b> The weekly <code>factory-retro</code> files a tracked-only Linear card per actionable proposal (deduped) instead of only writing the <code>.md</code>. Harness/prompt change.</li>
+      <li><b>Escalations &rarr; cards.</b> R1's Tier-B <code>ESCALATE</code> path also creates/updates a deduped, self-closing card (not just Telegram). Project (<code>factory-evidence-check.ps1</code>).</li>
+      <li><b>Recurring-heal sensor.</b> The evidence-check reads <code>factory-heal.jsonl</code>; same check healed &ge;N&times; in M days &rarr; enqueue a root-cause card.</li>
+    </ul>
+    <div class="cp"><b>CHECKPOINT</b> &mdash; a retro proposal &rarr; a card; a Tier-B condition &rarr; a card that auto-closes when cleared; the same heal forced N&times; &rarr; a root-cause card.</div>
+  </div>
+
+  <div class="phase">
+    <div class="ph"><span class="num">P2</span><h3 style="margin:0">Supervise the supervisors + self-stall</h3><span class="pri P1">P1</span><span class="layer">factory-heartbeat.ps1</span></div>
+    <p>Heartbeat asserts <code>FactoryHealthCheck</code> + <code>FactoryEvidenceCheck</code> ran within window &rarr; re-trigger + enqueue if stale. Self-stall (eligible issues, no Done in N hours) &rarr; immediate escalation/card. <b>Stale-tracked sweep:</b> the evidence-check queries the <code>Factory Self-Improvement</code> project for tracked-only cards past their SLA (or a backlog growing faster than it drains) &rarr; escalate (priority bump / re-surface), so a card a human never triaged can't silently age out.</p>
+    <div class="cp"><b>CHECKPOINT</b> &mdash; disable <code>FactoryEvidenceCheck</code> &rarr; next heartbeat re-triggers it + files a card; simulate a no-Done stall &rarr; loud escalation; <b>let a tracked-only card age past its SLA &rarr; it escalates (the human gate cannot silently rot).</b></div>
+  </div>
+
+  <div class="phase">
+    <div class="ph"><span class="num">P3</span><h3 style="margin:0">Dead-man's switch (GitHub Actions)</h3><span class="pri P2">P2 / defer</span><span class="layer">heartbeat ping + GH Action</span></div>
+    <p>Heartbeat records a liveness ping; a scheduled GH Action alerts via the existing Telegram bot if no ping in N min. Build last (or skip) per the owner's deprioritization.</p>
+    <div class="cp"><b>CHECKPOINT</b> &mdash; stop the heartbeat &rarr; the GH Action Telegrams within the grace window.</div>
+  </div>
+</section>
+
+<section id="verify">
+  <h2>07 <span class="t">Verification</span></h2>
+  <ul class="check">
+    <li><b>No dead-ends.</b> Walk the &sect;03 table; every row terminates in heal | enqueue | gate (or is consciously marked telemetry-only).</li>
+    <li><b>Retro acts.</b> A retro run with a proposal produces a tracked card; a re-run updates, not duplicates.</li>
+    <li><b>Escalations persist + self-close.</b> A Tier-B condition files a card; clearing the condition closes it.</li>
+    <li><b>Chronic-heal caught.</b> Force the same heal N&times; &rarr; a root-cause card.</li>
+    <li><b>Watchers watched.</b> Disable a checker &rarr; the heartbeat re-triggers + enqueues; a self-stall escalates immediately.</li>
+    <li><b>Monotonic-toward-safe.</b> No actuator loosens a control or deletes data; a loosening "fix" is refused.</li>
+  </ul>
+</section>
+
+<section id="risks">
+  <h2>08 <span class="t">Risks &amp; open questions</span></h2>
+  <table>
+    <tr><th>Risk / question</th><th>Mitigation / note</th></tr>
+    <tr><td>"Enqueue" floods Linear with low-value cards</td><td>idempotent (update, not duplicate) + self-close on clear + a dedicated <code>Factory Self-Improvement</code> project; roll up granular alerts into one "integrity" card where they add no signal.</td></tr>
+    <tr><td>The retro auto-filing spawns unwanted autonomous work</td><td><b>tracked-only</b> routing (no <code>factory</code> label) &mdash; cards are visible/triageable but never auto-built; you opt-in.</td></tr>
+    <tr><td>A tracked-only card rots unreviewed (the "tidier shelf" dead-end)</td><td>the <b>stale-tracked forcing function</b> (&sect;05): aged-past-SLA cards escalate by age into a reliably-consumed channel. Tracking is a queue; the forcing function is its guaranteed consumer.</td></tr>
+    <tr><td>A supervisor false-positive re-triggers needlessly / churns</td><td>generous windows; re-trigger is idempotent (Start-ScheduledTask) and monotonic-toward-safe.</td></tr>
+    <tr><td>Overlap with the Regression-Spine plan's P5/&sect;07</td><td>shared <code>factory-evidence-check.ps1</code> seam &mdash; reconcile which plan owns which <code>Run-Check</code> before building; the doctrine is identical.</td></tr>
+    <tr><td>Evals: enqueue-on-regression vs mutation meter?</td><td>decide in P0 &mdash; mutation score (Regression-Spine P6) is the stronger detector; evals may stay a soft signal.</td></tr>
+  </table>
+</section>
+
+<section id="next">
+  <h2>09 <span class="t">Next session</span></h2>
+  <p>Draft &mdash; <b>do not build yet.</b> Review in the browser; this is the sibling to the Regression-Spine plan, scoped to factory/system-health outputs. Routing: all items are <b>interactive + PR/CI</b> (harness retro prompt + project <code>factory-evidence-check.ps1</code>/<code>factory-heartbeat.ps1</code> + CLAUDE.md doctrine) &mdash; <b>never the autonomous factory</b> (live-infra). Suggested order: P0 inventory/sign-off &rarr; P1 convert the judgment dead-ends &rarr; P2 supervise the supervisors &rarr; P3 dead-man's switch (deferred).</p>
+  <p class="hint" style="color:var(--dim);font-size:13.5px">First prompt once approved &rarr; <code>Execute P0 + P1 of plans/2026-06-05-no-dead-end-outputs.html: confirm the dead-end inventory against the as-merged code, create the labels + Self-Improvement project, then convert the retro + R1 escalations + recurring-heal sensor into tracked Linear cards. Verify each conversion fires a card.</code></p>
+</section>
+
+</div>
+</body>
+</html>

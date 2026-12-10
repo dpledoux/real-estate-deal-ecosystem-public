@@ -1,0 +1,2263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DD Stage Mockup — Bridgewater Flats — Real Estate Deal Ecosystem</title>
+<!--
+  P7 DD Stage Mockup
+  Deal: Bridgewater Flats (60-unit, OKC)
+  Persona: Sponsor (Marcus Delgado, Lead GP) — default view
+  Date: 2026-05-25
+  Stage: Due Diligence (DD) — day 12 of 45
+
+  Refero references:
+    - 1Password vault three-column layout (41428179-6704-4e2f-be54-b042bcdbd542)
+      → Left grouped-category sidebar / center preview / right metadata pane
+    - Spellbook legal-tech dark canvas (f0486aff-7b1b-460e-a9c2-bc3b734a6ed2)
+      → High-trust B2B dark surface discipline, editorial text hierarchy
+    - Pipe midnight dark with molten orange accent (c00d3961)
+      → Already in design-system.html token set
+
+  Design system tokens: all spacing/color/motion/radius values reference
+  CSS custom properties defined in :root below (mirrored from design-system.html v1.0).
+
+  Static simulation — NOT a React component.
+  Engineers: search "P10:" comments for data-binding handoff notes.
+-->
+<style>
+/* =============================================================
+   DESIGN SYSTEM TOKENS — mirrored from design/design-system.html v1.0
+   DO NOT add one-off values here. Add a token to design-system.html first,
+   then use it here.
+   ============================================================= */
+:root {
+  /* Surface */
+  --color-bg:           #1a1a1a;
+  --color-surface:      #232323;
+  --color-surface-2:    #2a2a2a;
+  --color-surface-3:    #333333;
+  --color-border:       #3a3a3a;
+  --color-border-soft:  #2e2e2e;
+
+  /* Text */
+  --color-text:         #ebe8df;
+  --color-text-muted:   #9a948a;
+  --color-text-dim:     #6e6a63;
+
+  /* Global accent */
+  --color-accent:       #d97757;
+  --color-accent-hover: #e08860;
+
+  /* Persona accents */
+  --color-sponsor:      #e0546b;   /* rose-crimson — active persona in this mockup */
+  --color-investor:     #5b9bd5;
+  --color-broker:       #7cb342;
+  --color-lender:       #e0a834;
+  --color-attorney:     #7e57c2;
+  --color-title:        #26a69a;
+
+  /* Semantic */
+  --color-success:      #7fbf7b;
+  --color-warn:         #e0b34a;
+  --color-danger:       #d96a6a;
+  --color-neutral:      #6e6a63;
+
+  /* Radius */
+  --radius:     10px;
+  --radius-sm:   6px;
+  --radius-xs:   4px;
+
+  /* Spacing scale (4px base) */
+  --space-1:   4px;
+  --space-2:   8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-7:  28px;
+  --space-8:  32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Semantic spacing aliases */
+  --spacing-xs:  var(--space-1);
+  --spacing-sm:  var(--space-2);
+  --spacing-md:  var(--space-4);
+  --spacing-lg:  var(--space-6);
+  --spacing-xl:  var(--space-8);
+  --spacing-2xl: var(--space-12);
+
+  /* Elevation */
+  --shadow-1: 0 1px 3px rgba(0,0,0,0.24), 0 1px 2px rgba(0,0,0,0.12);
+  --shadow-2: 0 3px 6px rgba(0,0,0,0.30), 0 2px 4px rgba(0,0,0,0.15);
+  --shadow-3: 0 10px 20px rgba(0,0,0,0.30);
+
+  /* Motion */
+  --duration-fast:  150ms;
+  --duration-mid:   200ms;
+  --duration-slow:  300ms;
+  --ease-default:   ease;
+  --ease-state:     ease-in-out;
+
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+}
+
+/* =============================================================
+   RESET
+   ============================================================= */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; }
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+/* =============================================================
+   DEAL CHROME — header, stage strip, persona switcher, tabs
+   (Component: DealChrome — from design-system.html §11)
+   ============================================================= */
+.deal-chrome {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: var(--shadow-2);
+}
+
+.deal-chrome__header {
+  padding: var(--spacing-lg) var(--spacing-lg) 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.deal-chrome__title-block { flex: 1; }
+
+.deal-chrome__name {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  line-height: 1.2;
+}
+
+.deal-chrome__address {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  margin-top: var(--space-1);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.deal-chrome__unit-chip {
+  background: var(--color-surface-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  padding: 2px var(--space-2);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  letter-spacing: 0.04em;
+}
+
+.deal-chrome__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  align-items: center;
+}
+
+/* Stage strip */
+.stage-strip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-4) var(--spacing-lg) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.stage-strip::-webkit-scrollbar { display: none; }
+
+.stage-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-xs);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--color-text-dim);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: color var(--duration-fast), background var(--duration-fast);
+}
+.stage-item:hover { color: var(--color-text-muted); background: var(--color-surface-2); }
+
+.stage-item.is-complete {
+  color: var(--color-text-muted);
+}
+.stage-item.is-complete::before {
+  content: "";
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--color-success);
+  flex-shrink: 0;
+}
+
+.stage-item.is-active {
+  background: rgba(224,84,107,0.12);
+  color: var(--color-sponsor);
+  font-weight: 600;
+  border: 1px solid rgba(224,84,107,0.25);
+}
+/* Active stage uses sponsor accent (Sponsor is viewing) */
+.stage-item.is-active::before {
+  content: "";
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--color-sponsor);
+  flex-shrink: 0;
+}
+
+.stage-sep {
+  color: var(--color-border);
+  font-size: 10px;
+  flex-shrink: 0;
+  user-select: none;
+  padding: 0 var(--space-1);
+}
+
+/* Persona switcher */
+.persona-switcher {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--spacing-lg);
+  border-top: 1px solid var(--color-border-soft);
+  align-items: center;
+}
+
+.persona-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  margin-right: var(--space-2);
+  flex-shrink: 0;
+}
+
+.persona-btn {
+  padding: 4px var(--space-3);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-dim);
+  transition: background var(--duration-fast), color var(--duration-fast), border-color var(--duration-fast);
+}
+.persona-btn:hover { background: var(--color-surface-2); color: var(--color-text-muted); }
+.persona-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+.persona-btn.is-active { color: #fff; }
+.persona-btn[data-persona="sponsor"].is-active  { background: var(--color-sponsor);  border-color: var(--color-sponsor); }
+.persona-btn[data-persona="investor"].is-active { background: var(--color-investor); border-color: var(--color-investor); }
+.persona-btn[data-persona="broker"].is-active   { background: var(--color-broker);   border-color: var(--color-broker); }
+.persona-btn[data-persona="lender"].is-active   { background: var(--color-lender);   border-color: var(--color-lender); color: #1a1a1a; }
+.persona-btn[data-persona="attorney"].is-active { background: var(--color-attorney); border-color: var(--color-attorney); }
+.persona-btn[data-persona="title"].is-active    { background: var(--color-title);    border-color: var(--color-title); }
+
+/* Deal tabs */
+.deal-tabs {
+  display: flex;
+  gap: 0;
+  padding: 0 var(--spacing-lg);
+  border-top: 1px solid var(--color-border-soft);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.deal-tabs::-webkit-scrollbar { display: none; }
+
+.deal-tab {
+  padding: var(--space-3) var(--space-4);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-dim);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  transition: color var(--duration-fast), border-color var(--duration-fast);
+}
+.deal-tab:hover { color: var(--color-text-muted); }
+.deal-tab.is-active {
+  color: var(--color-text);
+  border-bottom-color: var(--color-accent);
+  font-weight: 600;
+}
+.deal-tab:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+
+/* =============================================================
+   BUTTON COMPONENT (from design-system.html §06)
+   ============================================================= */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  border: none;
+  text-decoration: none;
+  transition: background var(--duration-fast) var(--ease-default),
+              box-shadow var(--duration-fast) var(--ease-default),
+              transform var(--duration-fast) var(--ease-default);
+  white-space: nowrap;
+}
+.btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+.btn-primary { background: var(--color-accent); color: #fff; }
+.btn-primary:hover { background: var(--color-accent-hover); box-shadow: var(--shadow-1); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+}
+.btn-ghost:hover { background: var(--color-surface-2); border-color: var(--color-text-dim); }
+
+.btn-sm { padding: var(--spacing-xs) var(--spacing-sm); font-size: 12px; }
+
+.btn:disabled, .btn[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* =============================================================
+   BADGE COMPONENT (from design-system.html §07)
+   ============================================================= */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-xs);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.badge-signed    { background: rgba(127,191,123,0.15); color: var(--color-success); }
+.badge-draft     { background: rgba(224,179,74,0.15);  color: var(--color-warn); }
+.badge-superseded{ background: rgba(110,106,99,0.12);  color: var(--color-text-dim); }
+.badge-final     { background: rgba(127,191,123,0.22); color: var(--color-success); border: 1px solid rgba(127,191,123,0.35); }
+.badge-overdue   { background: rgba(217,106,106,0.15); color: var(--color-danger); }
+.badge-ontrack   { background: rgba(127,191,123,0.12); color: var(--color-success); }
+
+/* =============================================================
+   THREE-PANE SHELL (from design-system.html §12, P7.2)
+   Layout: [doc-list 240px] | [center flex] | [blocking 280px]
+   Motion: pane-center content fades on doc selection (150ms ease-out)
+   ============================================================= */
+.three-pane-shell {
+  display: grid;
+  grid-template-columns: 240px 1fr 280px;
+  /* P10: height should be calc(100vh - deal-chrome-height). Chrome ~142px. */
+  height: calc(100vh - 142px);
+  overflow: hidden;
+}
+
+/* LEFT PANE — Document vault */
+.pane-left {
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.pane-left__toolbar {
+  padding: var(--spacing-md);
+  border-bottom: 1px solid var(--color-border-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pane-left__title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+}
+
+.pane-left__upload-btn {
+  /* icon button */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px; height: 28px;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-dim);
+  cursor: pointer;
+  font-size: 14px;
+  transition: background var(--duration-fast), color var(--duration-fast);
+}
+.pane-left__upload-btn:hover { background: var(--color-surface-2); color: var(--color-text-muted); }
+
+/* Doc category groups */
+.doc-group { margin-bottom: var(--spacing-xs); }
+
+.doc-group__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--spacing-md);
+  cursor: pointer;
+  user-select: none;
+  /* Motion: 150ms ease-out on chevron rotate */
+  transition: background var(--duration-fast);
+}
+.doc-group__header:hover { background: var(--color-surface-2); }
+
+.doc-group__label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+}
+
+.doc-group__count {
+  font-size: 10px;
+  color: var(--color-text-dim);
+  background: var(--color-surface-3);
+  border-radius: 10px;
+  padding: 1px 6px;
+}
+
+.doc-group__chevron {
+  font-size: 9px;
+  color: var(--color-text-dim);
+  transition: transform var(--duration-fast) var(--ease-default);
+  margin-left: var(--space-1);
+}
+.doc-group.is-collapsed .doc-group__chevron { transform: rotate(-90deg); }
+.doc-group.is-collapsed .doc-group__items { display: none; }
+
+.doc-group__items { padding-bottom: var(--space-2); }
+
+/* Doc list items */
+.doc-item {
+  display: flex;
+  align-items: center;
+  padding: var(--space-2) var(--spacing-md);
+  gap: var(--space-2);
+  cursor: pointer;
+  border-radius: 0;
+  transition: background var(--duration-fast);
+  position: relative;
+}
+.doc-item:hover { background: var(--color-surface-2); }
+.doc-item.is-active {
+  background: rgba(224,84,107,0.08);
+  /* Left accent stripe: sponsor color */
+  border-left: 2px solid var(--color-sponsor);
+  padding-left: calc(var(--spacing-md) - 2px);
+}
+.doc-item.is-active .doc-item__name { color: var(--color-text); }
+
+.doc-item__icon {
+  font-size: 13px;
+  flex-shrink: 0;
+  width: 16px;
+  text-align: center;
+  color: var(--color-text-dim);
+}
+.doc-item.is-active .doc-item__icon { color: var(--color-sponsor); }
+
+.doc-item__name {
+  flex: 1;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.doc-item__badge {
+  flex-shrink: 0;
+}
+
+/* Superseded doc items */
+.doc-item.is-superseded .doc-item__name {
+  color: var(--color-text-dim);
+  text-decoration: line-through;
+}
+
+/* =============================================================
+   CENTER PANE — Document preview + AI summary
+   ============================================================= */
+.pane-center {
+  background: var(--color-bg);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--spacing-lg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+  /* Motion: content transitions on doc selection (150ms ease-out opacity) */
+  transition: opacity var(--duration-fast) var(--ease-default);
+}
+
+/* Document header area */
+.doc-header__breadcrumb {
+  font-size: 11px;
+  color: var(--color-text-dim);
+  margin-bottom: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.doc-header__title {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  margin-bottom: var(--space-3);
+  line-height: 1.3;
+}
+
+.doc-header__meta {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin-bottom: var(--spacing-md);
+  flex-wrap: wrap;
+}
+
+.doc-header__date {
+  font-size: 12px;
+  color: var(--color-text-dim);
+}
+
+.doc-header__actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--spacing-lg);
+  padding-bottom: var(--spacing-md);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+/* AI Summary box — the "magic moment" card */
+.ai-summary {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-sponsor); /* Sponsor persona accent on left */
+  border-radius: var(--radius-sm);
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+  box-shadow: var(--shadow-1);
+  /* Motion: fades in when doc selection changes (150ms ease-out) */
+}
+
+.ai-summary__label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--color-sponsor);
+  margin-bottom: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ai-summary__icon { font-size: 12px; }
+
+.ai-summary__text {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-3);
+}
+
+.ai-summary__risk {
+  background: rgba(217,106,106,0.07);
+  border: 1px solid rgba(217,106,106,0.20);
+  border-radius: var(--radius-xs);
+  padding: var(--space-3) var(--spacing-md);
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.ai-summary__risk-icon { color: var(--color-danger); flex-shrink: 0; margin-top: 1px; }
+
+/* Doc preview mock */
+.doc-preview-mock {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--spacing-lg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-text-dim);
+  line-height: 1.8;
+  min-height: 160px;
+}
+
+.doc-preview-mock__title {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.doc-preview-mock__label {
+  color: var(--color-text-dim);
+}
+
+.doc-preview-mock__value {
+  color: var(--color-text-muted);
+}
+
+/* =============================================================
+   RIGHT PANE — Blocking items
+   ============================================================= */
+.pane-right {
+  background: var(--color-surface);
+  border-left: 1px solid var(--color-border);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--spacing-md);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.pane-right__header {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  margin-bottom: var(--spacing-md);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.blocking-item {
+  padding: var(--spacing-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  margin-bottom: var(--spacing-sm);
+  transition: box-shadow var(--duration-fast);
+}
+.blocking-item:hover { box-shadow: var(--shadow-1); }
+
+.blocking-item.is-overdue {
+  background: rgba(217,106,106,0.06);
+  border-color: rgba(217,106,106,0.25);
+}
+.blocking-item.is-ontrack {
+  background: rgba(127,191,123,0.04);
+  border-color: rgba(127,191,123,0.15);
+}
+
+.blocking-item__status-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.blocking-item__title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.4;
+  margin-bottom: var(--space-2);
+}
+
+.blocking-item__due {
+  font-size: 11px;
+  color: var(--color-text-dim);
+  margin-bottom: var(--space-2);
+}
+
+.blocking-item__due.is-overdue { color: var(--color-danger); font-weight: 600; }
+.blocking-item__due.is-ontrack { color: var(--color-success); }
+
+.blocking-item__assign-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.blocking-assign-label {
+  font-size: 10px;
+  color: var(--color-text-dim);
+  display: block;
+}
+.blocking-assign-value {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  display: block;
+  font-weight: 500;
+}
+
+/* =============================================================
+   PERSONA TOGGLE PANELS — collapsible, below three-pane
+   Motion: max-height 0→auto on expand (200ms ease-in-out)
+   ============================================================= */
+.persona-panels {
+  border-top: 1px solid var(--color-border);
+}
+
+.persona-panel {
+  border-bottom: 1px solid var(--color-border-soft);
+  overflow: hidden;
+}
+
+.persona-panel__trigger {
+  width: 100%;
+  text-align: left;
+  background: var(--color-surface);
+  border: none;
+  padding: var(--spacing-md) var(--spacing-lg);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  transition: background var(--duration-fast);
+}
+.persona-panel__trigger:hover { background: var(--color-surface-2); }
+.persona-panel__trigger:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+
+.persona-panel__persona-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.persona-panel__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  flex: 1;
+}
+
+.persona-panel__subtitle {
+  font-size: 12px;
+  color: var(--color-text-dim);
+}
+
+.persona-panel__chevron {
+  font-size: 10px;
+  color: var(--color-text-dim);
+  transition: transform var(--duration-mid) var(--ease-state);
+}
+.persona-panel.is-open .persona-panel__chevron { transform: rotate(180deg); }
+
+/* Panel body */
+.persona-panel__body {
+  /* Motion: 200ms ease-in-out expand/collapse */
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height var(--duration-mid) var(--ease-state);
+  background: var(--color-bg);
+}
+.persona-panel.is-open .persona-panel__body { max-height: 800px; }
+
+.persona-panel__content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+}
+
+.persona-panel__doc-list {
+  /* Left column of panel: available docs for this persona */
+}
+
+.persona-panel__doc-list-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  margin-bottom: var(--spacing-sm);
+}
+
+.persona-panel-doc-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2);
+  font-size: 12px;
+  color: var(--color-text-muted);
+  border-radius: var(--radius-xs);
+}
+.persona-panel-doc-item.is-gated {
+  color: var(--color-text-dim);
+  opacity: 0.5;
+}
+.persona-panel-doc-item__icon { font-size: 11px; width: 14px; text-align: center; flex-shrink: 0; }
+
+.persona-panel__summary {
+  /* Right column: persona-specific AI summary */
+}
+
+.persona-panel__summary-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: var(--spacing-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.persona-panel__summary-text {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--spacing-md);
+}
+
+/* =============================================================
+   STAGE HEALTH FOOTER
+   ============================================================= */
+.stage-footer {
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-4) var(--spacing-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-lg);
+  flex-wrap: wrap;
+}
+
+.stage-footer__block {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.stage-footer__label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+}
+
+.stage-footer__value {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.stage-footer__progress-track {
+  width: 120px;
+  height: 4px;
+  background: var(--color-border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.stage-footer__progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--color-sponsor);
+  /* 12/45 days = 26.7% */
+  width: 26.7%;
+}
+
+.stage-footer__next-steps {
+  font-size: 12px;
+  color: var(--color-text-dim);
+  flex: 1;
+  text-align: right;
+}
+.stage-footer__next-steps strong { color: var(--color-warn); }
+
+/* =============================================================
+   UTILITY
+   ============================================================= */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0);
+  white-space: nowrap; border: 0;
+}
+
+/* Fade animation for center pane content swap */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.doc-content-area { animation: fadeIn var(--duration-fast) var(--ease-default); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     DEAL CHROME — sticky header
+     P10: deal name, address, unit count come from deal.name,
+          deal.address, deal.unitCount props
+     ========================================================= -->
+<header class="deal-chrome" role="banner">
+
+  <!-- Title row -->
+  <div class="deal-chrome__header">
+    <div class="deal-chrome__title-block">
+      <h1 class="deal-chrome__name">Bridgewater Flats</h1>
+      <!-- P10: render deal.address + deal.unitCount -->
+      <div class="deal-chrome__address">
+        <svg width="10" height="12" viewBox="0 0 10 12" fill="none" aria-hidden="true">
+          <path d="M5 0C2.24 0 0 2.24 0 5c0 3.75 5 7 5 7s5-3.25 5-7c0-2.76-2.24-5-5-5zm0 6.5A1.5 1.5 0 1 1 5 3.5a1.5 1.5 0 0 1 0 3z" fill="currentColor"/>
+        </svg>
+        4820 Bridgewater Crossing Blvd, Oklahoma City, OK
+        <span class="deal-chrome__unit-chip">60 units</span>
+      </div>
+    </div>
+    <div class="deal-chrome__actions">
+      <!-- P10: "New task" opens TaskCreateModal -->
+      <button class="btn btn-ghost btn-sm" aria-label="Create new task">+ New task</button>
+      <!-- P10: "Upload doc" opens DocumentUploadDrawer -->
+      <button class="btn btn-ghost btn-sm" aria-label="Upload document">&#8593; Upload doc</button>
+      <!-- P10: "Capital progress" navigates to Capital Raise tab -->
+      <button class="btn btn-primary btn-sm">Capital progress</button>
+    </div>
+  </div>
+
+  <!-- Stage indicator strip -->
+  <!-- P10: map deal.stages[] — mark is-complete, is-active, pending per deal.currentStage -->
+  <nav class="stage-strip" aria-label="Deal stages">
+    <button class="stage-item is-complete" aria-label="Sourcing stage — complete">Sourcing</button>
+    <span class="stage-sep" aria-hidden="true">›</span>
+    <button class="stage-item is-complete" aria-label="LOI stage — complete">LOI</button>
+    <span class="stage-sep" aria-hidden="true">›</span>
+    <button class="stage-item is-active" aria-current="step" aria-label="Due Diligence stage — active">DD</button>
+    <span class="stage-sep" aria-hidden="true">›</span>
+    <button class="stage-item" aria-label="Closing stage — upcoming">Closing</button>
+    <span class="stage-sep" aria-hidden="true">›</span>
+    <button class="stage-item" aria-label="Asset Management stage — upcoming">Asset Mgmt</button>
+    <span class="stage-sep" aria-hidden="true">›</span>
+    <button class="stage-item" aria-label="Exit stage — upcoming">Exit</button>
+  </nav>
+
+  <!-- Persona switcher -->
+  <!-- P10: map deal.personas[] — set is-active per currentUser.persona -->
+  <div class="persona-switcher" role="group" aria-label="View as persona">
+    <span class="persona-label">View as</span>
+    <button class="persona-btn is-active" data-persona="sponsor"
+            aria-pressed="true" onclick="switchPersona('sponsor', this)">Sponsor</button>
+    <button class="persona-btn" data-persona="investor"
+            aria-pressed="false" onclick="switchPersona('investor', this)">Investor</button>
+    <button class="persona-btn" data-persona="broker"
+            aria-pressed="false" onclick="switchPersona('broker', this)">Broker</button>
+    <button class="persona-btn" data-persona="lender"
+            aria-pressed="false" onclick="switchPersona('lender', this)">Lender</button>
+    <button class="persona-btn" data-persona="attorney"
+            aria-pressed="false" onclick="switchPersona('attorney', this)">Attorney</button>
+    <button class="persona-btn" data-persona="title"
+            aria-pressed="false" onclick="switchPersona('title', this)">Title</button>
+  </div>
+
+  <!-- Tab navigation -->
+  <!-- P10: tab routing via TanStack Router — /deals/:id/:tab -->
+  <nav class="deal-tabs" role="tablist" aria-label="Deal sections">
+    <button class="deal-tab" role="tab" aria-selected="false">Overview</button>
+    <button class="deal-tab" role="tab" aria-selected="false">Underwriting</button>
+    <button class="deal-tab is-active" role="tab" aria-selected="true" aria-controls="dd-panel">DD</button>
+    <button class="deal-tab" role="tab" aria-selected="false">Closing</button>
+    <button class="deal-tab" role="tab" aria-selected="false">Capital Raise</button>
+    <button class="deal-tab" role="tab" aria-selected="false">Investor Portal</button>
+  </nav>
+
+</header>
+
+<!-- =========================================================
+     MAIN DD CONTENT
+     ========================================================= -->
+<main id="dd-panel" role="tabpanel" aria-label="Due Diligence">
+
+  <!-- THREE-PANE: left | center | right -->
+  <div class="three-pane-shell">
+
+    <!-- =====================================================
+         LEFT PANE — Document vault
+         P10: map deal.documents grouped by deal.documentCategories
+              Each doc: { id, name, category, status, version, isLatest, isSuperseded }
+         ===================================================== -->
+    <aside class="pane-left" aria-label="Document vault">
+
+      <div class="pane-left__toolbar">
+        <span class="pane-left__title">Documents</span>
+        <button class="pane-left__upload-btn" aria-label="Upload document" title="Upload document">+</button>
+      </div>
+
+      <!-- CATEGORY: Inspection & Condition -->
+      <!-- P10: map category "inspection" docs -->
+      <div class="doc-group" id="group-inspection">
+        <div class="doc-group__header" onclick="toggleGroup('group-inspection')"
+             role="button" aria-expanded="true" aria-controls="items-inspection" tabindex="0"
+             onkeydown="if(event.key==='Enter'||event.key===' ')toggleGroup('group-inspection')">
+          <span class="doc-group__label">Inspection &amp; Condition</span>
+          <span style="display:flex;align-items:center;gap:var(--space-1);">
+            <span class="doc-group__count">3</span>
+            <span class="doc-group__chevron" aria-hidden="true">&#9660;</span>
+          </span>
+        </div>
+        <div class="doc-group__items" id="items-inspection" role="list">
+          <div class="doc-item is-active" role="listitem" tabindex="0"
+               onclick="selectDoc('psa-v3')"
+               aria-label="Roof and Structural Report — signed">
+            <span class="doc-item__icon" aria-hidden="true">&#128196;</span>
+            <span class="doc-item__name">Roof &amp; Structural Report</span>
+            <span class="badge badge-signed doc-item__badge" aria-label="signed">&#10003;</span>
+          </div>
+          <div class="doc-item" role="listitem" tabindex="0"
+               onclick="selectDoc('hvac')"
+               aria-label="HVAC and Mechanical — signed">
+            <span class="doc-item__icon" aria-hidden="true">&#128196;</span>
+            <span class="doc-item__name">HVAC &amp; Mechanical</span>
+            <span class="badge badge-signed doc-item__badge" aria-label="signed">&#10003;</span>
+          </div>
+          <div class="doc-item" role="listitem" tabindex="0"
+               onclick="selectDoc('pest')"
+               aria-label="Pest and Termite — draft">
+            <span class="doc-item__icon" aria-hidden="true">&#128196;</span>
+            <span class="doc-item__name">Pest &amp; Termite</span>
+            <span class="badge badge-draft doc-item__badge" aria-label="draft">Draft</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CATEGORY: Environmental -->
+      <div class="doc-group" id="group-env">
+        <div class="doc-group__header" onclick="toggleGroup('group-env')"
+             role="button" aria-expanded="true" aria-controls="items-env" tabindex="0"
+             onkeydown="if(event.key==='Enter'||event.key===' ')toggleGroup('group-env')">
+          <span class="doc-group__label">Environmental</span>
+          <span style="display:flex;align-items:center;gap:var(--space-1);">
+            <span class="doc-group__count">1</span>
+            <span class="doc-group__chevron" aria-hidden="true">&#9660;</span>
+          </span>
+        </div>
+        <div class="doc-group__items" id="items-env" role="list">
+          <div class="doc-item" role="listitem" tabindex="0"
+               onclick="selectDoc('phase1')"
+               aria-label="Phase I Environmental Report — signed">
+            <span class="doc-item__icon" aria-hidden="true">&#128196;</span>
+            <span class="doc-item__name">Phase I Environmental</span>
+            <span class="badge badge-signed doc-item__badge" aria-label="signed">&#10003;</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CATEGORY: Financial & Appraisal -->
+      <div class="doc-group" id="group-financial">
+        <div class="doc-group__header" onclick="toggleGroup('group-financial')"
+             role="button" aria-expanded="true" aria-controls="items-financial" tabindex="0"
+             onkeydown="if(event.key==='Enter'||event.key===' ')toggleGroup('group-financial')">
+          <span class="doc-group__label">Financial &amp; Appraisal</span>
+          <span style="display:flex;align-items:center;gap:var(--space-1);">
+            <span class="doc-group__count">3</span>
+            <span class="doc-group__chevron" aria-hidden="true">&#9660;</span>
+          </span>
+        </div>
+        <div class="doc-group__items" id="items-financial" role="list">
+          <div class="doc-item" role="listitem" tabindex="0"
+               onclick="selectDoc('appraisal')"
+               aria-label="Property Appraisal — signed">
+            <span class="doc-item__icon" aria-hidden="true">&#128196;</span>
+            <span class="doc-item__name">Property Appraisal</span>
+            <span class="badge badge-signed doc-item__badge" aria-label="signed">&#10003;</span>
+          </div>
+          <div class="doc-item" role="listitem" tabindex="0"
+               onclick="selectDoc('rentroll')"
+               aria-label="Rent Roll and T-12 — signed">
+            <span class="doc-item__icon" aria-hidden="true">&#128196;</span>
+            <span class="doc-item__name">Rent Roll &amp; T-12</span>
+            <span class="badge badge-signed doc-item__badge" aria-label="signed">&#10003;</span>
+          </div>
+          <div class="doc-item" role="listitem" tabindex="0"
+               onclick="selectDoc('leases-detail')"
+               aria-label="T-12 Lease Detail — draft">
+            <span class="doc-item__icon" aria-hidden="true">&#128196;</span>
+            <span class="doc-item__name">T-12 Lease Detail</span>
+            <span class="badge badge-draft doc-item__badge" aria-label="draft">Draft</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CATEGORY: Legal -->
+      <div class="doc-group" id="group-legal">
+        <div class="doc-group__header" onclick="toggleGroup('group-legal')"
+             role="button" aria-expanded="true" aria-controls="items-legal" tabindex="0"
+             onkeydown="if(event.key==='Enter'||event.key===' ')toggleGroup('group-legal')">
+          <span class="doc-group__label">Legal</span>
+          <span style="display:flex;align-items:center;gap:var(--space-1);">
+            <span class="doc-group__count">3</span>
+            <span class="doc-group__chevron" aria-hidden="true">&#9660;</span>
+          </span>
+        </div>
+        <div class="doc-group__items" id="items-legal" role="list">
+          <div class="doc-item" role="listitem" tabindex="0"
+               onclick="selectDoc('term-sheet')"
+               aria-label="Lender Term Sheet — signed">
+            <span class="doc-item__icon" aria-hidden="true">&#128196;</span>
+            <span class="doc-item__name">Lender Term Sheet</span>
+            <span class="badge badge-signed doc-item__badge" aria-label="signed">&#10003;</span>
+          </div>
+          <div class="doc-item" role="listitem" tabindex="0"
+               onclick="selectDoc('title-commitment')"
+               aria-label="Title Commitment — signed">
+            <span class="doc-item__icon" aria-hidden="true">&#128196;</span>
+            <span class="doc-item__name">Title Commitment</span>
+            <span class="badge badge-signed doc-item__badge" aria-label="signed">&#10003;</span>
+          </div>
+          <div class="doc-item" role="listitem" tabindex="0"
+               onclick="selectDoc('sample-leases')"
+               aria-label="Sample Leases 10 units — draft">
+            <span class="doc-item__icon" aria-hidden="true">&#128196;</span>
+            <span class="doc-item__name">Sample Leases (10 units)</span>
+            <span class="badge badge-draft doc-item__badge" aria-label="draft">Draft</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CATEGORY: Purchase Agreement -->
+      <!-- P10: map doc.versions[] — mark superseded, active/final -->
+      <div class="doc-group" id="group-psa">
+        <div class="doc-group__header" onclick="toggleGroup('group-psa')"
+             role="button" aria-expanded="true" aria-controls="items-psa" tabindex="0"
+             onkeydown="if(event.key==='Enter'||event.key===' ')toggleGroup('group-psa')">
+          <span class="doc-group__label">Purchase Agreement</span>
+          <span style="display:flex;align-items:center;gap:var(--space-1);">
+            <span class="doc-group__count">3</span>
+            <span class="doc-group__chevron" aria-hidden="true">&#9660;</span>
+          </span>
+        </div>
+        <div class="doc-group__items" id="items-psa" role="list">
+          <div class="doc-item is-superseded" role="listitem" tabindex="0"
+               onclick="selectDoc('psa-v1')"
+               aria-label="PSA version 1 — superseded">
+            <span class="doc-item__icon" aria-hidden="true">&#128196;</span>
+            <span class="doc-item__name">PSA v1</span>
+            <span class="badge badge-superseded doc-item__badge" aria-label="superseded">Superseded</span>
+          </div>
+          <div class="doc-item is-superseded" role="listitem" tabindex="0"
+               onclick="selectDoc('psa-v2')"
+               aria-label="PSA version 2 — superseded">
+            <span class="doc-item__icon" aria-hidden="true">&#128196;</span>
+            <span class="doc-item__name">PSA v2</span>
+            <span class="badge badge-superseded doc-item__badge" aria-label="superseded">Superseded</span>
+          </div>
+          <div class="doc-item" role="listitem" tabindex="0"
+               onclick="selectDoc('psa-v3')"
+               aria-label="PSA version 3 — signed final">
+            <span class="doc-item__icon" aria-hidden="true">&#128196;</span>
+            <span class="doc-item__name">PSA v3</span>
+            <span class="badge badge-final doc-item__badge" aria-label="final signed">FINAL</span>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+    <!-- end .pane-left -->
+
+    <!-- =====================================================
+         CENTER PANE — Document preview + AI summary
+         P10: render based on selectedDocId state
+              Transitions: 150ms ease-out opacity fade on doc change
+         ===================================================== -->
+    <section class="pane-center" id="center-pane" aria-label="Document preview" aria-live="polite">
+
+      <!-- Default state: PSA v3 selected -->
+      <!-- P10: this section is rendered from docContents[selectedDocId] -->
+      <div class="doc-content-area" id="doc-content-psa-v3">
+
+        <div class="doc-header__breadcrumb" aria-label="Navigation path">
+          Purchase Agreement <span aria-hidden="true"> › </span> PSA v3
+        </div>
+
+        <h2 class="doc-header__title">Purchase and Sale Agreement — Version 3 (Final)</h2>
+
+        <div class="doc-header__meta">
+          <span class="badge badge-signed" aria-label="Document is signed">&#10003; Signed</span>
+          <span class="badge badge-final" aria-label="This is the final version">FINAL</span>
+          <span class="doc-header__date">Signed 2026-05-20 by both parties</span>
+        </div>
+
+        <div class="doc-header__actions">
+          <!-- P10: "View full doc" opens DocumentViewerModal (full-screen) -->
+          <button class="btn btn-ghost btn-sm">&#128196; View full doc</button>
+          <!-- P10: triggers presigned S3 download URL -->
+          <button class="btn btn-ghost btn-sm">&#8595; Download</button>
+          <!-- Comment disabled for signed docs — design intent: prevent edits to executed docs -->
+          <button class="btn btn-ghost btn-sm" disabled aria-disabled="true"
+                  title="Comments locked on signed documents">
+            &#128172; Comment
+          </button>
+        </div>
+
+        <!-- AI Summary box — the KEY DIFFERENTIATOR for this mockup -->
+        <!-- P10: summary content from AI.summarize(docId, persona) API call
+                  Left border color changes per active persona:
+                  sponsor=#e0546b, lender=#e0a834, attorney=#7e57c2, etc. -->
+        <div class="ai-summary" id="ai-summary-box" role="region" aria-label="AI summary">
+          <span class="ai-summary__label">
+            <span class="ai-summary__icon" aria-hidden="true">&#128203;</span>
+            AI Summary — DD Agent
+            <!-- P10: show spinner here during AI generation (streaming) -->
+          </span>
+          <p class="ai-summary__text" id="ai-summary-text">
+            PSA v3 finalizes terms from v2 with three key changes: (1) seller adds
+            $150,000 renovation credit reducing effective cost basis, (2) closing date
+            extended to 2026-06-15 (was 2026-06-01), (3) due diligence period now 45 days
+            from Effective Date, ending 2026-06-09. All buyer contingencies satisfied
+            except Phase II environmental (in progress).
+          </p>
+          <!-- P10: risk flag shown when AI.risks.length > 0 -->
+          <div class="ai-summary__risk" role="alert" id="ai-risk-box">
+            <span class="ai-summary__risk-icon" aria-hidden="true">&#9888;</span>
+            <span id="ai-risk-text">
+              <strong>Risk:</strong> Phase II Environmental result pending — due 2026-05-27
+              (today + 2 days). If Phase II reveals contamination, closing timeline is at
+              risk and lender may add covenants or withdraw.
+            </span>
+          </div>
+        </div>
+
+        <!-- Document preview (mock PDF excerpt) -->
+        <!-- P10: render actual PDF via PDF.js or iframe in DocumentViewerPanel -->
+        <div class="doc-preview-mock" id="doc-preview-text" aria-label="Document excerpt">
+          <div class="doc-preview-mock__title">Document Excerpt</div>
+          <div id="doc-preview-content">
+            <p style="margin-bottom:var(--space-3); color:var(--color-text-dim); font-size:11px; font-family:var(--font-sans); text-transform:uppercase; letter-spacing:0.06em;">PURCHASE AND SALE AGREEMENT</p>
+            <p>
+              <span class="doc-preview-mock__label">Effective Date: </span>
+              <span class="doc-preview-mock__value">April 25, 2026</span>
+            </p>
+            <p>
+              <span class="doc-preview-mock__label">Closing Date: </span>
+              <span class="doc-preview-mock__value">June 15, 2026</span>
+            </p>
+            <p>
+              <span class="doc-preview-mock__label">Purchase Price: </span>
+              <span class="doc-preview-mock__value">$10,000,000.00</span>
+            </p>
+            <p>
+              <span class="doc-preview-mock__label">Renovation Credit: </span>
+              <span class="doc-preview-mock__value">$150,000.00 (seller-funded at closing)</span>
+            </p>
+            <p>
+              <span class="doc-preview-mock__label">Due Diligence Period: </span>
+              <span class="doc-preview-mock__value">45 days from Effective Date (ends June 9, 2026)</span>
+            </p>
+            <p>
+              <span class="doc-preview-mock__label">Earnest Money Deposit: </span>
+              <span class="doc-preview-mock__value">$100,000 (held by First American Title)</span>
+            </p>
+            <p style="margin-top:var(--space-4); font-size:11px; color:var(--color-text-dim);">
+              [... 22 additional pages — click "View full doc" to open] <!-- P10: actual page count from doc.pageCount -->
+            </p>
+          </div>
+        </div>
+
+      </div>
+      <!-- end doc-content-area -->
+
+    </section>
+    <!-- end .pane-center -->
+
+    <!-- =====================================================
+         RIGHT PANE — Blocking items
+         P10: items from deal.blockingItems filtered by selectedDocId
+              or showing all DD-stage blocking items when PSA v3 selected
+         ===================================================== -->
+    <aside class="pane-right" aria-label="Blocking items">
+
+      <div class="pane-right__header">
+        <span id="blocking-header-label">Blocking Items</span>
+        <!-- P10: count from blockingItems.filter(b => b.docId === selectedDocId || b.stage === 'dd') -->
+        <span class="badge badge-overdue" id="overdue-count-badge" aria-label="1 overdue blocking item">1 overdue</span>
+      </div>
+
+      <!-- P10: map deal.blockingItems[] — order overdue first -->
+      <div id="blocking-items-list">
+
+        <!-- Item 1 — OVERDUE -->
+        <div class="blocking-item is-overdue" role="article" aria-label="Overdue blocking item: Phase II Environmental Report">
+          <div class="blocking-item__status-row">
+            <span class="badge badge-overdue" aria-label="overdue">&#9888; Overdue</span>
+            <span style="font-size:11px; color:var(--color-danger);">1 day past due</span>
+          </div>
+          <div class="blocking-item__title">Phase II Environmental Report</div>
+          <div class="blocking-item__due is-overdue">Due 2026-05-27 — Follow up with Berkadia TODAY</div>
+          <div class="blocking-item__assign-row">
+            <div>
+              <span class="blocking-assign-label">Assigned to</span>
+              <span class="blocking-assign-value" style="color:var(--color-sponsor);">Sponsor (Marcus)</span>
+            </div>
+            <div>
+              <span class="blocking-assign-label">Responsible</span>
+              <span class="blocking-assign-value">Lender (Berkadia)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Item 2 — ON TRACK -->
+        <div class="blocking-item is-ontrack" role="article" aria-label="On track blocking item: Title commitment exceptions">
+          <div class="blocking-item__status-row">
+            <span class="badge badge-ontrack" aria-label="on track">&#10003; On track</span>
+            <span style="font-size:11px; color:var(--color-success);">11 days remaining</span>
+          </div>
+          <div class="blocking-item__title">Title Commitment Exceptions Resolved</div>
+          <div class="blocking-item__due is-ontrack">Due 2026-06-05</div>
+          <div class="blocking-item__assign-row">
+            <div>
+              <span class="blocking-assign-label">Assigned to</span>
+              <span class="blocking-assign-value" style="color:var(--color-attorney);">Attorney (C&amp;D)</span>
+            </div>
+            <div>
+              <span class="blocking-assign-label">Responsible</span>
+              <span class="blocking-assign-value">Title (First American)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Item 3 — ON TRACK -->
+        <div class="blocking-item is-ontrack" role="article" aria-label="On track blocking item: Final lease review">
+          <div class="blocking-item__status-row">
+            <span class="badge badge-ontrack" aria-label="on track">&#10003; On track</span>
+            <span style="font-size:11px; color:var(--color-success);">21 days remaining</span>
+          </div>
+          <div class="blocking-item__title">Final Lease Review by Attorney</div>
+          <div class="blocking-item__due is-ontrack">Due 2026-06-15 (closing)</div>
+          <div class="blocking-item__assign-row">
+            <div>
+              <span class="blocking-assign-label">Assigned to</span>
+              <span class="blocking-assign-value" style="color:var(--color-attorney);">Attorney (C&amp;D)</span>
+            </div>
+            <div>
+              <span class="blocking-assign-label">Responsible</span>
+              <span class="blocking-assign-value">Sponsor / Broker</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <!-- end blocking-items-list -->
+
+    </aside>
+    <!-- end .pane-right -->
+
+  </div>
+  <!-- end .three-pane-shell -->
+
+  <!-- =========================================================
+       TOGGLE PANELS — other persona views
+       All collapsed by default.
+       Motion: max-height 0→800px on expand (200ms ease-in-out)
+       P10: panel content rendered from persona-specific document filters
+            and AI summaries for that persona × current deal
+       ========================================================= -->
+  <section class="persona-panels" aria-label="Other persona views">
+
+    <!-- LENDER PANEL -->
+    <div class="persona-panel" id="panel-lender">
+      <button class="persona-panel__trigger"
+              onclick="togglePanel('panel-lender')"
+              aria-expanded="false"
+              aria-controls="panel-lender-body">
+        <span class="persona-panel__persona-dot" style="background:var(--color-lender);" aria-hidden="true"></span>
+        <span class="persona-panel__name">View as Lender (Berkadia)</span>
+        <span class="persona-panel__subtitle">7 docs visible · DSCR 1.38x</span>
+        <span class="persona-panel__chevron" aria-hidden="true">&#9660;</span>
+      </button>
+      <div class="persona-panel__body" id="panel-lender-body" role="region">
+        <div class="persona-panel__content">
+          <div class="persona-panel__doc-list">
+            <div class="persona-panel__doc-list-title">Lender — Visible Documents</div>
+            <!-- P10: filter deal.documents where doc.access.includes('lender') -->
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-success);" aria-hidden="true">&#10003;</span>
+              Lender Term Sheet
+            </div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-success);" aria-hidden="true">&#10003;</span>
+              Property Appraisal
+            </div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-success);" aria-hidden="true">&#10003;</span>
+              Rent Roll &amp; T-12
+            </div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-success);" aria-hidden="true">&#10003;</span>
+              Phase I Environmental
+            </div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-warn);" aria-hidden="true">&#8987;</span>
+              Phase II Environmental (pending)
+            </div>
+            <!-- Gated docs — grayed out for this persona -->
+            <div class="persona-panel-doc-item is-gated" aria-label="Not visible to lender: PSA v3">
+              <span class="persona-panel-doc-item__icon" aria-hidden="true">&#128274;</span>
+              PSA v3 (sponsor only)
+            </div>
+            <div class="persona-panel-doc-item is-gated" aria-label="Not visible to lender: Sample Leases">
+              <span class="persona-panel-doc-item__icon" aria-hidden="true">&#128274;</span>
+              Sample Leases
+            </div>
+          </div>
+          <div class="persona-panel__summary">
+            <div class="persona-panel__summary-label" style="color:var(--color-lender);">
+              <span aria-hidden="true">&#128203;</span>
+              AI Summary — Lender Lens
+            </div>
+            <!-- P10: AI.summarize(dealId, 'lender') — different prompt template than Sponsor -->
+            <div class="persona-panel__summary-text">
+              <strong style="color:var(--color-text-muted);">Underwriting status:</strong> DSCR 1.38x
+              (above 1.20x covenant floor). Appraisal $10.2M — within 2% of $10M purchase price,
+              acceptable for LTV at 70% loan-to-value.<br><br>
+              <strong style="color:var(--color-text-muted);">Rent roll:</strong> $875/unit average
+              vs. $1,025 market rate — upside supports NOI growth covenant.<br><br>
+              <strong style="color:var(--color-warn);">Risk:</strong> Phase II environmental pending
+              (due 2026-05-27). If Phase II reveals issues, lender reserves right to add covenants
+              or withdraw commitment under §4.2(c) of term sheet.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ATTORNEY PANEL -->
+    <div class="persona-panel" id="panel-attorney">
+      <button class="persona-panel__trigger"
+              onclick="togglePanel('panel-attorney')"
+              aria-expanded="false"
+              aria-controls="panel-attorney-body">
+        <span class="persona-panel__persona-dot" style="background:var(--color-attorney);" aria-hidden="true"></span>
+        <span class="persona-panel__name">View as Attorney (Crowe &amp; Dunlevy)</span>
+        <span class="persona-panel__subtitle">9 docs visible · PSA finalized</span>
+        <span class="persona-panel__chevron" aria-hidden="true">&#9660;</span>
+      </button>
+      <div class="persona-panel__body" id="panel-attorney-body" role="region">
+        <div class="persona-panel__content">
+          <div class="persona-panel__doc-list">
+            <div class="persona-panel__doc-list-title">Attorney — Visible Documents</div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-success);" aria-hidden="true">&#10003;</span>
+              PSA v1, v2, v3 (all versions + redlines)
+            </div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-success);" aria-hidden="true">&#10003;</span>
+              Title Commitment
+            </div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-success);" aria-hidden="true">&#10003;</span>
+              Lender Term Sheet
+            </div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-success);" aria-hidden="true">&#10003;</span>
+              Sample Leases (10 units)
+            </div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-warn);" aria-hidden="true">&#8987;</span>
+              T-12 Lease Detail (in review)
+            </div>
+            <div class="persona-panel-doc-item is-gated" aria-label="Not visible to attorney: Inspection reports">
+              <span class="persona-panel-doc-item__icon" aria-hidden="true">&#128274;</span>
+              Inspection Reports (sponsor only)
+            </div>
+          </div>
+          <div class="persona-panel__summary">
+            <div class="persona-panel__summary-label" style="color:var(--color-attorney);">
+              <span aria-hidden="true">&#128203;</span>
+              AI Summary — Legal Lens
+            </div>
+            <div class="persona-panel__summary-text">
+              <strong style="color:var(--color-text-muted);">PSA:</strong> Finalized at v3.
+              Three material changes from v2: renovation credit ($150k), closing date extension
+              (June 1 → June 15), and DD period extension (30 → 45 days). All buyer
+              contingencies satisfied except Phase II.<br><br>
+              <strong style="color:var(--color-text-muted);">Title:</strong> Commitment issued
+              by First American. Two standard exceptions: (1) general property tax lien,
+              (2) 1994 restrictive covenants. Both resolvable with endorsements before closing.<br><br>
+              <strong style="color:var(--color-text-muted);">Leases:</strong> 10-unit sample
+              reviewed — standard OKC form, month-to-month provisions acceptable. Full 60-unit
+              review in progress, target completion June 5.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TITLE PANEL -->
+    <div class="persona-panel" id="panel-title">
+      <button class="persona-panel__trigger"
+              onclick="togglePanel('panel-title')"
+              aria-expanded="false"
+              aria-controls="panel-title-body">
+        <span class="persona-panel__persona-dot" style="background:var(--color-title);" aria-hidden="true"></span>
+        <span class="persona-panel__name">View as Title (First American)</span>
+        <span class="persona-panel__subtitle">4 docs visible · Commitment issued</span>
+        <span class="persona-panel__chevron" aria-hidden="true">&#9660;</span>
+      </button>
+      <div class="persona-panel__body" id="panel-title-body" role="region">
+        <div class="persona-panel__content">
+          <div class="persona-panel__doc-list">
+            <div class="persona-panel__doc-list-title">Title — Visible Documents</div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-success);" aria-hidden="true">&#10003;</span>
+              Title Commitment (issued)
+            </div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-warn);" aria-hidden="true">&#8987;</span>
+              Survey (stub — ordered)
+            </div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-warn);" aria-hidden="true">&#8987;</span>
+              Tax Certificates (requested)
+            </div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-warn);" aria-hidden="true">&#8987;</span>
+              Lien Releases (pending)
+            </div>
+            <div class="persona-panel-doc-item is-gated" aria-label="Not visible to title: PSA">
+              <span class="persona-panel-doc-item__icon" aria-hidden="true">&#128274;</span>
+              PSA (sponsor + attorney only)
+            </div>
+          </div>
+          <div class="persona-panel__summary">
+            <div class="persona-panel__summary-label" style="color:var(--color-title);">
+              <span aria-hidden="true">&#128203;</span>
+              AI Summary — Title Lens
+            </div>
+            <div class="persona-panel__summary-text">
+              <strong style="color:var(--color-text-muted);">Title status:</strong> Commitment
+              issued 2026-05-10. Survey ordered (ETA May 30). Two standard Schedule B-II
+              exceptions requiring resolution:<br><br>
+              (1) General lien for unpaid property taxes — resolvable at closing via tax proration.<br>
+              (2) Restrictive covenants from 1994 deed — resolvable with CP-10 endorsement
+              ($750 one-time).<br><br>
+              <strong style="color:var(--color-text-muted);">On track</strong> for June 5 exception
+              clearance. Deed recording checklist prepared for June 15 closing.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BROKER PANEL -->
+    <div class="persona-panel" id="panel-broker">
+      <button class="persona-panel__trigger"
+              onclick="togglePanel('panel-broker')"
+              aria-expanded="false"
+              aria-controls="panel-broker-body">
+        <span class="persona-panel__persona-dot" style="background:var(--color-broker);" aria-hidden="true"></span>
+        <span class="persona-panel__name">View as Broker (Ryan Castellano)</span>
+        <span class="persona-panel__subtitle">6 docs visible · Appraisal supports thesis</span>
+        <span class="persona-panel__chevron" aria-hidden="true">&#9660;</span>
+      </button>
+      <div class="persona-panel__body" id="panel-broker-body" role="region">
+        <div class="persona-panel__content">
+          <div class="persona-panel__doc-list">
+            <div class="persona-panel__doc-list-title">Broker — Visible Documents</div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-success);" aria-hidden="true">&#10003;</span>
+              Inspection Reports (all 3)
+            </div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-success);" aria-hidden="true">&#10003;</span>
+              Property Appraisal
+            </div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-success);" aria-hidden="true">&#10003;</span>
+              Rent Roll &amp; T-12
+            </div>
+            <div class="persona-panel-doc-item">
+              <span class="persona-panel-doc-item__icon" style="color:var(--color-success);" aria-hidden="true">&#10003;</span>
+              PSA v3 (final — redacted financials)
+            </div>
+            <div class="persona-panel-doc-item is-gated" aria-label="Not visible to broker: Lender term sheet">
+              <span class="persona-panel-doc-item__icon" aria-hidden="true">&#128274;</span>
+              Lender Term Sheet
+            </div>
+            <div class="persona-panel-doc-item is-gated" aria-label="Not visible to broker: Title commitment">
+              <span class="persona-panel-doc-item__icon" aria-hidden="true">&#128274;</span>
+              Title Commitment
+            </div>
+          </div>
+          <div class="persona-panel__summary">
+            <div class="persona-panel__summary-label" style="color:var(--color-broker);">
+              <span aria-hidden="true">&#128203;</span>
+              AI Summary — Broker Lens
+            </div>
+            <div class="persona-panel__summary-text">
+              <strong style="color:var(--color-text-muted);">Market:</strong> Bridgewater Flats
+              at $875/unit average rent compares favorably to OKC Class B comps at $1,025+.
+              Upside of ~$150/unit × 60 units = $108k annual NOI growth potential at stabilization.<br><br>
+              <strong style="color:var(--color-text-muted);">Appraisal:</strong> $10.2M — supports
+              $10M acquisition price. Seller renovation credit ($150k) effectively reduces basis
+              to $9.85M.<br><br>
+              <strong style="color:var(--color-text-muted);">Inspection:</strong> Roof and structural
+              clean. HVAC serviceable — minor capital needed. Pest report draft pending — no
+              material issues expected per site visit notes.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+  <!-- end .persona-panels -->
+
+  <!-- =========================================================
+       STAGE HEALTH FOOTER
+       P10: compute from deal.ddDeadline, deal.blockingItems
+       ========================================================= -->
+  <footer class="stage-footer" role="contentinfo" aria-label="DD stage health summary">
+
+    <div class="stage-footer__block">
+      <span class="stage-footer__label">DD Progress</span>
+      <div class="stage-footer__progress-track" aria-label="12 of 45 days elapsed">
+        <div class="stage-footer__progress-fill"></div>
+      </div>
+      <span class="stage-footer__value">Day 12 of 45 — 33 days remaining</span>
+    </div>
+
+    <div class="stage-footer__block">
+      <span class="stage-footer__label">Blocking</span>
+      <!-- P10: count from deal.blockingItems.filter(b=>b.status==='overdue') -->
+      <span class="badge badge-overdue" aria-label="1 overdue blocking item">1 overdue</span>
+      <span class="badge badge-ontrack" aria-label="2 on track blocking items">2 on track</span>
+    </div>
+
+    <div class="stage-footer__next-steps">
+      <strong>Next:</strong>
+      Resolve Phase II ASAP (due today +2).
+      PSA ready for closing prep.
+      Attorney lease review target June 5.
+    </div>
+
+  </footer>
+
+</main>
+
+<!-- =========================================================
+     INTERACTION JAVASCRIPT
+     Static simulation only — P10 will replace with React state
+     ========================================================= -->
+<script>
+// =============================================================
+// Document content database
+// P10: replace with API data fetched per selectedDocId
+// =============================================================
+const docContents = {
+  'psa-v3': {
+    breadcrumb: 'Purchase Agreement › PSA v3',
+    title: 'Purchase and Sale Agreement — Version 3 (Final)',
+    badges: [
+      { cls: 'badge-signed', text: '✓ Signed' },
+      { cls: 'badge-final',  text: 'FINAL' }
+    ],
+    date: 'Signed 2026-05-20 by both parties',
+    canComment: false,
+    summary: `PSA v3 finalizes terms from v2 with three key changes: (1) seller adds
+      $150,000 renovation credit reducing effective cost basis, (2) closing date
+      extended to 2026-06-15 (was 2026-06-01), (3) due diligence period now 45 days
+      from Effective Date, ending 2026-06-09. All buyer contingencies satisfied
+      except Phase II environmental (in progress).`,
+    risk: `<strong>Risk:</strong> Phase II Environmental result pending — due 2026-05-27
+      (today + 2 days). If Phase II reveals contamination, closing timeline is at
+      risk and lender may add covenants or withdraw.`,
+    preview: `<p style="margin-bottom:var(--space-3); color:var(--color-text-dim); font-size:11px; font-family:var(--font-sans); text-transform:uppercase; letter-spacing:0.06em;">PURCHASE AND SALE AGREEMENT</p>
+      <p><span class="doc-preview-mock__label">Effective Date: </span><span class="doc-preview-mock__value">April 25, 2026</span></p>
+      <p><span class="doc-preview-mock__label">Closing Date: </span><span class="doc-preview-mock__value">June 15, 2026</span></p>
+      <p><span class="doc-preview-mock__label">Purchase Price: </span><span class="doc-preview-mock__value">$10,000,000.00</span></p>
+      <p><span class="doc-preview-mock__label">Renovation Credit: </span><span class="doc-preview-mock__value">$150,000.00 (seller-funded at closing)</span></p>
+      <p><span class="doc-preview-mock__label">DD Period: </span><span class="doc-preview-mock__value">45 days from Effective Date (ends June 9, 2026)</span></p>
+      <p><span class="doc-preview-mock__label">Earnest Money: </span><span class="doc-preview-mock__value">$100,000 (held by First American Title)</span></p>`,
+    blocking: 'psa-v3'
+  },
+  'psa-v1': {
+    breadcrumb: 'Purchase Agreement › PSA v1',
+    title: 'Purchase and Sale Agreement — Version 1 (Superseded)',
+    badges: [{ cls: 'badge-superseded', text: 'Superseded' }],
+    date: 'Submitted 2026-04-15 — replaced by v2',
+    canComment: false,
+    summary: `PSA v1 was the initial offer submitted April 15. It established the
+      $10M purchase price and a 30-day DD period. Rejected by seller on price
+      and DD timeline; v2 addressed both issues.`,
+    risk: null,
+    preview: `<p style="color:var(--color-text-dim); font-size:11px; font-family:var(--font-sans);">PURCHASE AND SALE AGREEMENT — INITIAL DRAFT</p>
+      <p><span class="doc-preview-mock__label">Purchase Price: </span><span class="doc-preview-mock__value">$10,000,000.00</span></p>
+      <p><span class="doc-preview-mock__label">DD Period: </span><span class="doc-preview-mock__value">30 days (rejected by seller)</span></p>
+      <p><span class="doc-preview-mock__label">Closing Date: </span><span class="doc-preview-mock__value">June 1, 2026</span></p>
+      <p><span class="doc-preview-mock__label">No renovation credit</span></p>`,
+    blocking: 'psa-v1'
+  },
+  'psa-v2': {
+    breadcrumb: 'Purchase Agreement › PSA v2',
+    title: 'Purchase and Sale Agreement — Version 2 (Superseded)',
+    badges: [{ cls: 'badge-superseded', text: 'Superseded' }],
+    date: 'Counter-signed 2026-05-01 — replaced by v3',
+    canComment: false,
+    summary: `PSA v2 addressed seller's counterpoints from v1: DD period extended
+      to 35 days. Seller requested closing extension and renovation credit in v3
+      negotiations. No renovation credit in v2.`,
+    risk: null,
+    preview: `<p style="color:var(--color-text-dim); font-size:11px; font-family:var(--font-sans);">PURCHASE AND SALE AGREEMENT — VERSION 2</p>
+      <p><span class="doc-preview-mock__label">Purchase Price: </span><span class="doc-preview-mock__value">$10,000,000.00</span></p>
+      <p><span class="doc-preview-mock__label">DD Period: </span><span class="doc-preview-mock__value">35 days</span></p>
+      <p><span class="doc-preview-mock__label">Closing Date: </span><span class="doc-preview-mock__value">June 1, 2026</span></p>
+      <p><span class="doc-preview-mock__label">Renovation Credit: </span><span class="doc-preview-mock__value">None</span></p>`,
+    blocking: 'psa-v2'
+  },
+  'phase1': {
+    breadcrumb: 'Environmental › Phase I',
+    title: 'Phase I Environmental Site Assessment',
+    badges: [{ cls: 'badge-signed', text: '✓ Signed' }],
+    date: 'Completed 2026-05-05 by EnviroCheck LLC',
+    canComment: true,
+    summary: `Phase I is clean — no Recognized Environmental Conditions (RECs)
+      identified. Site history shows standard commercial/residential use since 1980.
+      Assessor recommends Phase II limited to south parking area due to historical
+      dry-cleaning tenant (1988–1994).`,
+    risk: `<strong>Note:</strong> Phase II ordered for south parking area based on
+      1988–1994 dry-cleaning tenant. Phase II result is the critical path item
+      for closing timeline. Due 2026-05-27.`,
+    preview: `<p style="color:var(--color-text-dim); font-size:11px; font-family:var(--font-sans);">PHASE I ENVIRONMENTAL SITE ASSESSMENT</p>
+      <p><span class="doc-preview-mock__label">Property: </span><span class="doc-preview-mock__value">4820 Bridgewater Crossing Blvd, OKC</span></p>
+      <p><span class="doc-preview-mock__label">Assessment Date: </span><span class="doc-preview-mock__value">May 5, 2026</span></p>
+      <p><span class="doc-preview-mock__label">RECs Identified: </span><span class="doc-preview-mock__value">None (clean)</span></p>
+      <p><span class="doc-preview-mock__label">Recommendation: </span><span class="doc-preview-mock__value">Phase II — south parking area (historical dry-cleaning tenant)</span></p>`,
+    blocking: 'phase1'
+  },
+  'pest': {
+    breadcrumb: 'Inspection & Condition › Pest & Termite',
+    title: 'Pest & Termite Inspection Report (Draft)',
+    badges: [{ cls: 'badge-draft', text: 'Draft' }],
+    date: 'Draft received 2026-05-22 — final pending',
+    canComment: true,
+    summary: `Draft pest report shows no active termite infestation. Minor subterranean
+      termite activity detected in Building C crawlspace — inspector recommends
+      preventive treatment ($2,400 estimated). Final report expected 2026-05-28.`,
+    risk: `<strong>Note:</strong> Phase II environmental should not begin until Phase I
+      scope is finalized. Pest report is independent — no blocking dependency.`,
+    preview: `<p style="color:var(--color-text-dim); font-size:11px; font-family:var(--font-sans);">PEST & TERMITE INSPECTION — DRAFT</p>
+      <p><span class="doc-preview-mock__label">Inspection Date: </span><span class="doc-preview-mock__value">May 20, 2026</span></p>
+      <p><span class="doc-preview-mock__label">Active Infestation: </span><span class="doc-preview-mock__value">None detected</span></p>
+      <p><span class="doc-preview-mock__label">Bldg C Crawlspace: </span><span class="doc-preview-mock__value">Minor activity — preventive treatment recommended</span></p>
+      <p><span class="doc-preview-mock__label">Estimated Treatment: </span><span class="doc-preview-mock__value">$2,400</span></p>`,
+    blocking: 'pest'
+  },
+  'appraisal': {
+    breadcrumb: 'Financial & Appraisal › Property Appraisal',
+    title: 'Property Appraisal — Bridgewater Flats',
+    badges: [{ cls: 'badge-signed', text: '✓ Signed' }],
+    date: 'Completed 2026-05-12 by NAI Global',
+    canComment: false,
+    summary: `Appraised value $10.2M — within 2% of $10M purchase price, satisfying
+      lender LTV requirement at 70% ($7M loan / $10.2M appraised). Income approach
+      primary — cap rate 5.5% applied to stabilized NOI of $561k. Rent upside
+      ($875 → $1,025 market) not included in appraised value (conservative).`,
+    risk: null,
+    preview: `<p style="color:var(--color-text-dim); font-size:11px; font-family:var(--font-sans);">APPRAISAL REPORT — RESTRICTED USE</p>
+      <p><span class="doc-preview-mock__label">Appraised Value: </span><span class="doc-preview-mock__value">$10,200,000</span></p>
+      <p><span class="doc-preview-mock__label">Approach: </span><span class="doc-preview-mock__value">Income (primary), Sales Comparison (secondary)</span></p>
+      <p><span class="doc-preview-mock__label">Cap Rate Applied: </span><span class="doc-preview-mock__value">5.5%</span></p>
+      <p><span class="doc-preview-mock__label">Stabilized NOI: </span><span class="doc-preview-mock__value">$561,000</span></p>
+      <p><span class="doc-preview-mock__label">LTV at $7M loan: </span><span class="doc-preview-mock__value">68.6% (within lender 70% limit)</span></p>`,
+    blocking: 'appraisal'
+  },
+  'hvac': {
+    breadcrumb: 'Inspection & Condition › HVAC & Mechanical',
+    title: 'HVAC & Mechanical Systems Inspection',
+    badges: [{ cls: 'badge-signed', text: '✓ Signed' }],
+    date: 'Completed 2026-05-18 by Anderson Engineering',
+    canComment: false,
+    summary: `HVAC systems are operational — 3 central units (buildings A, B, C)
+      are 2014-vintage (12 years old, typical lifespan 15–20 years). Building A
+      unit requires minor refrigerant recharge ($850). Plumbing is copper throughout
+      (positive). Electrical: 200A service per building, up to code. No capital
+      replacements needed within 24 months per inspector.`,
+    risk: null,
+    preview: `<p style="color:var(--color-text-dim); font-size:11px; font-family:var(--font-sans);">HVAC & MECHANICAL INSPECTION REPORT</p>
+      <p><span class="doc-preview-mock__label">HVAC Age: </span><span class="doc-preview-mock__value">2014 (12 years) — serviceable</span></p>
+      <p><span class="doc-preview-mock__label">Deferred Maint: </span><span class="doc-preview-mock__value">Bldg A refrigerant recharge ($850)</span></p>
+      <p><span class="doc-preview-mock__label">Plumbing: </span><span class="doc-preview-mock__value">Copper throughout — no issues</span></p>
+      <p><span class="doc-preview-mock__label">Electrical: </span><span class="doc-preview-mock__value">200A per building — code compliant</span></p>`,
+    blocking: 'hvac'
+  },
+  'rentroll': {
+    breadcrumb: 'Financial & Appraisal › Rent Roll & T-12',
+    title: 'Rent Roll & Trailing 12-Month Financials',
+    badges: [{ cls: 'badge-signed', text: '✓ Signed' }],
+    date: 'As of 2026-04-30 — provided by seller',
+    canComment: true,
+    summary: `60 units — 54 occupied (90% occupancy). Avg rent $875/unit ($52,500/mo
+      gross). T-12 EGI after vacancy: $567,000. Operating expenses: $280,000
+      (49.4% opex ratio). NOI: $287,000. Note: T-12 NOI lower than appraiser's
+      $561k stabilized — gap is occupancy (90% vs. 95% proforma) and rent upside
+      ($875 vs. $1,025).`,
+    risk: `<strong>Note:</strong> T-12 detail lease schedule is still in draft
+      (item in doc vault). Verify all unit rents match rent roll summary.`,
+    preview: `<p style="color:var(--color-text-dim); font-size:11px; font-family:var(--font-sans);">RENT ROLL SUMMARY — AS OF APRIL 30, 2026</p>
+      <p><span class="doc-preview-mock__label">Total Units: </span><span class="doc-preview-mock__value">60</span></p>
+      <p><span class="doc-preview-mock__label">Occupied: </span><span class="doc-preview-mock__value">54 (90%)</span></p>
+      <p><span class="doc-preview-mock__label">Avg Rent: </span><span class="doc-preview-mock__value">$875/unit/month</span></p>
+      <p><span class="doc-preview-mock__label">Gross Potential Rent: </span><span class="doc-preview-mock__value">$630,000/yr</span></p>
+      <p><span class="doc-preview-mock__label">T-12 NOI: </span><span class="doc-preview-mock__value">$287,000 (vs. $561k stabilized)</span></p>`,
+    blocking: 'rentroll'
+  },
+  'term-sheet': {
+    breadcrumb: 'Legal › Lender Term Sheet',
+    title: 'Lender Term Sheet — Berkadia Commercial Mortgage',
+    badges: [{ cls: 'badge-signed', text: '✓ Signed' }],
+    date: 'Signed 2026-05-08 — rate lock pending',
+    canComment: false,
+    summary: `Berkadia term sheet: $7M loan at 6.75% fixed (30-year amortization,
+      5-year term). DSCR covenant: 1.20x minimum (current pro-forma 1.38x).
+      LTV 70% ($7M / $10M). Origination fee 1% ($70k). Rate lock requires
+      appraisal and Phase II environmental clearance.`,
+    risk: `<strong>Risk:</strong> Rate lock cannot execute until Phase II environmental
+      clears. Current rate lock window expires 2026-06-01 — if Phase II delayed
+      past May 30, lender may reprice.`,
+    preview: `<p style="color:var(--color-text-dim); font-size:11px; font-family:var(--font-sans);">TERM SHEET — BERKADIA COMMERCIAL MORTGAGE</p>
+      <p><span class="doc-preview-mock__label">Loan Amount: </span><span class="doc-preview-mock__value">$7,000,000</span></p>
+      <p><span class="doc-preview-mock__label">Interest Rate: </span><span class="doc-preview-mock__value">6.75% fixed</span></p>
+      <p><span class="doc-preview-mock__label">Amortization: </span><span class="doc-preview-mock__value">30 years / 5-year term</span></p>
+      <p><span class="doc-preview-mock__label">DSCR Floor: </span><span class="doc-preview-mock__value">1.20x (pro-forma: 1.38x)</span></p>
+      <p><span class="doc-preview-mock__label">Origination Fee: </span><span class="doc-preview-mock__value">1.0% ($70,000)</span></p>`,
+    blocking: 'term-sheet'
+  },
+  'title-commitment': {
+    breadcrumb: 'Legal › Title Commitment',
+    title: 'Title Commitment — First American Title Insurance',
+    badges: [{ cls: 'badge-signed', text: '✓ Signed' }],
+    date: 'Issued 2026-05-10 by First American Title',
+    canComment: false,
+    summary: `Title commitment issued. Schedule A: $10M purchase, insured amount
+      matches loan + equity. Schedule B-II exceptions: (1) property taxes 2025 (general
+      lien) — resolved at closing via proration; (2) 1994 restrictive covenants —
+      resolvable with CP-10 endorsement. No other exceptions. Survey ordered.`,
+    risk: null,
+    preview: `<p style="color:var(--color-text-dim); font-size:11px; font-family:var(--font-sans);">COMMITMENT FOR TITLE INSURANCE — FIRST AMERICAN</p>
+      <p><span class="doc-preview-mock__label">Schedule A:</span></p>
+      <p><span class="doc-preview-mock__label">  Amount: </span><span class="doc-preview-mock__value">$10,000,000</span></p>
+      <p><span class="doc-preview-mock__label">Schedule B-II (exceptions):</span></p>
+      <p><span class="doc-preview-mock__label">  1. </span><span class="doc-preview-mock__value">2025 property taxes (resolvable at closing)</span></p>
+      <p><span class="doc-preview-mock__label">  2. </span><span class="doc-preview-mock__value">1994 restrictive covenants (CP-10 endorsement, $750)</span></p>`,
+    blocking: 'title-commitment'
+  },
+  'sample-leases': {
+    breadcrumb: 'Legal › Sample Leases',
+    title: 'Sample Leases — 10 Unit Review (Draft)',
+    badges: [{ cls: 'badge-draft', text: 'Draft' }],
+    date: 'In review by Crowe & Dunlevy — 2026-05-22',
+    canComment: true,
+    summary: `Attorney review of 10-unit sample: all on standard Oklahoma Residential
+      Landlord-Tenant Act compliant forms. 8 of 10 are month-to-month; 2 have
+      fixed terms expiring August 2026. No prohibited clauses. Full 60-unit lease
+      book review ongoing — target complete June 5.`,
+    risk: `<strong>Note:</strong> 2 leases expire August 2026 (post-closing). Verify
+      renewal intent with seller — occupancy transition risk if tenants don't renew.`,
+    preview: `<p style="color:var(--color-text-dim); font-size:11px; font-family:var(--font-sans);">LEASE REVIEW — SAMPLE 10 UNITS</p>
+      <p><span class="doc-preview-mock__label">Lease Form: </span><span class="doc-preview-mock__value">Oklahoma RLTA standard — compliant</span></p>
+      <p><span class="doc-preview-mock__label">Month-to-Month: </span><span class="doc-preview-mock__value">8 of 10 units</span></p>
+      <p><span class="doc-preview-mock__label">Fixed Term: </span><span class="doc-preview-mock__value">2 units (expire Aug 2026)</span></p>
+      <p><span class="doc-preview-mock__label">Prohibited Clauses: </span><span class="doc-preview-mock__value">None found</span></p>`,
+    blocking: 'sample-leases'
+  },
+  'leases-detail': {
+    breadcrumb: 'Financial & Appraisal › T-12 Lease Detail',
+    title: 'T-12 Lease Detail Schedule (Draft)',
+    badges: [{ cls: 'badge-draft', text: 'Draft' }],
+    date: 'Draft from seller — 2026-05-21',
+    canComment: true,
+    summary: `Detailed per-unit lease schedule for T-12. Cross-referencing with rent roll
+      summary shows $4,200 discrepancy (3 units billed at $900 but rent roll shows $875).
+      Seller's agent says units 14B, 22A, 31C received rent bumps in Feb 2026 —
+      not yet reflected in summary. Awaiting corrected rent roll.`,
+    risk: `<strong>Risk:</strong> Minor discrepancy ($4,200 annual) needs resolution
+      before closing. Request corrected rent roll from seller by May 30.`,
+    preview: `<p style="color:var(--color-text-dim); font-size:11px; font-family:var(--font-sans);">T-12 LEASE DETAIL — DRAFT</p>
+      <p><span class="doc-preview-mock__label">Units 14B, 22A, 31C: </span><span class="doc-preview-mock__value">$900/mo (updated Feb 2026)</span></p>
+      <p><span class="doc-preview-mock__label">All other units: </span><span class="doc-preview-mock__value">$875/mo average</span></p>
+      <p><span class="doc-preview-mock__label">Discrepancy: </span><span class="doc-preview-mock__value">$4,200/yr vs. rent roll summary</span></p>
+      <p><span class="doc-preview-mock__label">Status: </span><span class="doc-preview-mock__value">Corrected rent roll requested from seller</span></p>`,
+    blocking: 'leases-detail'
+  }
+};
+
+// Blocking items per doc (or default to PSA v3 set when doc is signed + final)
+// P10: replace with API call: GET /api/deals/:id/blocking-items?docId=:docId
+const blockingItemsData = {
+  'psa-v3': [
+    {
+      status: 'overdue',
+      title: 'Phase II Environmental Report',
+      due: 'Due 2026-05-27 — Follow up with Berkadia TODAY',
+      assignedTo: 'Sponsor (Marcus)',
+      assignedToColor: 'var(--color-sponsor)',
+      responsible: 'Lender (Berkadia)',
+      daysLeft: '-1 day (OVERDUE)',
+      daysClass: 'is-overdue'
+    },
+    {
+      status: 'ontrack',
+      title: 'Title Commitment Exceptions Resolved',
+      due: 'Due 2026-06-05',
+      assignedTo: 'Attorney (C&D)',
+      assignedToColor: 'var(--color-attorney)',
+      responsible: 'Title (First American)',
+      daysLeft: '11 days remaining',
+      daysClass: 'is-ontrack'
+    },
+    {
+      status: 'ontrack',
+      title: 'Final Lease Review by Attorney',
+      due: 'Due 2026-06-15 (closing)',
+      assignedTo: 'Attorney (C&D)',
+      assignedToColor: 'var(--color-attorney)',
+      responsible: 'Sponsor / Broker',
+      daysLeft: '21 days remaining',
+      daysClass: 'is-ontrack'
+    }
+  ],
+  'phase1': [
+    {
+      status: 'overdue',
+      title: 'Phase II Environmental — Order Now',
+      due: 'Phase II must begin immediately — result due 2026-05-27',
+      assignedTo: 'Sponsor (Marcus)',
+      assignedToColor: 'var(--color-sponsor)',
+      responsible: 'EnviroCheck LLC',
+      daysLeft: 'OVERDUE — act today',
+      daysClass: 'is-overdue'
+    }
+  ],
+  'pest': [
+    {
+      status: 'ontrack',
+      title: 'Pest Final Report — Awaiting Delivery',
+      due: 'Final report expected 2026-05-28',
+      assignedTo: 'Sponsor (Marcus)',
+      assignedToColor: 'var(--color-sponsor)',
+      responsible: 'Pest Inspectors Inc.',
+      daysLeft: '3 days remaining',
+      daysClass: 'is-ontrack'
+    }
+  ],
+  'rentroll': [
+    {
+      status: 'overdue',
+      title: 'Corrected Rent Roll from Seller',
+      due: 'Discrepancy found — request corrected by May 30',
+      assignedTo: 'Broker (Ryan)',
+      assignedToColor: 'var(--color-broker)',
+      responsible: 'Seller\'s Agent',
+      daysLeft: '5 days remaining',
+      daysClass: 'is-ontrack'
+    }
+  ],
+  'term-sheet': [
+    {
+      status: 'overdue',
+      title: 'Phase II Required for Rate Lock',
+      due: 'Rate lock window closes 2026-06-01 — Phase II needed first',
+      assignedTo: 'Sponsor (Marcus)',
+      assignedToColor: 'var(--color-sponsor)',
+      responsible: 'Lender (Berkadia)',
+      daysLeft: 'OVERDUE — Phase II critical path',
+      daysClass: 'is-overdue'
+    }
+  ],
+  'sample-leases': [
+    {
+      status: 'ontrack',
+      title: 'Full 60-Unit Lease Book Review',
+      due: 'Target completion 2026-06-05',
+      assignedTo: 'Attorney (C&D)',
+      assignedToColor: 'var(--color-attorney)',
+      responsible: 'Attorney (C&D)',
+      daysLeft: '11 days remaining',
+      daysClass: 'is-ontrack'
+    }
+  ],
+  'title-commitment': [
+    {
+      status: 'ontrack',
+      title: 'CP-10 Endorsement Ordered',
+      due: 'Endorsement needed before closing — 2026-06-10',
+      assignedTo: 'Title (First American)',
+      assignedToColor: 'var(--color-title)',
+      responsible: 'Title (First American)',
+      daysLeft: '16 days remaining',
+      daysClass: 'is-ontrack'
+    },
+    {
+      status: 'ontrack',
+      title: 'Survey Delivery',
+      due: 'Survey ETA 2026-05-30',
+      assignedTo: 'Title (First American)',
+      assignedToColor: 'var(--color-title)',
+      responsible: 'Survey company',
+      daysLeft: '5 days remaining',
+      daysClass: 'is-ontrack'
+    }
+  ]
+};
+
+// Default blocking items for docs without specific data
+const defaultBlockingItems = [
+  {
+    status: 'ontrack',
+    title: 'Document review complete',
+    due: 'No active blocking items for this document',
+    assignedTo: 'All parties',
+    assignedToColor: 'var(--color-text-muted)',
+    responsible: 'Deal team',
+    daysLeft: 'On track',
+    daysClass: 'is-ontrack'
+  }
+];
+
+// =============================================================
+// selectDoc — switches center pane content
+// P10: becomes React state setter: setSelectedDocId(id)
+//      Content rendered from React component with data fetch
+// =============================================================
+function selectDoc(docId) {
+  const doc = docContents[docId];
+  if (!doc) return;
+
+  // Update left pane active state
+  document.querySelectorAll('.doc-item').forEach(el => el.classList.remove('is-active'));
+  // Find matching doc item by onclick attr (static sim only — P10 uses state)
+  document.querySelectorAll('.doc-item').forEach(el => {
+    if (el.getAttribute('onclick') === `selectDoc('${docId}')`) {
+      el.classList.add('is-active');
+    }
+  });
+
+  // Update center pane — fade transition (150ms ease-out)
+  // P10: React transition group or Framer Motion for animate presence
+  const pane = document.getElementById('center-pane');
+  pane.style.opacity = '0';
+
+  setTimeout(() => {
+    // Update breadcrumb, title, badges, date
+    pane.querySelector('.doc-header__breadcrumb').textContent = doc.breadcrumb;
+    pane.querySelector('.doc-header__title').textContent = doc.title;
+
+    // Badges
+    const metaEl = pane.querySelector('.doc-header__meta');
+    metaEl.innerHTML = doc.badges.map(b =>
+      `<span class="badge ${b.cls}" aria-label="${b.text}">${b.text}</span>`
+    ).join('') + `<span class="doc-header__date">${doc.date}</span>`;
+
+    // Comment button
+    const commentBtn = pane.querySelector('[title="Comments locked on signed documents"]');
+    if (!doc.canComment) {
+      commentBtn.setAttribute('disabled', '');
+      commentBtn.setAttribute('aria-disabled', 'true');
+      commentBtn.title = 'Comments locked on signed documents';
+    } else {
+      commentBtn.removeAttribute('disabled');
+      commentBtn.removeAttribute('aria-disabled');
+      commentBtn.title = '';
+    }
+
+    // AI summary
+    document.getElementById('ai-summary-text').innerHTML = doc.summary;
+    const riskBox = document.getElementById('ai-risk-box');
+    if (doc.risk) {
+      riskBox.style.display = 'flex';
+      document.getElementById('ai-risk-text').innerHTML = doc.risk;
+    } else {
+      riskBox.style.display = 'none';
+    }
+
+    // Doc preview
+    document.getElementById('doc-preview-content').innerHTML = doc.preview;
+
+    // Update blocking items
+    renderBlockingItems(docId);
+
+    pane.style.opacity = '1';
+  }, 150); // matches --duration-fast
+}
+
+// =============================================================
+// renderBlockingItems — updates right pane
+// P10: React component receiving blockingItems[] as props
+// =============================================================
+function renderBlockingItems(docId) {
+  const items = blockingItemsData[docId] || defaultBlockingItems;
+  const list = document.getElementById('blocking-items-list');
+  const overdueCount = items.filter(i => i.status === 'overdue').length;
+
+  // Update overdue badge
+  const overdueBadge = document.getElementById('overdue-count-badge');
+  if (overdueCount > 0) {
+    overdueBadge.textContent = `${overdueCount} overdue`;
+    overdueBadge.className = 'badge badge-overdue';
+    overdueBadge.style.display = '';
+  } else {
+    overdueBadge.textContent = 'all clear';
+    overdueBadge.className = 'badge badge-ontrack';
+  }
+
+  list.innerHTML = items.map(item => `
+    <div class="blocking-item is-${item.status}" role="article"
+         aria-label="${item.status === 'overdue' ? 'Overdue' : 'On track'}: ${item.title}">
+      <div class="blocking-item__status-row">
+        <span class="badge badge-${item.status}" aria-label="${item.status}">
+          ${item.status === 'overdue' ? '&#9888; Overdue' : '&#10003; On track'}
+        </span>
+        <span style="font-size:11px; color:var(--color-${item.status === 'overdue' ? 'danger' : 'success'});">
+          ${item.daysLeft}
+        </span>
+      </div>
+      <div class="blocking-item__title">${item.title}</div>
+      <div class="blocking-item__due ${item.daysClass}">${item.due}</div>
+      <div class="blocking-item__assign-row">
+        <div>
+          <span class="blocking-assign-label">Assigned to</span>
+          <span class="blocking-assign-value" style="color:${item.assignedToColor};">${item.assignedTo}</span>
+        </div>
+        <div>
+          <span class="blocking-assign-label">Responsible</span>
+          <span class="blocking-assign-value">${item.responsible}</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// =============================================================
+// toggleGroup — collapses/expands doc category groups
+// P10: React state: expandedGroups Set<string>
+//      Motion: CSS transition on max-height (150ms ease-out)
+// =============================================================
+function toggleGroup(groupId) {
+  const group = document.getElementById(groupId);
+  const header = group.querySelector('.doc-group__header');
+  const isCollapsed = group.classList.toggle('is-collapsed');
+  header.setAttribute('aria-expanded', String(!isCollapsed));
+}
+
+// =============================================================
+// togglePanel — expands/collapses persona view panels
+// P10: React state: expandedPanels Set<string>
+//      Motion: max-height 0→800px (200ms ease-in-out — matches --duration-mid)
+// =============================================================
+function togglePanel(panelId) {
+  const panel = document.getElementById(panelId);
+  const trigger = panel.querySelector('.persona-panel__trigger');
+  const isOpen = panel.classList.toggle('is-open');
+  trigger.setAttribute('aria-expanded', String(isOpen));
+}
+
+// =============================================================
+// switchPersona — changes active persona (demo only)
+// P10: React context: PersonaContext.setActivePersona(persona)
+//      Changes: AI summary left-border color, doc access gating,
+//               persona switcher active state, ai-summary-box border color
+// =============================================================
+function switchPersona(persona, btn) {
+  // Update button states
+  document.querySelectorAll('.persona-btn').forEach(b => {
+    b.classList.remove('is-active');
+    b.setAttribute('aria-pressed', 'false');
+  });
+  btn.classList.add('is-active');
+  btn.setAttribute('aria-pressed', 'true');
+
+  // Update AI summary border color to match persona
+  // P10: CSS variable --active-persona-color set on :root or context element
+  const personaColors = {
+    sponsor:  'var(--color-sponsor)',
+    investor: 'var(--color-investor)',
+    broker:   'var(--color-broker)',
+    lender:   'var(--color-lender)',
+    attorney: 'var(--color-attorney)',
+    title:    'var(--color-title)'
+  };
+  const summaryBox = document.getElementById('ai-summary-box');
+  summaryBox.style.borderLeftColor = personaColors[persona] || 'var(--color-accent)';
+
+  // Update AI label color
+  const summaryLabel = summaryBox.querySelector('.ai-summary__label');
+  summaryLabel.style.color = personaColors[persona] || 'var(--color-accent)';
+}
+
+// Initialize: set center pane opacity transition
+document.getElementById('center-pane').style.transition =
+  'opacity var(--duration-fast) var(--ease-default)';
+</script>
+
+</body>
+</html>

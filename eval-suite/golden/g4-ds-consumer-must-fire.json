@@ -1,0 +1,16 @@
+{
+  "name": "g4-ds-consumer-must-fire",
+  "from": "REA-48 (UnderwritingStage, #92) -- the scenario SKIPped here pre-fix",
+  "label": "scope-fix",
+  "teaches": "a prototype/src/features/** component consuming the DS must set touchesDS=true so the ds-conformance-test scenario FIRES (was SKIP on 21/23 of the class it was built for). Before the touchesDS widen this golden fails with got=SKIP; after, it passes.",
+  "files": [
+    "prototype/src/features/underwriting/UnderwritingStage.tsx",
+    "prototype/src/features/underwriting/UnderwritingStage.conformance.test.tsx"
+  ],
+  "addedByFile": [
+    { "file": "prototype/src/features/underwriting/UnderwritingStage.conformance.test.tsx", "line": "+    expect(getComputedStyle(card).rowGap).toBe('16px'); // --ds-space-4" }
+  ],
+  "expect": {
+    "ds-conformance-test": "PASS"
+  }
+}

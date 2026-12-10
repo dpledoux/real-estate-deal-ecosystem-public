@@ -1,0 +1,188 @@
+name: CI
+
+# Independent clean-room verification for factory (and human) PRs.
+# This is the merge gate: with no human reviewer, a green CI run is the
+# reproducible, logged, clean-environment check that authorizes auto-merge.
+# The factory's own verify/validate steps gate BEFORE the PR is opened;
+# this re-proves it in a fresh checkout (catches dirty/stale-worktree passes).
+
+on:
+  pull_request:
+    branches: [main]
+  # Allow manual re-runs from the Actions tab.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# DARK-WINDOW SKIP (fly-without-GitHub-Actions, plans/2026-06-13-fly-without-github-ci.html):
+# every heavy job is gated on `if: needs.detect-changes.outputs.code == 'true' && !startsWith(...)`,
+# so factory/* PRs run ZERO Actions minutes -- they are gated instead by the WSL `local-gate`
+# daemon, which reproduces this exact matrix in a clean room and posts the `local-gate` commit
+# status (the ONLY required check on main). Human PRs still run CI normally for code changes.
+#
+# DOCS-ONLY SKIP (CI-minute budget): the `detect-changes` job classifies a PR as docs-only
+# when EVERY changed file is a knowledge artifact (product/, engineering/, design/, analytics/,
+# docs/, plans/, research/, prototype/documentation/, *.md, *.html, *.txt, feature-index.yaml,
+# llms.txt, AGENTS.md). Such PRs skip the heavy jobs -- they cannot break the build, and
+# `local-gate` still runs the full matrix locally for every PR, so this only drops REDUNDANT
+# GitHub verification, never a real gate. Any non-doc file flips the PR back to full CI
+# (fail-safe toward running). None of these Actions jobs are required checks (only `local-gate`
+# is), so a skipped job can never wedge a merge.
+jobs:
+  # Cheap (~no-deps) gate that decides whether the heavy jobs run at all.
+  detect-changes:
+    name: detect-changes
+    if: ${{ !startsWith(github.head_ref, 'factory/') }}
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: detect
+        run: |
+          set -euo pipefail
+          base='${{ github.event.pull_request.base.sha }}'
+          head='${{ github.event.pull_request.head.sha }}'
+          if [ -z "$base" ] || [ -z "$head" ]; then
+            echo "Not a PR context -> run CI."; echo "code=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          files=$(git diff --name-only "$base" "$head" || true)
+          echo "Changed files:"; printf '%s\n' "$files"
+          # Allowlist of DOC-ONLY paths (extended regex). Anything NOT matching => needs CI.
+          docre='^(product/|engineering/|design/|analytics/|docs/|plans/|research/|prototype/documentation/|feature-index\.yaml$|llms\.txt$|AGENTS\.md$|.*\.md$|.*\.html$|.*\.txt$)'
+          nondoc=$(printf '%s\n' "$files" | grep -vE "$docre" || true)
+          if [ -z "$files" ]; then
+            echo "No changed files detected -> default to running CI."
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          elif [ -z "$nondoc" ]; then
+            echo "Docs-only PR -> skipping heavy CI (local-gate still gates)."
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Code/infra changes detected -> running full CI:"; printf '%s\n' "$nondoc"
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  verify:
+    name: ${{ matrix.package }} (typecheck · lint · test)
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.code == 'true' && !startsWith(github.head_ref, 'factory/') }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Both buildable packages are gated. design-system is the design source of
+        # truth; prototype is the app. (prototype's earlier red baseline — router.tsx
+        # imported never-merged REA-9 surfaces — was trimmed 2026-06-02, so it now
+        # typechecks/lints/tests clean and is a real merge gate.)
+        package: [design-system, prototype]
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      # npm install (not `npm ci`) so the gate works whether or not a
+      # committed lockfile is present in each package.
+      - name: Install deps
+        run: npm install --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+  # Playwright e2e — the ONLY place the design-system conformance gate is
+  # actually enforced. The box-model / theme-bridge checks read computed styles,
+  # which need a real browser engine; vitest+jsdom (the `verify` job above) does
+  # no layout, so it can't measure them. Currently design-system only; prototype
+  # e2e is a fast-follow once its qa-p10-* specs are refreshed.
+  e2e:
+    name: design-system (e2e · conformance)
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.code == 'true' && !startsWith(github.head_ref, 'factory/') }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: design-system
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: Install deps
+        run: npm install --no-audit --no-fund
+
+      # Browser binary + OS deps for the pinned Chromium project. Playwright's
+      # webServer config (playwright.config.ts) starts the gallery dev server.
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: e2e (Playwright)
+        run: npm run test:e2e
+
+  # Prototype persona-visibility gate (qa-p10 suite). Runs only after `verify`
+  # passes. CI=true triggers reuseExistingServer:false (fresh boot on port 5200)
+  # and retries:2 in playwright.config.ts. Required check name for branch
+  # protection must match this job's `name:` exactly: "prototype (e2e · qa)".
+  # NOTE: adding this job as a required status check on main is a manual GitHub
+  # branch-protection step — see handoff note at the bottom of REA-29.
+  e2e-qa:
+    name: prototype (e2e · qa)
+    needs: [detect-changes, verify]
+    if: ${{ needs.detect-changes.outputs.code == 'true' && !startsWith(github.head_ref, 'factory/') }}
+    runs-on: ubuntu-latest
+    env:
+      CI: true
+    defaults:
+      run:
+        working-directory: prototype
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: Install deps
+        run: npm install --no-audit --no-fund
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: e2e (Playwright)
+        run: npm run test:e2e
+
+  # Guardrail-integrity gate (R5): the Z1 safety policy must never silently drop a
+  # hardDeny lock (the PR #43 class). Asserts risk-policy.json hardDeny is a superset
+  # of the canonical baseline. Fast, no deps.
+  safety:
+    name: safety (selfconfig-lock)
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.code == 'true' && !startsWith(github.head_ref, 'factory/') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: selfConfig-lock superset check
+        run: node .claude/safety/check-selfconfig-lock.js

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Regression Spine v3 — three pillars, spike-gated, self-healing</title>
+<style>
+  :root{
+    --bg:#1a1714; --bg2:#221d19; --panel:#26201b; --line:#3a312a;
+    --ink:#f3ede4; --mut:#b3a899; --dim:#8a7f72;
+    --coral:#e07a5f; --coral2:#f2a07f; --green:#81b29a; --amber:#e0b15f; --red:#d56a6a; --blue:#7fa7c2; --violet:#b08fc7;
+    --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:Inter,-apple-system,"Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#1a1714,#1d1916 40%,#1a1714);color:var(--ink);font-family:var(--sans);line-height:1.6;font-size:16px}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+  header.hero{padding:64px 0 32px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.06em;color:var(--coral);text-transform:uppercase}
+  h1{font-size:40px;line-height:1.15;margin:14px 0 12px;letter-spacing:-.02em}
+  .lede{font-size:19px;color:var(--mut);max-width:870px}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .meta span{font-family:var(--mono);font-size:12.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);padding:6px 11px;border-radius:7px}
+  nav.toc{position:sticky;top:0;z-index:5;background:rgba(26,23,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 0;margin-bottom:8px}
+  nav.toc .wrap{display:flex;flex-wrap:wrap;gap:8px}
+  nav.toc a{font-family:var(--mono);font-size:12.5px;color:var(--mut);text-decoration:none;background:var(--panel);border:1px solid var(--line);padding:5px 11px;border-radius:20px}
+  nav.toc a:hover{color:var(--ink);border-color:var(--coral)}
+  section{padding:38px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:13px;font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--coral);margin:0 0 6px}
+  h2 .t{display:block;font-family:var(--sans);font-size:27px;letter-spacing:-.01em;color:var(--ink);text-transform:none;margin-top:6px}
+  h3{font-size:19px;margin:26px 0 8px}
+  p{margin:10px 0}
+  .grid{display:grid;gap:16px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:18px}
+  .card.pillar{border-top:3px solid var(--coral)}
+  .card h4{margin:0 0 6px;font-size:15px}
+  .card p{margin:4px 0;font-size:14px;color:var(--mut)}
+  blockquote{margin:16px 0;padding:14px 18px;border-left:3px solid var(--amber);background:var(--bg2);border-radius:0 8px 8px 0;color:var(--mut);font-size:15px}
+  blockquote cite{display:block;margin-top:8px;font-size:12.5px;color:var(--dim);font-style:normal;font-family:var(--mono)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14.5px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+  td code,p code,li code{font-family:var(--mono);font-size:13px;background:var(--bg);border:1px solid var(--line);padding:1px 6px;border-radius:5px;color:var(--coral2)}
+  ul,ol{margin:10px 0;padding-left:22px}
+  li{margin:6px 0}
+  .tag{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:5px;border:1px solid;display:inline-block;white-space:nowrap}
+  .tag.new{color:var(--coral);border-color:var(--coral)}
+  .tag.installed{color:var(--green);border-color:var(--green)}
+  .tag.evidence{color:var(--amber);border-color:var(--amber)}
+  .tag.harness{color:var(--blue);border-color:var(--blue)}
+  .tag.ai{color:var(--violet);border-color:var(--violet)}
+  .pri{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;white-space:nowrap}
+  .P0{background:rgba(213,106,106,.16);color:var(--red)}
+  .GATE{background:rgba(176,143,199,.18);color:var(--violet)}
+  .P1{background:rgba(224,177,95,.16);color:var(--amber)}
+  .P2{background:rgba(129,178,154,.14);color:var(--green)}
+  .check{list-style:none;padding-left:0}
+  .check li{padding-left:28px;position:relative}
+  .check li::before{content:"\2713";position:absolute;left:0;color:var(--green);font-weight:700}
+  .cp{margin-top:12px;padding:11px 15px;background:rgba(129,178,154,.09);border:1px solid rgba(129,178,154,.3);border-radius:8px;font-size:14px}
+  .cp b{color:var(--green);font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+  .danger{background:rgba(213,106,106,.08);border:1px solid rgba(213,106,106,.3);border-radius:8px;padding:11px 15px;margin-top:12px;font-size:14px}
+  .danger b{color:var(--red);font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+  .note{background:rgba(127,167,194,.08);border:1px solid rgba(127,167,194,.3);border-radius:8px;padding:11px 15px;margin-top:12px;font-size:14px}
+  .note b{color:var(--blue);font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+  .star{background:rgba(224,177,95,.08);border:1px solid rgba(224,177,95,.35);border-radius:8px;padding:11px 15px;margin-top:12px;font-size:14px}
+  .star b{color:var(--amber);font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+  .spike{background:rgba(176,143,199,.07);border:1px solid rgba(176,143,199,.35);border-radius:8px;padding:11px 15px;margin-top:12px;font-size:14px}
+  .spike b{color:var(--violet);font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+  .phase{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;margin:18px 0}
+  .phase.pillar{border-color:var(--coral)}
+  .phase.gate{border-color:var(--violet)}
+  .phase .ph{display:flex;align-items:center;gap:12px;margin-bottom:4px;flex-wrap:wrap}
+  .phase .num{font-family:var(--mono);font-size:13px;color:var(--bg);background:var(--coral);padding:4px 10px;border-radius:6px;font-weight:700}
+  .phase.gate .num{background:var(--violet)}
+  .phase .layer{font-family:var(--mono);font-size:11px;padding:2px 9px;border-radius:20px;border:1px solid var(--line);color:var(--mut)}
+  .file-tree{font-family:var(--mono);font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:18px;line-height:1.7;color:var(--mut);overflow-x:auto}
+  .file-tree .new-item{color:var(--coral2)}
+  .file-tree .dir{color:var(--ink)}
+  .file-tree .cmt{color:var(--dim)}
+  .editable-block{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;margin:18px 0}
+  .toggle-row{display:grid;grid-template-columns:auto 1.4fr 2.6fr auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+  .toggle-row input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:6px 9px;font-family:var(--mono);font-size:12.5px}
+  .toggle-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--coral)}
+  .hint{color:var(--dim);font-size:13.5px;margin:2px 0 12px}
+  .loop{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-family:var(--mono);font-size:13px;margin:14px 0}
+  .loop .b{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 13px}
+  .loop .b.disc{border-color:var(--violet);color:var(--violet)}
+  .loop .b.reg{border-color:var(--amber);color:var(--amber)}
+  .loop .b.gate{border-color:var(--green);color:var(--green)}
+  .loop .arr{color:var(--dim)}
+  button.primary{margin-top:16px;background:var(--coral);color:#1a1714;border:none;border-radius:8px;padding:11px 18px;font-family:var(--mono);font-size:13px;font-weight:700;cursor:pointer}
+  button.primary:hover{background:var(--coral2)}
+  textarea#summaryOut{width:100%;margin-top:14px;min-height:200px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--mut);font-family:var(--mono);font-size:12.5px;padding:14px}
+  @media(max-width:800px){.g3,.g2{grid-template-columns:1fr}h1{font-size:30px}.toggle-row{grid-template-columns:auto 1fr;}.toggle-row .pri{grid-column:2}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">2026-06-05 &middot; Status: Draft v3 &mdash; for review &middot; Project + Harness + Doctrine</div>
+  <h1>The Regression Spine</h1>
+  <p class="lede">A bulletproof, self-extending test suite on <b>three co-equal pillars</b> &mdash; a <b>smoke floor</b> (every door opens), a <b>behavioral spine</b> (the app does the right thing), and a <b>discovery</b> layer (it proactively hunts bugs we never thought to check). Gated by a <b>falsification spike</b> that proves the approach on our real bugs before we build it, and kept alive by self-heal that <b>acts, never logs</b>.</p>
+  <div class="meta">
+    <span>Owner: Donovan</span><span>Trigger: DS-swap broke `/`; only a human glance caught it</span>
+    <span>v3 deltas: +Discovery pillar &middot; +P0.5 falsification spike &middot; mutation = detection meter</span>
+    <span>Driver: interactive + CI (NOT autonomous factory)</span><span>Extends: R1 (#57) + R8 (#62)</span>
+  </div>
+</div></header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#ctx">01 Context</a><a href="#goals">02 Goals</a><a href="#principles">03 Engineering spine</a>
+  <a href="#evidence">04 Evidence</a><a href="#phases">05 Phases</a><a href="#spike">06 Falsification spike</a>
+  <a href="#heal">07 Self-heal = action</a><a href="#tree">08 File tree</a>
+  <a href="#edit">09 Editable scope</a><a href="#verify">10 Verification</a><a href="#risks">11 Risks</a><a href="#next">12 Next session</a>
+</div></nav>
+
+<div class="wrap">
+
+<!-- ============================================================ 01 -->
+<section id="ctx">
+  <h2>01 <span class="t">Context &mdash; three failure modes, one loop</span></h2>
+  <p>We swapped the prototype's hand-rolled design for <code>@rede/design-system</code>; the landing page (<code>/</code>) would not load and <b>only a human glance caught it.</b> The lesson decomposes into three failure modes the suite must cover &mdash; and the third is the one most suites miss:</p>
+  <div class="grid g3">
+    <div class="card pillar"><h4>A &mdash; "the door won't open"</h4><p>Blank page, mount crash, console error. Cheap to catch with <b>smoke</b>. This is what bit us &mdash; the floor, not the ceiling.</p></div>
+    <div class="card pillar"><h4>B &mdash; "opens, does the wrong thing"</h4><p>Wrong IRR, broker sees the sponsor waterfall, unbalanced Sources/Uses. Needs <b>behavioral</b> tests of the journeys that carry value.</p></div>
+    <div class="card pillar"><h4>C &mdash; "the bug we never thought to check"</h4><p>The novel break in an unasserted path. Regression can't catch it (it's unknown); needs a <b>discovery</b> layer that hunts proactively.</p></div>
+  </div>
+  <p><b>Why C is the crux of your question</b> &mdash; "while bugs become tests in the future, how do we know we're catching them in the first place?" Regression accretion is <i>backward-looking</i>: it locks bugs <i>after</i> something detects them. In this incident, that detector was <b>you, looking at the screen.</b> A suite that only remembers known bugs is only as good as manual vigilance. Discovery is the forward-looking detector that makes a bug <i>known</i> so regression can lock it.</p>
+
+  <h3>The loop</h3>
+  <div class="loop">
+    <span class="b disc">DISCOVERY finds the unknown</span><span class="arr">&rarr;</span>
+    <span class="b reg">REGRESSION locks it</span><span class="arr">&rarr;</span>
+    <span class="b gate">GATES + SELF-HEAL keep it alive</span><span class="arr">&#8635;</span>
+  </div>
+  <p>The system becomes proactively bug-<i>finding</i>, with a <b>measured</b> (mutation score) and <b>shrinking</b> unknown surface &mdash; not one that waits for someone to notice a blank page.</p>
+
+  <blockquote>
+    "When a real Playwright <code>/</code>-route acceptance test is added&hellip; flip this to a passing <code>it(...)</code> &mdash; its turning green WITHOUT regression is the adopt signal."
+    <cite>prototype/src/lib/react-dedupe.acceptance.test.tsx:140 &mdash; the team already diagnosed the missing piece.</cite>
+  </blockquote>
+</section>
+
+<!-- ============================================================ 02 -->
+<section id="goals">
+  <h2>02 <span class="t">Goals &amp; success criteria</span></h2>
+  <ul class="check">
+    <li><b>Prove before build.</b> A falsification spike (P0.5) shows the suite catches our <i>real</i> shipped-then-fixed bugs &mdash; or we don't build that pillar.</li>
+    <li><b>Mode A dead.</b> Any change that makes a route fail to mount fails CI before merge.</li>
+    <li><b>Mode B covered by lean critical journeys</b> + persona-correctness + money-math depth.</li>
+    <li><b>Mode C hunted, not hoped.</b> Property-based + metamorphic testing on the deal math, generic sensors over every route, and visual diffing proactively surface bugs no one asserted.</li>
+    <li><b>Detection power is measured.</b> Mutation score quantifies "are we actually catching bugs," and a <i>drop</i> is a sensor that fires an action.</li>
+    <li><b>Grows by construction + accretes on every bug.</b> A new route or a dropped regression fails a CI gate.</li>
+    <li><b>Self-heal ACTS, never logs.</b> Every divergence ends in auto-remediation, an enqueued auto-driven work item, or a hard gate.</li>
+    <li><b>AI generates, determinism judges.</b> Agents may propose inputs/properties; the oracle stays deterministic. No LLM-as-judge in a gate.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 03 -->
+<section id="principles">
+  <h2>03 <span class="t">The engineering spine &mdash; principles</span></h2>
+  <table>
+    <tr><th>Principle</th><th>What it means here</th><th>Doctrine</th></tr>
+    <tr><td><b>Liveness &ne; correctness</b></td><td>Assert mounted content + zero pageerror/console.error + no error-boundary &mdash; never HTTP status.</td><td>proof over faith</td></tr>
+    <tr><td><b>Test the route table as data</b></td><td>Import <code>routeTree</code>, iterate, smoke each. New route &rarr; covered with zero human action.</td><td>code over prompts</td></tr>
+    <tr><td><b>Not too many. Mostly integration.</b></td><td>Behavioral confidence from a <i>lean</i> set of critical journeys, not exhaustive E2E (the ice-cream cone). (&sect;04)</td><td>match effort to risk</td></tr>
+    <tr><td><b>Examples &rarr; invariants</b></td><td>You can't enumerate unknowns. Assert <i>rules that always hold</i> (property-based) and let a generator hunt counterexamples.</td><td>find the unknown</td></tr>
+    <tr><td><b>Relations beat oracles</b></td><td>When you don't know the right answer, assert <i>metamorphic relations</i> (scale 2&times; &rarr; uses 2&times;; reorder sources &rarr; total unchanged). The relation is the oracle. (&sect;04)</td><td>proof over faith</td></tr>
+    <tr><td><b>Measure detection, don't assume it</b></td><td>Mutation score = injected bugs your tests <i>actually</i> catch. A falling score is an early "the net has holes" alarm.</td><td>proof over faith</td></tr>
+    <tr><td><b>AI generates, determinism judges</b></td><td>Agents propose inputs/properties/relations; the oracle is deterministic. LLM-as-oracle is unreliable + shares the code's biases. (&sect;04)</td><td>non-fakeable evidence</td></tr>
+    <tr><td><b>A log is telemetry, not control</b></td><td>Every sensor wired to an actuator: heal | enqueue | gate. Logs are the receipt of an action, never the action.</td><td>self-heal, act-don't-log</td></tr>
+    <tr><td><b>Flake is a correctness bug in the test</b></td><td>Quarantine &amp; fix; never blanket-<code>retries</code> over it. Determinism via MSW + pinned clock/seed/tz/port.</td><td>non-fakeable evidence</td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ 04 EVIDENCE -->
+<section id="evidence">
+  <h2>04 <span class="t">Evidence &mdash; the strategy, corroborated</span></h2>
+  <h3>Lean journeys, not exhaustive E2E</h3>
+  <ul>
+    <li><b>"Write tests. Not too many. Mostly integration."</b> &mdash; <a href="https://x.com/rauchg/status/807626710350839808">Rauch</a> &rarr; <a href="https://kentcdodds.com/blog/write-tests">Dodds</a>. Metric = confidence per unit time. <span class="tag evidence">evidence</span></li>
+    <li><b>Google: <a href="https://testing.googleblog.com/2015/04/just-say-no-to-more-end-to-end-tests.html">"Just Say No to More End-to-End Tests"</a></b> &mdash; big E2E suites <i>erode</i> confidence; the exhaustive-every-AC version is the <a href="https://bugbug.io/blog/software-testing/ice-cream-cone-anti-pattern/">ice-cream-cone anti-pattern</a>. <span class="tag evidence">evidence</span></li>
+    <li><b>Context rule (Dodds):</b> financial apps warrant more testing &rarr; depth on the deal math (unit + property + mutation), not brittle UI E2E. <span class="tag evidence">evidence</span></li>
+  </ul>
+  <h3>Discovery &amp; the oracle problem (the AI-testing frontier)</h3>
+  <ul>
+    <li><b>Property-based finds what examples miss</b> &mdash; QuickCheck found <a href="https://yrkan.com/blog/property-based-testing/">200+ telecom bugs example tests missed</a>; PBT + example tests &rarr; <a href="https://2025.aiwareconf.org/details/aiware-2025-papers/25/Understanding-the-Characteristics-of-LLM-Generated-Property-Based-Tests-in-Exploring-">81% detection vs ~69% each alone</a> (complementary &mdash; want both). <span class="tag evidence">evidence</span></li>
+    <li><b>Metamorphic testing solves the oracle problem</b> &mdash; turns relations between executions into a checkable oracle when you don't know the right answer (<a href="https://arxiv.org/abs/2603.24774">Metamorphic Testing in the Age of LLMs</a>; <a href="https://dl.acm.org/doi/10.1145/3715107">Test Oracle Automation</a>). The frontier problem, directly applicable to our math. <span class="tag evidence">evidence</span></li>
+    <li><b>AI assists, doesn't judge</b> &mdash; LLMs <a href="https://arxiv.org/pdf/2307.04346">propose good properties</a> and multi-agent gen lifts mutation scores, but <a href="https://arxiv.org/html/2506.18315v1">LLM-as-oracle is "often unreliable" and can share the code's biases.</a> Ground the oracle in determinism. <span class="tag ai">AI</span></li>
+    <li><b>Full-autonomous AI testing isn't real yet</b> &mdash; <a href="https://testomat.io/blog/autonomous-testing/">no tool does generate/execute/analyze/maintain well</a>; the durable win is AI-assisted, deterministically-grounded. Our wiki's <b>Vulnerability-Discovery</b> (Anthropic find-and-fix) + <b>Spec-Driven Testing</b> (robustness envelope) say the same. <span class="tag ai">AI</span></li>
+  </ul>
+  <div class="star"><b>SYNTHESIS</b> &mdash; "Bulletproof / evolves" is about the <b>growth trigger</b> and the <b>test level</b>, not exhaustiveness. Lean journeys (confidence) + property/metamorphic discovery on the math (find unknowns) + regression on every bug (lock them) + mutation score (measure the net). AI generates and explores; determinism judges.</div>
+</section>
+
+<!-- ============================================================ 05 PHASES -->
+<section id="phases">
+  <h2>05 <span class="t">Implementation phases</span></h2>
+  <p>P1/P2/P3 are the <b>three co-equal pillars</b>. <b>P0.5 is a hard gate:</b> the approach must prove itself on our real bugs before any pillar is built.</p>
+
+  <div class="phase">
+    <div class="ph"><span class="num">P0</span><h3 style="margin:0">Revalidate the merged foundation</h3><span class="pri P0">P0</span><span class="layer">no build</span></div>
+    <p>Re-read what merged: the <code>Run-Check</code>/<code>Write-Heal</code> seam in <code>factory-evidence-check.ps1</code> (#57), the evals corpus (R8, #62, harness <code>eval-suite/run-evals.mjs</code>), B15 hardening (R4, harness <code>237b027</code>). The factory-wide dead-end conversion (R1 escalate/Telegram, retro, evals) is owned by the sibling <b>No-Dead-End-Outputs</b> plan; here, confirm only the <b>seam</b> &mdash; which <code>Run-Check</code> blocks this plan's P5 adds vs. that plan's, so the two don't collide on <code>factory-evidence-check.ps1</code>.</p>
+    <div class="cp"><b>CHECKPOINT</b> &mdash; a half-page "as-merged" note pinning the files/functions each phase touches + the dead-end list. No code until signed off.</div>
+  </div>
+
+  <div class="phase gate">
+    <div class="ph"><span class="num">P0.5</span><h3 style="margin:0">Falsification Spike &mdash; prove it on our real bugs, or don't build it</h3><span class="pri GATE">GO / NO-GO</span><span class="layer">time-boxed spike</span></div>
+    <p>The pressure test, run <i>through</i> the existing <code>verify-this</code> + <code>factory-evals</code> tooling so the result is logged, reproducible evidence. Builds a <i>minimal</i> instance of each pillar and measures it against reality. Full corpus + falsifiable claims in &sect;06.</p>
+    <ul>
+      <li><b>Backtest</b> &mdash; <code>git checkout</code> the parent of each known fix; confirm the candidate layer goes <b>red on the buggy commit, green after</b>. If smoke doesn't catch the pre-fix DS-swap/REA-41 crash, the premise is falsified.</li>
+      <li><b>Seeded-defect study</b> &mdash; inject ~20-30 realistic faults; measure detection rate + cheapest catching layer (the headline number).</li>
+      <li><b>Flake &amp; cost run</b> &mdash; discovery layers 50-100&times; on a good commit; measure false-positive rate + wall-clock; set quarantine/required-check thresholds empirically.</li>
+      <li><b>Red-team the gate</b> &mdash; try to slip a real regression past a green suite (the <code>noop.test.ts</code> hole); break a sensor and confirm it heals/enqueues/gates, not logs; confirm a loosening heal is refused.</li>
+      <li><b>Validate the oracles</b> &mdash; metamorphic relations/properties against golden cases (not vacuous, not wrong); mutation-test the test code.</li>
+    </ul>
+    <div class="spike"><b>OUTPUT</b> &mdash; a one-pager per pillar: catch-rate on known escapes, detection rate on seeded faults, flake rate, cost &rarr; <b>GO / NO-GO</b>. We build only the pillars that earn their place, cheapest-first. The plan stage-gates on its own evidence.</div>
+    <div class="cp"><b>CHECKPOINT</b> &mdash; spike report committed; each pillar marked GO or NO-GO with its number. A NO-GO pillar is redesigned or dropped &mdash; not built on faith.</div>
+  </div>
+
+  <div class="phase pillar">
+    <div class="ph"><span class="num">P1</span><h3 style="margin:0">Pillar 1 &mdash; Smoke floor</h3><span class="pri P0">P0</span><span class="layer">prototype/</span></div>
+    <p>Kills Mode A. <code>console-guard</code> fixture (every spec auto-fails on browser errors) + data-driven route smoke (reads <code>routeTree</code>; new route auto-covered) + flip the seeded <code>it.fails</code> + migrate existing specs onto the fixture.</p>
+    <div class="cp"><b>CHECKPOINT</b> &mdash; reintroduce the dual-React crash &rarr; smoke red at <code>/</code>; revert &rarr; green.</div>
+  </div>
+
+  <div class="phase pillar">
+    <div class="ph"><span class="num">P2</span><h3 style="margin:0">Pillar 2 &mdash; Behavioral spine</h3><span class="pri P0">P0</span><span class="layer">prototype/</span></div>
+    <p>Kills Mode B. Lean critical journeys (investor &rarr; correct IRR; broker <i>cannot</i> see the sponsor waterfall; deal advances Sourcing&rarr;LOI&rarr;DD; underwriting balances) + persona-correctness as assertions + money-math unit depth + the <b>regression-accretion discipline</b> (every bug, factory or interactive, ships a red-before-green kept regression).</p>
+    <div class="cp"><b>CHECKPOINT</b> &mdash; flip a sign in the waterfall &rarr; a journey fails with the wrong number; set a broker to see a sponsor card &rarr; persona-correctness fails.</div>
+  </div>
+
+  <div class="phase pillar">
+    <div class="ph"><span class="num">P3</span><h3 style="margin:0">Pillar 3 &mdash; Discovery (hunt the unknown)</h3><span class="pri P1">P1</span><span class="layer">prototype/ + agent</span></div>
+    <p>The forward-looking detector &mdash; built grounded, in the order the evidence endorses.</p>
+    <ul>
+      <li><b>Property-based + metamorphic on the deal math</b> (fast-check over <code>src/lib/projectDeal*</code>): invariants (Sources==Uses, no <code>NaN</code>, bounds) + metamorphic relations (scale/permutation/monotonicity) as the oracle. A counterexample <b>auto-shrinks into a regression test</b>. <span class="tag new">keystone</span></li>
+      <li><b>Generic sensors</b> &mdash; <code>console-guard</code> across all routes + an exploration crawler (exercise every control; assert no error/<code>NaN</code>/blank) + Zod boundary invariants failing loud in test.</li>
+      <li><b>Visual regression (promoted)</b> &mdash; per-route &times; theme snapshots as a proactive "looks wrong" detector; CI-only baselines, masks, quarantine lane for flake.</li>
+      <li><b>AI-assisted, grounded</b> &mdash; upgrade <code>test-verifier</code> to <i>propose</i> properties/metamorphic relations/adversarial inputs; the oracle stays deterministic; evals (R8) are a <b>soft signal only</b>, never a gate. <span class="tag ai">AI</span></li>
+    </ul>
+    <div class="cp"><b>CHECKPOINT</b> &mdash; plant a subtle math fault with no example test &rarr; the property/metamorphic generator finds + shrinks a counterexample; the crawler flags a deliberately broken control on an unasserted route.</div>
+  </div>
+
+  <div class="phase">
+    <div class="ph"><span class="num">P4</span><h3 style="margin:0">Coverage &amp; growth gate (harness)</h3><span class="pri P1">P1</span><span class="layer">claude-harness &rarr; ~/.claude + CI</span></div>
+    <p><code>entryPoints</code> in <code>project-profile.yaml</code>; a route absent from smoke fails CI; a Done story's AC tests / a fixed bug's regression must be retained; B15 coordination (R4 merged) requires the spine is exercised when a route is added.</p>
+    <div class="cp"><b>CHECKPOINT</b> &mdash; PR adding an uncovered route &rarr; red; PR deleting a kept regression &rarr; red.</div>
+  </div>
+
+  <div class="phase">
+    <div class="ph"><span class="num">P5</span><h3 style="margin:0">Self-heal that ACTS (extends R1)</h3><span class="pri P1">P1</span><span class="layer">factory-evidence-check.ps1</span></div>
+    <p>The <i>test-suite</i> sensors that close the loop. New <code>Run-Check</code> blocks &mdash; route-smoke coverage (heal: auto-stub), spine-intact (gate), behavioral-coverage drift (enqueue), detection-power drop (enqueue) &mdash; each ends in heal | enqueue | gate (&sect;07).</p>
+    <div class="note"><b>SEAM CONTRACT</b> &mdash; the <code>enqueue</code> <i>mechanism</i> (the 3-way routing, card hygiene, the <code>Factory Self-Improvement</code> project, the "log is telemetry / gate = block+redirect" CLAUDE.md doctrine, and the R1 escalate/Telegram conversion) is owned by the sibling <b>No-Dead-End-Outputs</b> plan &mdash; <b>its P1 is a prerequisite for this P5</b>, which only <i>consumes</i> the mechanism. These blocks enqueue <b>tracked-only by default</b> (No-Dead-End &sect;04), never auto-routed. Pillars P1&ndash;P3 do not depend on it; only this self-heal layer does.</div>
+    <div class="cp"><b>CHECKPOINT</b> &mdash; delete a smoke entry &rarr; stub regenerated (heal); delete a kept regression &rarr; a tracked-only card filed (enqueue); a loosening heal refused.</div>
+  </div>
+
+  <div class="phase">
+    <div class="ph"><span class="num">P6</span><h3 style="margin:0">Mutation testing &mdash; the detection-power meter</h3><span class="pri P1">P1</span><span class="layer">prototype/ &middot; nightly</span></div>
+    <p>Stryker over <code>src/lib/projectDeal*</code> + <code>dealStatusAdapter</code>, nightly. Publishes a score; <b>a drop below floor enqueues a tracked card</b> (a P5 actuator), never just a log. This is the standing, quantified answer to "are we still catching bugs?"</p>
+    <div class="cp"><b>CHECKPOINT</b> &mdash; a <code>true</code>-asserting test &rarr; surviving mutants &rarr; score drop &rarr; tracked card filed.</div>
+  </div>
+</section>
+
+<!-- ============================================================ 06 SPIKE -->
+<section id="spike">
+  <h2>06 <span class="t">The Falsification Spike &mdash; claims, corpus, go/no-go</span></h2>
+  <p>Pressure-testing means stating what would prove us <b>wrong</b>, then trying to make it happen &mdash; before the build, and cheaply. The spike (P0.5) is dogfooding the plan's own proof-over-faith doctrine on the plan itself.</p>
+
+  <h3>The known-escapes corpus (real bugs, from git + Linear)</h3>
+  <table>
+    <tr><th>Known escape</th><th>Anchor</th><th>Pillar that must catch it</th></tr>
+    <tr><td>DS-swap landing crash</td><td>the trigger</td><td>P1 route smoke</td></tr>
+    <tr><td>REA-41 dual-React <code>/</code> crash</td><td>commit <code>50404f4</code></td><td>P1 route smoke (real browser)</td></tr>
+    <tr><td>REA-9 dangling-import landing break</td><td>router.tsx trim</td><td>static + P1 smoke</td></tr>
+    <tr><td>Sources &ne; Uses imbalance</td><td><code>qa-p10-2</code> era</td><td>P3 property/metamorphic</td></tr>
+    <tr><td>Broker sees sponsor waterfall</td><td><code>qa-p10-2</code></td><td>P2 persona-correctness</td></tr>
+  </table>
+
+  <h3>Falsifiable claims (each stated so it can fail)</h3>
+  <table>
+    <tr><th>Claim</th><th>Falsified if&hellip;</th></tr>
+    <tr><td>Smoke catches the landing-crash class</td><td>it stays green on the pre-fix DS-swap / REA-41 commit</td></tr>
+    <tr><td>Property+metamorphic catch math bugs examples miss</td><td>seeded math faults survive the generator</td></tr>
+    <tr><td>Discovery layers don't flake</td><td>false-positive rate &gt; threshold on good commits</td></tr>
+    <tr><td>The gate can't be gamed</td><td>a real regression slips past a green suite</td></tr>
+    <tr><td>It fits the budget</td><td>per-PR wall-clock blows the CI budget</td></tr>
+    <tr><td>AI-proposed properties are sound</td><td>they fail on known-good golden cases (false alarms) or pass vacuously</td></tr>
+  </table>
+  <div class="note"><b>WHY THIS FIRST</b> &mdash; if a one-file route-smoke spec doesn't go red on the very commit that started this work, the whole premise is wrong &mdash; and we learn that for the cost of an afternoon, not a month. The spike also produces the <i>thresholds</i> (flake %, cost budget, mutation floor) the later phases need, instead of guessing them.</div>
+</section>
+
+<!-- ============================================================ 07 SELF-HEAL -->
+<section id="heal">
+  <h2>07 <span class="t">Self-heal = action, never a log</span></h2>
+  <p>Every divergence terminates in <b>heal</b> (system fixes it), <b>enqueue</b> (a tracked Linear card &mdash; <b>tracked-only by default</b> per the No-Dead-End plan &sect;04; never auto-built behind your back), or <b>gate</b> (block <i>and redirect</i> to the fix &mdash; not block alone). The log is the receipt, never the action.</p>
+  <table>
+    <tr><th>Divergence</th><th>Actuator (never a log)</th><th>Type</th></tr>
+    <tr><td>Route has no smoke test</td><td>auto-generate the stub (monotonic-toward-safe)</td><td><span class="tag new">heal</span></td></tr>
+    <tr><td>A spine test fails</td><td>blocks merge in CI</td><td><span class="tag new">gate</span></td></tr>
+    <tr><td>A kept regression / AC test went missing</td><td>fail CI + auto-file a tracked restore card</td><td><span class="tag new">gate + enqueue</span></td></tr>
+    <tr><td>A test goes flaky</td><td>auto-quarantine + enqueue a de-flake card</td><td><span class="tag new">heal + enqueue</span></td></tr>
+    <tr><td><b>Detection power drops</b> (mutation score &lt; floor)</td><td>enqueue a tracked card; optionally fail the nightly</td><td><span class="tag new">enqueue + gate</span></td></tr>
+  </table>
+  <div class="danger"><b>INVARIANT</b> &mdash; monotonic-toward-safe (as R1): a heal may only re-add, regenerate, block, or enqueue. Never loosen a control, never delete a test. This is what makes "act, don't notify" safe to do aggressively.</div>
+</section>
+
+<!-- ============================================================ 08 -->
+<section id="tree">
+  <h2>08 <span class="t">File tree</span></h2>
+  <div class="file-tree">
+<span class="dir">prototype/</span>
+&nbsp;&nbsp;<span class="dir">e2e/</span>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">_fixtures/</span><span class="new-item">test.ts</span>              <span class="cmt"># P1 console-guard</span>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">smoke/</span><span class="new-item">all-routes.smoke.spec.ts</span>     <span class="cmt"># P1 data-driven</span>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">smoke/</span><span class="new-item">_generated/</span>               <span class="cmt"># P5 R1 auto-healed stubs</span>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">journeys/</span><span class="new-item">*.journey.spec.ts</span>       <span class="cmt"># P2 critical journeys + persona</span>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">discovery/</span><span class="new-item">crawler.spec.ts</span>        <span class="cmt"># P3 exploration crawler</span>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">visual/</span><span class="new-item">routes.visual.spec.ts</span>       <span class="cmt"># P3 promoted forward-detector</span>
+&nbsp;&nbsp;<span class="dir">src/lib/</span><span class="new-item">projectDeal*.property.test.ts</span>  <span class="cmt"># P3 fast-check + metamorphic</span>
+&nbsp;&nbsp;<span class="new-item">stryker.config.json</span>                       <span class="cmt"># P6 detection-power meter</span>
+&nbsp;&nbsp;<span class="cmt">src/lib/react-dedupe.acceptance.test.tsx</span>     <span class="cmt"># P1 flip it.fails</span>
+&nbsp;&nbsp;<span class="dir">spike/</span><span class="new-item">falsification-report.md</span>         <span class="cmt"># P0.5 go/no-go evidence</span>
+<span class="dir">.claude/</span>
+&nbsp;&nbsp;<span class="cmt">scripts/factory-evidence-check.ps1</span>          <span class="cmt"># P5 +Run-Check; escalate->action</span>
+&nbsp;&nbsp;<span class="cmt">project-profile.yaml</span>                        <span class="cmt"># P4 entryPoints</span>
+&nbsp;&nbsp;<span class="cmt">CLAUDE.md</span>                                   <span class="cmt"># P5 log!=control doctrine</span>
+&nbsp;&nbsp;<span class="cmt">agents/test-verifier</span>                        <span class="cmt"># P3 propose properties (AI-assisted)</span>
+<span class="dir">claude-harness/</span>                                <span class="cmt"># HARNESS (inherited)</span>
+&nbsp;&nbsp;<span class="new-item">scripts/smoke-coverage-check.*</span>              <span class="cmt"># P4 coverage gate</span>
+&nbsp;&nbsp;<span class="cmt">CLAUDE.md</span>                                   <span class="cmt"># P5 doctrine (generic layer)</span>
+  </div>
+  <div class="note"><b>LAYER DISCIPLINE</b> &mdash; specs + property tests are project-only. The coverage capability + the doctrine are generic &rarr; <code>claude-harness</code>, deployed via <code>install-harness.ps1</code> (R1's <code>harness-sync</code> auto-heals drift). The <code>test-verifier</code> upgrade is a harness agent change.</div>
+</section>
+
+<!-- ============================================================ 09 EDITABLE -->
+<section id="edit">
+  <h2>09 <span class="t">Editable scope</span></h2>
+  <div class="editable-block">
+    <h3>Work items</h3>
+    <p class="hint">Uncheck to defer. Note P0.5 gates everything: a NO-GO pillar drops out automatically. Edit inline, then "Generate summary".</p>
+    <div id="items-list">
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P0 revalidate merged R1/R4/R8 + dead-ends"><input type="text" value="as-merged note; no build until signed off"><div class="pri P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P0.5 FALSIFICATION SPIKE"><input type="text" value="backtest real bugs + seeded faults + flake/cost + red-team -> go/no-go"><div class="pri GATE">GATE</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P1 Pillar 1 — Smoke floor"><input type="text" value="console-guard + data-driven route smoke + flip it.fails"><div class="pri P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P2 Pillar 2 — Behavioral spine"><input type="text" value="critical journeys + persona-correctness + money-math + regression accretion"><div class="pri P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P3 Pillar 3 — Discovery"><input type="text" value="property+metamorphic on math + sensors + visual + AI-assisted proposer"><div class="pri P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P4 coverage & growth gate (harness)"><input type="text" value="uncovered route OR dropped regression fails CI"><div class="pri P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P5 self-heal that acts + doctrine"><input type="text" value="convert R1 escalate/notify -> tracked work; encode log!=control"><div class="pri P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P6 mutation = detection-power meter"><input type="text" value="nightly Stryker; score drop -> tracked card"><div class="pri P1">P1</div></div>
+    </div>
+    <button class="primary" onclick="generateSummary()">Generate summary &rarr;</button>
+    <textarea id="summaryOut" readonly placeholder="Your selections render here as markdown to paste back..."></textarea>
+  </div>
+</section>
+
+<!-- ============================================================ 10 -->
+<section id="verify">
+  <h2>10 <span class="t">Verification</span></h2>
+  <ul class="check">
+    <li><b>Spike is decisive.</b> Each pillar has a number (catch-rate / detection-rate / flake / cost) and a GO/NO-GO before it is built.</li>
+    <li><b>Mode A.</b> Dual-React crash &rarr; route smoke red at <code>/</code>; revert &rarr; green.</li>
+    <li><b>Mode B.</b> Sign-flip in the waterfall &rarr; journey fails with the wrong number; broker sees a sponsor card &rarr; persona-correctness fails.</li>
+    <li><b>Mode C.</b> Plant a subtle math fault with no example test &rarr; property/metamorphic finds + shrinks a counterexample.</li>
+    <li><b>Detection measured.</b> A <code>true</code>-asserting test &rarr; mutation score drops &rarr; tracked card.</li>
+    <li><b>Self-heal ACTS.</b> Delete a smoke entry &rarr; stub regenerated; delete a kept regression &rarr; tracked card filed (not a log). A loosening heal is refused.</li>
+    <li><b>Doctrine holds.</b> No integrity path terminates in a log/notification alone &mdash; each ends in heal | enqueue | gate.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 11 -->
+<section id="risks">
+  <h2>11 <span class="t">Risks &amp; open questions</span></h2>
+  <table>
+    <tr><th>Risk</th><th>Sev</th><th>Mitigation</th></tr>
+    <tr><td>The spike itself is too lenient (rubber-stamps a weak pillar)</td><td><span class="tag" style="color:var(--red);border-color:var(--red)">med</span></td><td>Pre-register the corpus + pass thresholds <i>before</i> running; the corpus is <i>real</i> escapes; red-team step actively tries to defeat the gate.</td></tr>
+    <tr><td>Discovery drifts to the ice-cream cone (too many brittle E2E)</td><td><span class="tag" style="color:var(--red);border-color:var(--red)">med</span></td><td>Discovery's keystone is <i>unit-level</i> property/metamorphic, not E2E; hard cap on crawler/visual; &sect;04 is the guardrail.</td></tr>
+    <tr><td>AI-proposed properties are wrong/vacuous (false alarms or false confidence)</td><td><span class="tag" style="color:var(--red);border-color:var(--red)">med</span></td><td>AI proposes, determinism judges; validate properties on golden cases; mutation-test the test code; evals are a soft signal, never a gate.</td></tr>
+    <tr><td>"Enqueue" floods Linear with low-value integrity cards</td><td><span class="tag" style="color:var(--red);border-color:var(--red)">med</span></td><td>Idempotent cards (re-fired not duplicated); auto-close on heal; rolled-up "integrity" card where granular adds no signal.</td></tr>
+    <tr><td>Visual / crawler flake erodes trust</td><td><span class="tag" style="color:var(--red);border-color:var(--red)">low</span></td><td>Quarantine lane, non-blocking until 3 green; CI-only baselines; thresholds set by the spike's flake run.</td></tr>
+  </table>
+  <h3>Open questions</h3>
+  <ul>
+    <li>How many critical journeys for v1 &mdash; 4? 6? (Bias lean; grow by accretion.)</li>
+    <li>Should the R1 escalate&rarr;Linear conversion reuse the factory inbox, or write issues directly?</li>
+    <li>Mutation-score <i>floor</i>: pick an absolute number, or "never below last week" (ratchet)?</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 12 -->
+<section id="next">
+  <h2>12 <span class="t">Next session</span></h2>
+  <p>This is Draft v3 &mdash; <b>do not build yet.</b></p>
+  <ol>
+    <li><b>You review</b> in the browser; toggle scope in &sect;09; paste the summary back for revisions.</li>
+    <li><b>P0 then P0.5</b> &mdash; revalidate, then run the falsification spike. The spike's go/no-go decides which pillars are built.</li>
+    <li><b>Routing:</b> P0.5 spike + P1/P2/P3 (project test code) are interactive or factory-routable; P4/P5 (harness, evidence-check, CI, CLAUDE.md doctrine, test-verifier) are <b>interactive + PR/CI</b>. P6 mixed.</li>
+  </ol>
+  <p class="hint" style="color:var(--dim)">First prompt once approved &rarr; <code>Execute P0 + P0.5 of plans/2026-06-05-regression-spine-self-healing-tests.html: revalidate the merged work, then run the falsification spike — backtest the known-escapes corpus, seeded-defect study, flake/cost, red-team — and produce the go/no-go report. Do not build a pillar until its spike says GO.</code></p>
+</section>
+
+</div>
+
+<script>
+function generateSummary(){
+  var rows = document.querySelectorAll('#items-list .toggle-row');
+  var on = [], off = [];
+  rows.forEach(function(r){
+    var cb = r.querySelector('input[type=checkbox]');
+    var tx = r.querySelectorAll('input[type=text]');
+    var pri = r.querySelector('.pri') ? r.querySelector('.pri').textContent.trim() : '';
+    var line = '- [' + pri + '] **' + tx[0].value + '** — ' + tx[1].value;
+    (cb.checked ? on : off).push(line);
+  });
+  var md = '## Regression Spine v3 — selected scope\n\n### Build\n' + (on.join('\n') || '_none_');
+  md += '\n\n### Deferred\n' + (off.join('\n') || '_none_');
+  md += '\n\n_Generated from plans/2026-06-05-regression-spine-self-healing-tests.html_';
+  document.getElementById('summaryOut').value = md;
+}
+</script>
+</body>
+</html>

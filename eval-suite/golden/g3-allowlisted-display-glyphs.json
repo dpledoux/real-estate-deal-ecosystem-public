@@ -1,0 +1,19 @@
+{
+  "name": "g3-allowlisted-display-glyphs",
+  "from": "REA-48 / REA-65 / REA-70 (UnderwritingStage / SourcingLOIStage / OMUploadArea, #92 / #117 / #123)",
+  "label": "negative",
+  "teaches": "allow-listed display-scale font sizes (16/18/28/32/40px) where no DS token > 13px exists are documented exceptions (quoted CSS-in-JS, not a colon-px design literal), and the ALLOWED_RAW set lives in a conformance test -- not violations",
+  "files": [
+    "prototype/src/features/underwriting/UnderwritingStage.tsx",
+    "prototype/src/features/underwriting/UnderwritingStage.conformance.test.tsx"
+  ],
+  "addedByFile": [
+    { "file": "prototype/src/features/underwriting/UnderwritingStage.tsx", "line": "+            <p style={styles.noAccessIcon}>&#128274;</p>" },
+    { "file": "prototype/src/features/underwriting/UnderwritingStage.tsx", "line": "+            <p style={styles.noAccessIcon}>&#8212;</p>" },
+    { "file": "prototype/src/features/underwriting/UnderwritingStage.tsx", "line": "+    fontSize: '16px', // No DS token exists above 13px; intentional page-title size" },
+    { "file": "prototype/src/features/underwriting/UnderwritingStage.conformance.test.tsx", "line": "+    const ALLOWED_RAW = new Set([\"fontSize: '16px'\"]);" }
+  ],
+  "expect": {
+    "no-hardcoded-design-literals": "PASS"
+  }
+}

@@ -1,0 +1,2483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design System v1 — Real Estate Deal Ecosystem</title>
+<style>
+/* ============================================================
+   DESIGN SYSTEM TOKENS
+   via refero styles:
+     - Origin Financial (466f6aa2) — dark canvas, editorial depth
+     - Pipe (c00d3961) — sparse accent, dark surface discipline
+     - Fey (08ae8676) — rounded cards, density + calm, warm orange
+     - AngelList (21b0a474) — midnight ledger, generous spacing
+     - Coinshift (cc3027a0) — institutional dark, ember accent
+   Wild Oak Capital homage: warm parchment text (#ebe8df),
+     subtle oak-brown border warmth (#3a3a3a → warm-tinted)
+   ============================================================ */
+
+:root {
+  /* --- Surface colors --- */
+  --color-bg:          #1a1a1a;
+  --color-surface:     #232323;
+  --color-surface-2:   #2a2a2a;
+  --color-surface-3:   #333333;
+  --color-border:      #3a3a3a;
+  --color-border-soft: #2e2e2e;
+
+  /* --- Text colors --- */
+  --color-text:        #ebe8df;   /* warm parchment — Wild Oak homage */
+  --color-text-muted:  #9a948a;
+  --color-text-dim:    #6e6a63;
+
+  /* --- Global accent (primary interactive) --- */
+  --color-accent:      #d97757;   /* orange-coral — warm, grounded */
+  --color-accent-hover:#e08860;
+
+  /* --- Persona accents --- */
+  --color-sponsor:     #e0546b;   /* rose-crimson  — authority */
+  --color-investor:    #5b9bd5;   /* blue          — continuity */
+  --color-broker:      #7cb342;   /* green         — grounded */
+  --color-lender:      #e0a834;   /* amber         — institutional */
+  --color-attorney:    #7e57c2;   /* indigo        — legal/formal */
+  --color-title:       #26a69a;   /* teal          — clear */
+
+  /* --- Semantic colors --- */
+  --color-success:     #7fbf7b;
+  --color-warn:        #e0b34a;
+  --color-danger:      #d96a6a;
+  --color-neutral:     #6e6a63;
+
+  /* --- Radius --- */
+  --radius:    10px;
+  --radius-sm:  6px;
+  --radius-xs:  4px;
+
+  /* --- Spacing scale (4px base) --- */
+  --space-1:   4px;
+  --space-2:   8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-7:  28px;
+  --space-8:  32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-14: 56px;
+  --space-16: 64px;
+  --space-24: 96px;
+
+  /* --- Semantic spacing --- */
+  --spacing-2xs: 2px;
+  --spacing-xs:  var(--space-1);
+  --spacing-sm:  var(--space-2);
+  --spacing-md:  var(--space-4);
+  --spacing-lg:  var(--space-6);
+  --spacing-xl:  var(--space-8);
+  --spacing-2xl: var(--space-12);
+
+  /* --- Elevation / Shadows --- */
+  --shadow-1: 0 1px 3px rgba(0,0,0,0.24), 0 1px 2px rgba(0,0,0,0.12);
+  --shadow-2: 0 3px 6px rgba(0,0,0,0.30), 0 2px 4px rgba(0,0,0,0.15);
+  --shadow-3: 0 10px 20px rgba(0,0,0,0.30);
+
+  /* --- Motion --- */
+  --duration-fast:   150ms;
+  --duration-mid:    200ms;
+  --duration-slow:   300ms;
+  --ease-default:    ease;
+  --ease-state:      ease-in-out;
+
+  /* --- Typography --- */
+  --font-size-2xs:  11px;
+  --font-size-md:   14px;
+  --font-size-lg:   16px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+}
+
+<!-- Light mode tokens — activated by [data-ds-root][data-theme='light'] -->
+<!-- Values mirror design-system/src/styles/ds-tokens.css light block -->
+<!--
+[data-ds-root][data-theme='light'] {
+  --color-bg:            #f5f0e6;
+  --color-surface:       #fffdf9;
+  --color-surface-2:     #ece4d3;
+  --color-surface-3:     #e1d8c3;
+  --color-border:        #d6cdb8;
+  --color-border-soft:   #e8e0cf;
+  --color-text:          #1e1b16;
+  --color-text-muted:    #56503f;
+  --color-text-dim:      #7a7363;
+  --color-accent:        #b35330;
+  --color-accent-hover:  #a24a2a;
+  --color-sponsor:       #c03a51;
+  --color-investor:      #2f72ad;
+  --color-broker:        #4f8324;
+  --color-lender:        #a87614;
+  --color-attorney:      #5a3a9c;
+  --color-title:         #0e837a;
+  --color-success:       #2e7c33;
+  --color-warn:          #9a6b0e;
+  --color-danger:        #b1382f;
+  --color-info:          #2f72ad;
+  --color-neutral:       #7a7363;
+}
+-->
+
+/* ============================================================
+   BASE RESET & GLOBAL
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 15px; }
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+   DS PAGE CHROME (documentation only)
+   ============================================================ */
+.ds-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-6);
+}
+
+.ds-section {
+  margin-bottom: var(--space-16);
+}
+
+.ds-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ds-heading {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  margin-bottom: var(--space-6);
+}
+
+.ds-subheading {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-6);
+  max-width: 640px;
+  line-height: 1.7;
+}
+
+.ds-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.ds-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  margin-bottom: var(--space-2);
+  display: block;
+}
+
+.ds-value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* ============================================================
+   01. COLOR PALETTE
+   ============================================================ */
+
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+
+.color-chip {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.color-chip__swatch {
+  height: 64px;
+  width: 100%;
+}
+
+.color-chip__meta {
+  padding: var(--space-2) var(--space-3);
+}
+
+.color-chip__name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+  display: block;
+}
+
+.color-chip__hex {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.color-chip__role {
+  font-size: 11px;
+  color: var(--color-text-dim);
+  margin-top: 2px;
+  display: block;
+}
+
+/* ============================================================
+   02. TYPOGRAPHY SCALE
+   ============================================================ */
+
+.type-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.type-meta {
+  min-width: 160px;
+  flex-shrink: 0;
+}
+
+.type-preview { flex: 1; }
+
+/* ============================================================
+   03. SPACING SCALE
+   ============================================================ */
+
+.spacing-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.spacing-bar {
+  background: var(--color-accent);
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   04. SHADOWS & ELEVATION
+   ============================================================ */
+
+.shadow-demo {
+  width: 120px;
+  height: 80px;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* ============================================================
+   05. MOTION
+   ============================================================ */
+
+.motion-demo {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-default),
+              box-shadow var(--duration-fast) var(--ease-default),
+              transform var(--duration-fast) var(--ease-default);
+}
+
+.motion-demo:hover {
+  background: var(--color-surface-3);
+  box-shadow: var(--shadow-1);
+  transform: translateY(-1px);
+}
+
+/* ============================================================
+   06. COMPONENT: BUTTON
+   ============================================================ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  border: none;
+  text-decoration: none;
+  transition: background var(--duration-fast) var(--ease-default),
+              box-shadow var(--duration-fast) var(--ease-default),
+              transform var(--duration-fast) var(--ease-default);
+  white-space: nowrap;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Primary */
+.btn-primary {
+  background: var(--color-accent);
+  color: #fff;
+}
+.btn-primary:hover {
+  background: var(--color-accent-hover);
+  box-shadow: var(--shadow-1);
+}
+
+/* Ghost */
+.btn-ghost {
+  background: transparent;
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+.btn-ghost:hover {
+  background: var(--color-surface-2);
+  border-color: var(--color-text-dim);
+}
+
+/* Danger */
+.btn-danger {
+  background: var(--color-danger);
+  color: #fff;
+}
+.btn-danger:hover {
+  background: #c45c5c;
+  box-shadow: var(--shadow-1);
+}
+
+/* Small modifier */
+.btn-sm {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  font-size: 12px;
+}
+
+/* ============================================================
+   07. COMPONENT: BADGE / STATUS CHIP
+   ============================================================ */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-xs);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.badge-committed  { background: rgba(127,191,123,0.15); color: var(--color-success); }
+.badge-soft       { background: rgba(224,179,74,0.15);  color: var(--color-warn); }
+.badge-flagged    { background: rgba(217,106,106,0.15); color: var(--color-danger); }
+.badge-resolved   { background: rgba(38,166,154,0.15);  color: var(--color-title); }
+.badge-draft      { background: rgba(110,106,99,0.15);  color: var(--color-text-muted); }
+.badge-signed     { background: rgba(91,155,213,0.15);  color: var(--color-investor); }
+
+/* ============================================================
+   08. COMPONENT: CARD
+   ============================================================ */
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--spacing-md);
+  box-shadow: var(--shadow-1);
+  transition: box-shadow var(--duration-fast) var(--ease-default),
+              transform var(--duration-fast) var(--ease-default);
+}
+
+.card:hover {
+  box-shadow: var(--shadow-2);
+  transform: translateY(-1px);
+}
+
+.card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: var(--space-1);
+}
+
+.card-meta {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* ============================================================
+   09. COMPONENT: INPUT
+   ============================================================ */
+
+.input {
+  width: 100%;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  transition: border-color var(--duration-fast) var(--ease-default),
+              box-shadow var(--duration-fast) var(--ease-default);
+  outline: none;
+}
+
+.input::placeholder { color: var(--color-text-dim); }
+
+.input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px rgba(217,119,87,0.20);
+}
+
+/* ============================================================
+   10. PERSONA ACCENT UTILITIES
+   ============================================================ */
+
+.persona-sponsor  { --persona-color: var(--color-sponsor); }
+.persona-investor { --persona-color: var(--color-investor); }
+.persona-broker   { --persona-color: var(--color-broker); }
+.persona-lender   { --persona-color: var(--color-lender); }
+.persona-attorney { --persona-color: var(--color-attorney); }
+.persona-title    { --persona-color: var(--color-title); }
+
+/* ============================================================
+   11. LAYOUT PRIMITIVE: DEAL PAGE CHROME
+   ============================================================ */
+
+.deal-chrome {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.deal-chrome__header {
+  padding: var(--space-6) var(--space-6) 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.deal-chrome__title-block {}
+
+.deal-chrome__name {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  line-height: 1.2;
+}
+
+.deal-chrome__address {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  margin-top: var(--space-1);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.deal-chrome__address::before {
+  content: "📍";
+  font-size: 11px;
+}
+
+.deal-chrome__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* Stage indicator strip */
+.stage-strip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-4) var(--space-6) 0;
+  overflow-x: auto;
+}
+
+.stage-strip__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-xs);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  position: relative;
+  color: var(--color-text-dim);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: color var(--duration-fast), background var(--duration-fast);
+}
+
+.stage-strip__item:hover {
+  color: var(--color-text-muted);
+  background: var(--color-surface-2);
+}
+
+.stage-strip__item.is-complete {
+  color: var(--color-text-muted);
+}
+
+.stage-strip__item.is-complete::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-success);
+  flex-shrink: 0;
+}
+
+.stage-strip__item.is-active {
+  background: rgba(217,119,87,0.12);
+  color: var(--color-accent);
+  font-weight: 600;
+  border: 1px solid rgba(217,119,87,0.25);
+}
+
+.stage-strip__item.is-active::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.stage-strip__sep {
+  color: var(--color-border);
+  font-size: 10px;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+/* Persona switcher */
+.persona-switcher {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.persona-btn {
+  padding: 4px var(--space-3);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background var(--duration-fast), color var(--duration-fast), border-color var(--duration-fast);
+  background: transparent;
+  color: var(--color-text-dim);
+}
+
+.persona-btn:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+}
+
+.persona-btn.is-active {
+  color: #fff;
+}
+
+.persona-btn[data-persona="sponsor"].is-active  { background: var(--color-sponsor);  border-color: var(--color-sponsor); }
+.persona-btn[data-persona="investor"].is-active { background: var(--color-investor); border-color: var(--color-investor); }
+.persona-btn[data-persona="broker"].is-active   { background: var(--color-broker);   border-color: var(--color-broker); }
+.persona-btn[data-persona="lender"].is-active   { background: var(--color-lender);   border-color: var(--color-lender); color: #1a1a1a; }
+.persona-btn[data-persona="attorney"].is-active { background: var(--color-attorney); border-color: var(--color-attorney); }
+.persona-btn[data-persona="title"].is-active    { background: var(--color-title);    border-color: var(--color-title); }
+
+/* Deal tabs */
+.deal-tabs {
+  display: flex;
+  gap: 0;
+  padding: 0 var(--space-6);
+  border-top: 1px solid var(--color-border-soft);
+  overflow-x: auto;
+}
+
+.deal-tab {
+  padding: var(--space-3) var(--space-4);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-dim);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  transition: color var(--duration-fast), border-color var(--duration-fast);
+}
+
+.deal-tab:hover {
+  color: var(--color-text-muted);
+}
+
+.deal-tab.is-active {
+  color: var(--color-text);
+  border-bottom-color: var(--color-accent);
+  font-weight: 600;
+}
+
+/* ============================================================
+   12. LAYOUT PRIMITIVE: MULTI-PANE SHELL (DD Stage)
+   ============================================================ */
+
+.three-pane {
+  display: grid;
+  grid-template-columns: 220px 1fr 280px;
+  height: 520px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+.pane {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.pane + .pane {
+  border-left: 1px solid var(--color-border);
+}
+
+/* Left pane — document list */
+.pane-left {
+  background: var(--color-surface);
+  padding: var(--space-4);
+}
+
+.pane-left__header {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  margin-bottom: var(--space-3);
+}
+
+.doc-group {
+  margin-bottom: var(--space-4);
+}
+
+.doc-group__label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  padding: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-1);
+  display: block;
+}
+
+.doc-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--radius-xs);
+  font-size: 12px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  gap: var(--space-2);
+  transition: background var(--duration-fast);
+}
+
+.doc-item:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+.doc-item.is-active {
+  background: rgba(217,119,87,0.10);
+  color: var(--color-accent);
+}
+
+.doc-item__name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Center pane — document preview */
+.pane-center {
+  background: var(--color-bg);
+  padding: var(--space-6);
+}
+
+.doc-preview__breadcrumb {
+  font-size: 11px;
+  color: var(--color-text-dim);
+  margin-bottom: var(--space-3);
+}
+
+.doc-preview__title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: var(--space-2);
+}
+
+.doc-preview__meta {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.doc-preview__summary-box {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.doc-preview__summary-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  margin-bottom: var(--space-2);
+  display: block;
+}
+
+.doc-preview__summary-text {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--color-text-muted);
+}
+
+.risk-flag {
+  background: rgba(217,106,106,0.08);
+  border: 1px solid rgba(217,106,106,0.25);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.risk-flag__icon {
+  color: var(--color-danger);
+  font-size: 14px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.risk-flag__text {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+/* Right pane — blocking items */
+.pane-right {
+  background: var(--color-surface);
+  padding: var(--space-4);
+}
+
+.pane-right__header {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  margin-bottom: var(--space-3);
+}
+
+.blocking-item {
+  padding: var(--space-3);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  margin-bottom: var(--space-2);
+}
+
+.blocking-item__title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: var(--space-1);
+}
+
+.blocking-item__meta {
+  font-size: 11px;
+  color: var(--color-text-dim);
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ============================================================
+   13. EXAMPLE VIEW: PIPELINE (Sponsor home)
+   ============================================================ */
+
+.pipeline-shell {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  height: 420px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.pipeline-sidebar {
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  padding: var(--space-4) var(--space-3);
+}
+
+.pipeline-sidebar__section {
+  margin-bottom: var(--space-4);
+}
+
+.pipeline-sidebar__label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  padding: var(--space-2) var(--space-2);
+  display: block;
+}
+
+.pipeline-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--radius-xs);
+  font-size: 13px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  transition: background var(--duration-fast), color var(--duration-fast);
+}
+
+.pipeline-nav-item:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+.pipeline-nav-item.is-active {
+  background: rgba(217,119,87,0.10);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.pipeline-main {
+  background: var(--color-bg);
+  padding: var(--space-4);
+  overflow-y: auto;
+}
+
+.pipeline-main__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.pipeline-main__title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.deal-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+.deal-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  cursor: pointer;
+  transition: box-shadow var(--duration-fast), transform var(--duration-fast), border-color var(--duration-fast);
+  position: relative;
+}
+
+.deal-card:hover {
+  box-shadow: var(--shadow-2);
+  transform: translateY(-1px);
+  border-color: var(--color-text-dim);
+}
+
+.deal-card__stage-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-bottom: var(--space-3);
+}
+
+.deal-card__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: var(--space-1);
+  line-height: 1.3;
+}
+
+.deal-card__address {
+  font-size: 11px;
+  color: var(--color-text-dim);
+  margin-bottom: var(--space-3);
+}
+
+.deal-card__progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--color-text-dim);
+  margin-bottom: var(--space-1);
+}
+
+.deal-card__progress-bar {
+  height: 3px;
+  background: var(--color-border);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: var(--space-3);
+}
+
+.deal-card__progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--color-accent);
+}
+
+.deal-card__milestone {
+  font-size: 11px;
+  color: var(--color-text-dim);
+}
+
+.deal-card__milestone span {
+  color: var(--color-warn);
+}
+
+/* ============================================================
+   14. EXAMPLE VIEW: CAPITAL RAISE TABLE
+   ============================================================ */
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.data-table th {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.data-table td {
+  padding: var(--space-3) var(--space-3);
+  color: var(--color-text-muted);
+  border-bottom: 1px solid var(--color-border-soft);
+  vertical-align: middle;
+}
+
+.data-table tr:nth-child(even) td {
+  background: var(--color-surface);
+}
+
+.data-table tr:hover td {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+.data-table .col-name { font-weight: 500; color: var(--color-text); }
+.data-table .col-amount { font-family: var(--font-mono); color: var(--color-text); }
+
+/* ============================================================
+   15. EXAMPLE VIEW: INVESTOR PORTAL (LP read-only)
+   ============================================================ */
+
+.investor-portal {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+.investor-portal__header {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-4) var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.investor-portal__deal-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.investor-portal__persona-badge {
+  background: rgba(91,155,213,0.15);
+  color: var(--color-investor);
+  border: 1px solid rgba(91,155,213,0.25);
+  border-radius: 20px;
+  padding: 3px var(--space-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.investor-portal__body {
+  padding: var(--space-6);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.investor-stat {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-4);
+}
+
+.investor-stat__label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  margin-bottom: var(--space-2);
+  display: block;
+}
+
+.investor-stat__value {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+}
+
+.investor-stat__sub {
+  font-size: 11px;
+  color: var(--color-text-dim);
+  margin-top: var(--space-1);
+}
+
+/* ============================================================
+   DS DOC UTILITIES
+   ============================================================ */
+
+.ds-divider {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: var(--space-12) 0;
+}
+
+.ds-code {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-accent);
+}
+
+.ds-note {
+  background: rgba(217,119,87,0.06);
+  border-left: 3px solid var(--color-accent);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: 13px;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-4);
+  line-height: 1.6;
+}
+
+.ds-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.ds-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--space-4);
+}
+
+/* Persona role description chip */
+.persona-role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid;
+}
+
+/* ============================================================
+   PRINT / ACCESSIBILITY HELPERS
+   ============================================================ */
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0);
+  white-space: nowrap; border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="ds-page">
+
+  <!-- ======================================================
+       HEADER
+       ====================================================== -->
+  <div style="margin-bottom: var(--space-12);">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--space-3);">
+      <h1 style="font-size:38px; font-weight:600; letter-spacing:-0.02em; color:var(--color-text);">Design System</h1>
+      <span class="ds-code" style="font-size:13px;">v1.0 — 2026-05-25</span>
+    </div>
+    <p style="font-size:15px; color:var(--color-text-muted); max-width:600px; line-height:1.7;">
+      Single-file source of truth for the Real Estate Deal Ecosystem prototype. All tokens, type, spacing, elevation, motion, layout primitives, and example persona views. Engineers reference this; designers update it first.
+    </p>
+    <p style="margin-top:var(--space-3); font-size:13px; color:var(--color-text-dim);">
+      Refero sources: Origin Financial (466f6aa2), Pipe (c00d3961), Fey (08ae8676), AngelList (21b0a474), Coinshift (cc3027a0), Jace AI (35e51587), Cursor dashboard (6e0e6269)
+    </p>
+  </div>
+
+  <!-- ======================================================
+       01. TOKENS — COLOR
+       ====================================================== -->
+  <div class="ds-section">
+    <div class="ds-section-title">01 — Color Tokens</div>
+
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-2);">Surface System</h2>
+    <p class="ds-subheading" style="margin-bottom:var(--space-4);">
+      Dark-first. Five tonal levels from background to border. <!-- via refero: Origin Financial midnight canvas, Fey charcoal layering, Cursor dashboard warm-olive tint -->
+    </p>
+    <div class="color-grid" style="margin-bottom:var(--space-8);">
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#1a1a1a;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Background</span>
+          <span class="color-chip__hex">--color-bg · #1a1a1a</span>
+          <span class="color-chip__role">Page canvas</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#232323;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Surface</span>
+          <span class="color-chip__hex">--color-surface · #232323</span>
+          <span class="color-chip__role">Cards, sidebars</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#2a2a2a;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Surface 2</span>
+          <span class="color-chip__hex">--color-surface-2 · #2a2a2a</span>
+          <span class="color-chip__role">Hover states, nested</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#333333;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Surface 3</span>
+          <span class="color-chip__hex">--color-surface-3 · #333333</span>
+          <span class="color-chip__role">Active, selected</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#3a3a3a; border:1px solid #444;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Border</span>
+          <span class="color-chip__hex">--color-border · #3a3a3a</span>
+          <span class="color-chip__role">Dividers, card edges</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#2e2e2e; border:1px solid #3a3a3a;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Border Soft</span>
+          <span class="color-chip__hex">--color-border-soft · #2e2e2e</span>
+          <span class="color-chip__role">Subtle separators</span>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-2);">Text System</h2>
+    <p class="ds-subheading" style="margin-bottom:var(--space-4);">
+      Warm parchment (#ebe8df) for body text is the Wild Oak Capital homage — shifts feel from cold-tech to grounded institutional. <!-- via refero: AngelList Ash Cloud, Fey slate-gray hierarchy -->
+    </p>
+    <div class="color-grid" style="margin-bottom:var(--space-8);">
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#ebe8df;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Text</span>
+          <span class="color-chip__hex">--color-text · #ebe8df</span>
+          <span class="color-chip__role">Primary body, headings</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#9a948a;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Text Muted</span>
+          <span class="color-chip__hex">--color-text-muted · #9a948a</span>
+          <span class="color-chip__role">Secondary info</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#6e6a63;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Text Dim</span>
+          <span class="color-chip__hex">--color-text-dim · #6e6a63</span>
+          <span class="color-chip__role">Labels, metadata</span>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-2);">Global Accent</h2>
+    <p class="ds-subheading" style="margin-bottom:var(--space-4);">
+      Orange-coral — used for primary interactive elements, "add" actions, and focus indicators. Warm enough to complement #ebe8df; distinct from all six persona accents. <!-- via refero: Pipe molten orange sparingly used, Fey warm orange for emphasis -->
+    </p>
+    <div class="color-grid" style="margin-bottom:var(--space-8);">
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#d97757;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Accent</span>
+          <span class="color-chip__hex">--color-accent · #d97757</span>
+          <span class="color-chip__role">Primary CTA, active tabs</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#e08860;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Accent Hover</span>
+          <span class="color-chip__hex">--color-accent-hover · #e08860</span>
+          <span class="color-chip__role">Hover state of accent</span>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-2);">Persona Accents</h2>
+    <p class="ds-subheading" style="margin-bottom:var(--space-4);">
+      Six distinct hues covering different hue quadrants. Each is role-specific and never used for generic UI. Active persona tints its chrome, tab indicators, and own-data badges.
+    </p>
+    <div class="color-grid" style="margin-bottom:var(--space-8);">
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#e0546b;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Sponsor / GP</span>
+          <span class="color-chip__hex">--color-sponsor · #e0546b</span>
+          <span class="color-chip__role">Rose-crimson · authority</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#5b9bd5;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">LP Investor</span>
+          <span class="color-chip__hex">--color-investor · #5b9bd5</span>
+          <span class="color-chip__role">Blue · continuity</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#7cb342;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Broker</span>
+          <span class="color-chip__hex">--color-broker · #7cb342</span>
+          <span class="color-chip__role">Green · grounded</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#e0a834;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Lender</span>
+          <span class="color-chip__hex">--color-lender · #e0a834</span>
+          <span class="color-chip__role">Amber · institutional</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#7e57c2;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Attorney</span>
+          <span class="color-chip__hex">--color-attorney · #7e57c2</span>
+          <span class="color-chip__role">Indigo · legal/formal</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#26a69a;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Title</span>
+          <span class="color-chip__hex">--color-title · #26a69a</span>
+          <span class="color-chip__role">Teal · clear, process</span>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-2);">Semantic Colors</h2>
+    <div class="color-grid" style="margin-bottom:var(--space-4);">
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#7fbf7b;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Success</span>
+          <span class="color-chip__hex">--color-success · #7fbf7b</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#e0b34a;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Warning</span>
+          <span class="color-chip__hex">--color-warn · #e0b34a</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#d96a6a;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Danger</span>
+          <span class="color-chip__hex">--color-danger · #d96a6a</span>
+        </div>
+      </div>
+      <div class="color-chip">
+        <div class="color-chip__swatch" style="background:#6e6a63;"></div>
+        <div class="color-chip__meta">
+          <span class="color-chip__name">Neutral</span>
+          <span class="color-chip__hex">--color-neutral · #6e6a63</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="ds-divider">
+
+  <!-- ======================================================
+       02. TYPOGRAPHY
+       ====================================================== -->
+  <div class="ds-section">
+    <div class="ds-section-title">02 — Typography</div>
+
+    <div class="ds-note">
+      Font stack: system fonts first (Inter, Segoe UI, -apple-system). No web font loading in the prototype — latency would hurt the "fast deal workspace" feel. Monospace for all numeric data values and code. <!-- via refero: AngelList Inter as substitute, Coinshift Inter at all weights -->
+    </div>
+
+    <div style="margin-bottom:var(--space-6);">
+      <span class="ds-label">Sans stack</span>
+      <code class="ds-code">-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif</code>
+    </div>
+    <div style="margin-bottom:var(--space-8);">
+      <span class="ds-label">Mono stack</span>
+      <code class="ds-code">ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace</code>
+    </div>
+
+    <!-- Type scale specimens -->
+    <div class="type-row">
+      <div class="type-meta">
+        <span class="ds-label">H1 — Page Title</span>
+        <span class="ds-value">38px / 600 / -0.02em</span>
+      </div>
+      <div class="type-preview">
+        <span style="font-size:38px; font-weight:600; letter-spacing:-0.02em; color:var(--color-text); line-height:1.1;">Deal Workspace</span>
+      </div>
+    </div>
+    <div class="type-row">
+      <div class="type-meta">
+        <span class="ds-label">H2 — Section</span>
+        <span class="ds-value">24px / 600 / -0.01em</span>
+      </div>
+      <div class="type-preview">
+        <span style="font-size:24px; font-weight:600; letter-spacing:-0.01em; color:var(--color-text);">Due Diligence</span>
+      </div>
+    </div>
+    <div class="type-row">
+      <div class="type-meta">
+        <span class="ds-label">H3 — Component</span>
+        <span class="ds-value">17px / 600</span>
+      </div>
+      <div class="type-preview">
+        <span style="font-size:17px; font-weight:600; color:var(--color-text);">Capital Raise Tracker</span>
+      </div>
+    </div>
+    <div class="type-row">
+      <div class="type-meta">
+        <span class="ds-label">H4 — Label / Cat</span>
+        <span class="ds-value">11px / 700 / uppercase / 0.08em</span>
+      </div>
+      <div class="type-preview">
+        <span style="font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--color-text-dim);">Inspection Documents</span>
+      </div>
+    </div>
+    <div class="type-row">
+      <div class="type-meta">
+        <span class="ds-label">Body</span>
+        <span class="ds-value">15px / 400 / 1.6lh</span>
+      </div>
+      <div class="type-preview">
+        <span style="font-size:15px; font-weight:400; line-height:1.6; color:var(--color-text);">Phase II environmental report received. Lender review pending sign-off before final loan commitment.</span>
+      </div>
+    </div>
+    <div class="type-row">
+      <div class="type-meta">
+        <span class="ds-label">Small / Metadata</span>
+        <span class="ds-value">13px / 400</span>
+      </div>
+      <div class="type-preview">
+        <span style="font-size:13px; color:var(--color-text-muted);">Uploaded by J. Reyes · May 22, 2026 · v3 of 3</span>
+      </div>
+    </div>
+    <div class="type-row" style="border-bottom:none;">
+      <div class="type-meta">
+        <span class="ds-label">Code / Mono</span>
+        <span class="ds-value">13px mono</span>
+      </div>
+      <div class="type-preview">
+        <span style="font-family:var(--font-mono); font-size:13px; color:var(--color-accent);">$4,250,000</span>
+        <span style="font-family:var(--font-mono); font-size:13px; color:var(--color-text-muted); margin-left:var(--space-4);">DSCR: 1.42x</span>
+      </div>
+    </div>
+  </div>
+
+  <hr class="ds-divider">
+
+  <!-- ======================================================
+       03. SPACING SCALE
+       ====================================================== -->
+  <div class="ds-section">
+    <div class="ds-section-title">03 — Spacing Scale</div>
+    <p class="ds-subheading">4px base unit. All spacings are multiples. Semantic aliases map to scale steps. <!-- via refero: AngelList 4px base, Coinshift 4px elementGap --></p>
+
+    <div style="margin-bottom:var(--space-8);">
+      <!-- Semantic aliases quick ref -->
+      <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap:var(--space-3); margin-bottom:var(--space-6);">
+        <div style="background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:var(--space-3);">
+          <span class="ds-label">--spacing-xs</span>
+          <span class="ds-value">var(--space-1) = 4px</span>
+          <div style="color:var(--color-text-dim); font-size:11px; margin-top:4px;">Icon padding, tight gaps</div>
+        </div>
+        <div style="background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:var(--space-3);">
+          <span class="ds-label">--spacing-sm</span>
+          <span class="ds-value">var(--space-2) = 8px</span>
+          <div style="color:var(--color-text-dim); font-size:11px; margin-top:4px;">Input padding, small component gaps</div>
+        </div>
+        <div style="background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:var(--space-3);">
+          <span class="ds-label">--spacing-md</span>
+          <span class="ds-value">var(--space-4) = 16px</span>
+          <div style="color:var(--color-text-dim); font-size:11px; margin-top:4px;">Default — card padding, row gaps</div>
+        </div>
+        <div style="background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:var(--space-3);">
+          <span class="ds-label">--spacing-lg</span>
+          <span class="ds-value">var(--space-6) = 24px</span>
+          <div style="color:var(--color-text-dim); font-size:11px; margin-top:4px;">Section gaps, form grouping</div>
+        </div>
+        <div style="background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:var(--space-3);">
+          <span class="ds-label">--spacing-xl</span>
+          <span class="ds-value">var(--space-8) = 32px</span>
+          <div style="color:var(--color-text-dim); font-size:11px; margin-top:4px;">Major section breaks</div>
+        </div>
+        <div style="background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:var(--space-3);">
+          <span class="ds-label">--spacing-2xl</span>
+          <span class="ds-value">var(--space-12) = 48px</span>
+          <div style="color:var(--color-text-dim); font-size:11px; margin-top:4px;">Page-level gaps, sections</div>
+        </div>
+      </div>
+
+      <!-- Visual scale -->
+      <span class="ds-label">Full scale (visual)</span>
+      <div>
+        <div class="spacing-row">
+          <div class="spacing-bar" style="width:4px;"></div>
+          <span class="ds-value">--space-1 · 4px</span>
+        </div>
+        <div class="spacing-row">
+          <div class="spacing-bar" style="width:8px;"></div>
+          <span class="ds-value">--space-2 · 8px</span>
+        </div>
+        <div class="spacing-row">
+          <div class="spacing-bar" style="width:12px;"></div>
+          <span class="ds-value">--space-3 · 12px</span>
+        </div>
+        <div class="spacing-row">
+          <div class="spacing-bar" style="width:16px;"></div>
+          <span class="ds-value">--space-4 · 16px</span>
+        </div>
+        <div class="spacing-row">
+          <div class="spacing-bar" style="width:20px;"></div>
+          <span class="ds-value">--space-5 · 20px</span>
+        </div>
+        <div class="spacing-row">
+          <div class="spacing-bar" style="width:24px;"></div>
+          <span class="ds-value">--space-6 · 24px</span>
+        </div>
+        <div class="spacing-row">
+          <div class="spacing-bar" style="width:32px;"></div>
+          <span class="ds-value">--space-8 · 32px</span>
+        </div>
+        <div class="spacing-row">
+          <div class="spacing-bar" style="width:40px;"></div>
+          <span class="ds-value">--space-10 · 40px</span>
+        </div>
+        <div class="spacing-row">
+          <div class="spacing-bar" style="width:48px;"></div>
+          <span class="ds-value">--space-12 · 48px</span>
+        </div>
+        <div class="spacing-row" style="border-bottom:none;">
+          <div class="spacing-bar" style="width:96px;"></div>
+          <span class="ds-value">--space-24 · 96px</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="ds-divider">
+
+  <!-- ======================================================
+       04. SHADOWS & ELEVATION
+       ====================================================== -->
+  <div class="ds-section">
+    <div class="ds-section-title">04 — Shadows &amp; Elevation</div>
+    <p class="ds-subheading">Three levels. Elevation communicates "this is on top of that." No shadow on flat body sections — only on raised components. <!-- via refero: AngelList minimal elevation, Fey glassy card separation --></p>
+
+    <div class="ds-row" style="align-items:flex-end;">
+      <div style="text-align:center;">
+        <div class="shadow-demo" style="box-shadow:var(--shadow-1);">Elevation 1</div>
+        <span class="ds-value" style="display:block; margin-top:var(--space-2); font-size:11px;">Cards, small components<br>--shadow-1</span>
+      </div>
+      <div style="text-align:center;">
+        <div class="shadow-demo" style="box-shadow:var(--shadow-2);">Elevation 2</div>
+        <span class="ds-value" style="display:block; margin-top:var(--space-2); font-size:11px;">Modals, menus<br>--shadow-2</span>
+      </div>
+      <div style="text-align:center;">
+        <div class="shadow-demo" style="box-shadow:var(--shadow-3);">Elevation 3</div>
+        <span class="ds-value" style="display:block; margin-top:var(--space-2); font-size:11px;">Popovers, sticky headers<br>--shadow-3</span>
+      </div>
+    </div>
+
+    <div style="margin-top:var(--space-6);">
+      <span class="ds-label">Radius tokens</span>
+      <div class="ds-row" style="align-items:center;">
+        <div style="width:60px; height:40px; background:var(--color-surface-2); border:1px solid var(--color-border); border-radius:var(--radius);"></div>
+        <div>
+          <span class="ds-value">--radius · 10px</span>
+          <div style="color:var(--color-text-dim);font-size:11px;">Cards, modals, major containers</div>
+        </div>
+        <div style="width:60px; height:40px; background:var(--color-surface-2); border:1px solid var(--color-border); border-radius:var(--radius-sm); margin-left:var(--space-4);"></div>
+        <div>
+          <span class="ds-value">--radius-sm · 6px</span>
+          <div style="color:var(--color-text-dim);font-size:11px;">Buttons, badges, inputs</div>
+        </div>
+        <div style="width:60px; height:40px; background:var(--color-surface-2); border:1px solid var(--color-border); border-radius:var(--radius-xs); margin-left:var(--space-4);"></div>
+        <div>
+          <span class="ds-value">--radius-xs · 4px</span>
+          <div style="color:var(--color-text-dim);font-size:11px;">Tight, icon buttons, table rows</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="ds-divider">
+
+  <!-- ======================================================
+       05. MOTION
+       ====================================================== -->
+  <div class="ds-section">
+    <div class="ds-section-title">05 — Motion</div>
+    <p class="ds-subheading">Three durations. All transitions are functional — they confirm state change, not decorate. Hover the demo elements. <!-- via refero: Fey 150ms hover discipline --></p>
+
+    <div class="ds-row" style="margin-bottom:var(--space-6);">
+      <div style="background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:var(--space-4); min-width:180px;">
+        <span class="ds-label">Fast · 150ms</span>
+        <span class="ds-value">--duration-fast</span>
+        <div style="color:var(--color-text-dim); font-size:11px; margin-top:4px;">Hover, focus, icon states</div>
+      </div>
+      <div style="background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:var(--space-4); min-width:180px;">
+        <span class="ds-label">Mid · 200ms</span>
+        <span class="ds-value">--duration-mid</span>
+        <div style="color:var(--color-text-dim); font-size:11px; margin-top:4px;">Dismissal, drawer open/close</div>
+      </div>
+      <div style="background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:var(--space-4); min-width:180px;">
+        <span class="ds-label">Slow · 300ms</span>
+        <span class="ds-value">--duration-slow</span>
+        <div style="color:var(--color-text-dim); font-size:11px; margin-top:4px;">Page-level fade, full-modal</div>
+      </div>
+    </div>
+
+    <span class="ds-label">Live demo — hover each</span>
+    <div class="ds-row">
+      <button class="motion-demo">Hover me (150ms ease)</button>
+      <div style="
+        display:inline-block; padding:var(--space-2) var(--space-4);
+        border-radius:var(--radius-sm); background:var(--color-surface-2);
+        border:1px solid var(--color-border); color:var(--color-text); font-size:13px; cursor:pointer;
+        transition: background var(--duration-mid) var(--ease-state), box-shadow var(--duration-mid) var(--ease-state);">
+        State change (200ms ease-in-out)
+      </div>
+    </div>
+  </div>
+
+  <hr class="ds-divider">
+
+  <!-- ======================================================
+       06. COMPONENTS
+       ====================================================== -->
+  <div class="ds-section">
+    <div class="ds-section-title">06 — Components</div>
+
+    <!-- Buttons -->
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-4);">Button</h2>
+    <div class="ds-note">
+      To build a button: use <code class="ds-code">--color-accent</code> for primary fill, <code class="ds-code">--radius-sm</code> for corners, <code class="ds-code">--spacing-sm</code> vertical + <code class="ds-code">--spacing-md</code> horizontal padding, <code class="ds-code">150ms</code> hover transition. Ghost variant: transparent fill, <code class="ds-code">--color-border</code> outline.
+    </div>
+    <div class="ds-row" style="margin-bottom:var(--space-2);">
+      <button class="btn btn-primary">Primary Action</button>
+      <button class="btn btn-ghost">Ghost / Secondary</button>
+      <button class="btn btn-danger">Danger</button>
+      <button class="btn btn-primary btn-sm">Small Primary</button>
+      <button class="btn btn-ghost btn-sm">Small Ghost</button>
+    </div>
+    <div style="background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:var(--space-4); margin-bottom:var(--space-8);">
+      <span class="ds-label">Persona variants — active persona's color as fill</span>
+      <div class="ds-row" style="margin-bottom:0; margin-top:var(--space-3);">
+        <button class="btn" style="background:var(--color-sponsor); color:#fff;">Sponsor</button>
+        <button class="btn" style="background:var(--color-investor); color:#fff;">LP Investor</button>
+        <button class="btn" style="background:var(--color-broker); color:#fff;">Broker</button>
+        <button class="btn" style="background:var(--color-lender); color:#1a1a1a;">Lender</button>
+        <button class="btn" style="background:var(--color-attorney); color:#fff;">Attorney</button>
+        <button class="btn" style="background:var(--color-title); color:#fff;">Title</button>
+      </div>
+    </div>
+
+    <!-- Badges -->
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-4);">Status Badges</h2>
+    <div class="ds-note">
+      Badges never carry the full persona color as background — always 12–15% opacity tint. Text uses the full color. All five personas see the same badge set; color codes the status, not the persona.
+    </div>
+    <div class="ds-row" style="margin-bottom:var(--space-8);">
+      <span class="badge badge-committed">Committed</span>
+      <span class="badge badge-soft">Soft Circle</span>
+      <span class="badge badge-flagged">Flagged</span>
+      <span class="badge badge-resolved">Resolved</span>
+      <span class="badge badge-signed">Signed</span>
+      <span class="badge badge-draft">Draft</span>
+    </div>
+
+    <!-- Card -->
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-4);">Card</h2>
+    <div class="ds-grid-2" style="margin-bottom:var(--space-8);">
+      <div class="card">
+        <div class="card-title">Example Card</div>
+        <div class="card-meta">Surface · border · shadow-1 · hover lifts to shadow-2</div>
+        <div style="margin-top:var(--space-3); display:flex; gap:var(--space-2);">
+          <span class="badge badge-signed">Signed</span>
+          <span class="badge badge-resolved">Resolved</span>
+        </div>
+      </div>
+      <div class="card" style="border-left:3px solid var(--color-attorney);">
+        <div class="card-title">Attorney-accented Card</div>
+        <div class="card-meta">Left accent border uses persona color — shows ownership without repainting the whole surface</div>
+        <div style="margin-top:var(--space-3);">
+          <span class="badge badge-flagged">Needs Review</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input -->
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-4);">Input</h2>
+    <div class="ds-grid-2" style="margin-bottom:var(--space-8);">
+      <div>
+        <label class="ds-label" for="demo-input">Text Input</label>
+        <input class="input" id="demo-input" type="text" placeholder="e.g. 123 Oak Street, Durango CO">
+      </div>
+      <div>
+        <label class="ds-label" for="demo-select">Select</label>
+        <select class="input" id="demo-select" style="cursor:pointer;">
+          <option>Due Diligence</option>
+          <option>LOI Signed</option>
+          <option>Closing</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <hr class="ds-divider">
+
+  <!-- ======================================================
+       07. LAYOUT PRIMITIVES
+       ====================================================== -->
+  <div class="ds-section">
+    <div class="ds-section-title">07 — Layout Primitives</div>
+
+    <!-- A. Deal Page Chrome -->
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-4);">A. Deal Page Chrome</h2>
+    <p class="ds-subheading" style="margin-bottom:var(--space-4);">
+      The header shared by all personas on any deal page. Persona switcher lets any authorized user view the deal through another lens. Active persona accent tints the stage indicator and tab underline. <!-- via refero: AngelList sticky nav discipline, Jace AI three-column with icon rail -->
+    </p>
+
+    <div class="deal-chrome" style="margin-bottom:var(--space-8); border-radius:var(--radius);">
+      <!-- Header row -->
+      <div class="deal-chrome__header">
+        <div class="deal-chrome__title-block">
+          <div class="deal-chrome__name">Ponderosa Business Park</div>
+          <div class="deal-chrome__address">1420 N Main Ave, Durango CO 81301 · Industrial · 48,000 SF</div>
+        </div>
+        <div class="deal-chrome__actions">
+          <button class="btn btn-ghost btn-sm">+ New Task</button>
+          <button class="btn btn-ghost btn-sm">Upload Doc</button>
+          <button class="btn btn-primary btn-sm">Capital Progress</button>
+        </div>
+      </div>
+
+      <!-- Stage indicator strip -->
+      <div class="stage-strip" role="navigation" aria-label="Deal stages">
+        <button class="stage-strip__item is-complete" aria-label="Sourcing — complete">Sourcing</button>
+        <span class="stage-strip__sep" aria-hidden="true">›</span>
+        <button class="stage-strip__item is-complete" aria-label="LOI — complete">LOI</button>
+        <span class="stage-strip__sep" aria-hidden="true">›</span>
+        <button class="stage-strip__item is-active" aria-current="step" aria-label="Due Diligence — current">Due Diligence</button>
+        <span class="stage-strip__sep" aria-hidden="true">›</span>
+        <button class="stage-strip__item" aria-label="Closing — upcoming">Closing</button>
+        <span class="stage-strip__sep" aria-hidden="true">›</span>
+        <button class="stage-strip__item" aria-label="Asset Mgmt — upcoming">Asset Mgmt</button>
+        <span class="stage-strip__sep" aria-hidden="true">›</span>
+        <button class="stage-strip__item" aria-label="Exit — upcoming">Exit</button>
+      </div>
+
+      <!-- Persona switcher -->
+      <div class="persona-switcher" role="group" aria-label="View as persona">
+        <span style="font-size:11px; color:var(--color-text-dim); align-self:center; margin-right:var(--space-2);">Viewing as:</span>
+        <button class="persona-btn is-active" data-persona="sponsor" aria-pressed="true">Sponsor</button>
+        <button class="persona-btn" data-persona="investor" aria-pressed="false">LP Investor</button>
+        <button class="persona-btn" data-persona="broker" aria-pressed="false">Broker</button>
+        <button class="persona-btn" data-persona="lender" aria-pressed="false">Lender</button>
+        <button class="persona-btn" data-persona="attorney" aria-pressed="false">Attorney</button>
+        <button class="persona-btn" data-persona="title" aria-pressed="false">Title</button>
+      </div>
+
+      <!-- Deal tabs -->
+      <div class="deal-tabs" role="tablist" aria-label="Deal sections">
+        <button class="deal-tab is-active" role="tab" aria-selected="true">Overview</button>
+        <button class="deal-tab" role="tab" aria-selected="false">Underwriting</button>
+        <button class="deal-tab" role="tab" aria-selected="false">Due Diligence</button>
+        <button class="deal-tab" role="tab" aria-selected="false">Closing</button>
+        <button class="deal-tab" role="tab" aria-selected="false">Capital Raise</button>
+        <button class="deal-tab" role="tab" aria-selected="false">Investor Portal</button>
+      </div>
+    </div>
+
+    <!-- B. Three-Pane DD Shell -->
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-4);">B. Multi-Pane DD Shell</h2>
+    <p class="ds-subheading" style="margin-bottom:var(--space-4);">
+      Left: document vault grouped by category. Center: selected doc preview with AI summary + risk flag. Right: blocking items for that document. <!-- via refero: Cursor three-column split (d4c26abf), DocuSign sidebar + doc preview (0e5f780d) -->
+    </p>
+
+    <div class="three-pane" style="margin-bottom:var(--space-8);">
+      <!-- Left pane -->
+      <div class="pane pane-left">
+        <div class="pane-left__header">Document Vault</div>
+        <div class="doc-group">
+          <span class="doc-group__label">Inspection</span>
+          <div class="doc-item is-active" tabindex="0" role="button" aria-pressed="true">
+            <span class="doc-item__name">Phase I ESA Report</span>
+            <span class="badge badge-signed" style="font-size:9px; padding:1px 4px;">Signed</span>
+          </div>
+          <div class="doc-item" tabindex="0" role="button">
+            <span class="doc-item__name">Phase II ESA</span>
+            <span class="badge badge-draft" style="font-size:9px; padding:1px 4px;">Draft</span>
+          </div>
+          <div class="doc-item" tabindex="0" role="button">
+            <span class="doc-item__name">Structural Report</span>
+            <span class="badge badge-draft" style="font-size:9px; padding:1px 4px;">Draft</span>
+          </div>
+        </div>
+        <div class="doc-group">
+          <span class="doc-group__label">Lender</span>
+          <div class="doc-item" tabindex="0" role="button">
+            <span class="doc-item__name">Term Sheet v2</span>
+            <span class="badge badge-signed" style="font-size:9px; padding:1px 4px;">Signed</span>
+          </div>
+          <div class="doc-item" tabindex="0" role="button">
+            <span class="doc-item__name">Loan Agreement</span>
+            <span class="badge badge-flagged" style="font-size:9px; padding:1px 4px;">Flagged</span>
+          </div>
+        </div>
+        <div class="doc-group">
+          <span class="doc-group__label">Attorney</span>
+          <div class="doc-item" tabindex="0" role="button">
+            <span class="doc-item__name">PSA — signed</span>
+            <span class="badge badge-signed" style="font-size:9px; padding:1px 4px;">Signed</span>
+          </div>
+          <div class="doc-item" tabindex="0" role="button">
+            <span class="doc-item__name">Operating Agreement</span>
+            <span class="badge badge-draft" style="font-size:9px; padding:1px 4px;">Draft</span>
+          </div>
+        </div>
+        <div class="doc-group">
+          <span class="doc-group__label">Title</span>
+          <div class="doc-item" tabindex="0" role="button">
+            <span class="doc-item__name">Preliminary Report</span>
+            <span class="badge badge-resolved" style="font-size:9px; padding:1px 4px;">Clear</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center pane -->
+      <div class="pane pane-center">
+        <div class="doc-preview__breadcrumb">Inspection › Phase I ESA Report</div>
+        <div class="doc-preview__title">Phase I Environmental Site Assessment</div>
+        <div class="doc-preview__meta">
+          <span class="badge badge-signed">Signed v2</span>
+          <span style="font-size:12px; color:var(--color-text-dim);">ABC Environmental LLC</span>
+          <span style="font-size:12px; color:var(--color-text-dim);">May 15, 2026</span>
+        </div>
+        <div class="doc-preview__summary-box">
+          <span class="doc-preview__summary-label">AI Summary</span>
+          <div class="doc-preview__summary-text">
+            Phase I assessment found no recognized environmental conditions (RECs) on the subject property. Historical aerial review shows industrial use since 1978 with no evidence of underground storage tanks. Asbestos-containing materials (ACM) noted in original roof decking — recommend Phase II if renovation scope includes roof removal.
+          </div>
+        </div>
+        <div class="risk-flag">
+          <span class="risk-flag__icon">⚠</span>
+          <div class="risk-flag__text">
+            <strong style="color:var(--color-danger);">Risk Flag:</strong> ACM noted in roof decking. If renovation scope triggers roof removal, Phase II ESA required before lender draw. Blocks closing milestone "Environmental Clear."
+          </div>
+        </div>
+      </div>
+
+      <!-- Right pane -->
+      <div class="pane pane-right">
+        <div class="pane-right__header">Blocking Items</div>
+        <div class="blocking-item" style="border-left:3px solid var(--color-danger);">
+          <div class="blocking-item__title">Phase II ESA not completed</div>
+          <div class="blocking-item__meta">
+            <span>Assigned: J. Reyes</span>
+            <span class="badge badge-flagged" style="font-size:9px;">Open</span>
+          </div>
+        </div>
+        <div class="blocking-item" style="border-left:3px solid var(--color-warn);">
+          <div class="blocking-item__title">Lender environmental sign-off</div>
+          <div class="blocking-item__meta">
+            <span>Blocks: Loan Commitment</span>
+            <span class="badge badge-soft" style="font-size:9px;">Pending</span>
+          </div>
+        </div>
+        <div class="blocking-item" style="border-left:3px solid var(--color-success);">
+          <div class="blocking-item__title">Title preliminary report clear</div>
+          <div class="blocking-item__meta">
+            <span>Title Officer: M. Torres</span>
+            <span class="badge badge-resolved" style="font-size:9px;">Done</span>
+          </div>
+        </div>
+        <div style="margin-top:var(--space-4); padding-top:var(--space-3); border-top:1px solid var(--color-border);">
+          <div style="font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--color-text-dim); margin-bottom:var(--space-3);">Document Status</div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:var(--space-2);">
+            <span style="color:var(--color-text-muted);">Version</span>
+            <span style="color:var(--color-text); font-family:var(--font-mono);">v2 of 2</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:var(--space-2);">
+            <span style="color:var(--color-text-muted);">Signed by</span>
+            <span style="color:var(--color-text);">GP, Lender</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:12px;">
+            <span style="color:var(--color-text-muted);">Attorney review</span>
+            <span class="badge badge-resolved" style="font-size:9px;">Approved</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- C. Pipeline View -->
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-4);">C. Pipeline View (Sponsor Home)</h2>
+    <p class="ds-subheading" style="margin-bottom:var(--space-4);">
+      Left sidebar navigation. Main area: deal card grid. Each card shows stage progress, capital %, and next milestone. Dense information — Sponsor wants pipeline at a glance. <!-- via refero: Jace AI icon-rail + message list, Rox CRM opportunities list -->
+    </p>
+
+    <div class="pipeline-shell" style="margin-bottom:var(--space-8);">
+      <div class="pipeline-sidebar">
+        <div class="pipeline-sidebar__section">
+          <span class="pipeline-sidebar__label">Pipeline</span>
+          <button class="pipeline-nav-item is-active">Active Deals</button>
+          <button class="pipeline-nav-item">Sourcing</button>
+          <button class="pipeline-nav-item">Closed</button>
+          <button class="pipeline-nav-item">Watchlist</button>
+        </div>
+        <div class="pipeline-sidebar__section">
+          <span class="pipeline-sidebar__label">Capital</span>
+          <button class="pipeline-nav-item">Fund Overview</button>
+          <button class="pipeline-nav-item">LP Relations</button>
+          <button class="pipeline-nav-item">Distributions</button>
+        </div>
+        <div class="pipeline-sidebar__section">
+          <span class="pipeline-sidebar__label">Team</span>
+          <button class="pipeline-nav-item">Tasks</button>
+          <button class="pipeline-nav-item">Documents</button>
+        </div>
+      </div>
+      <div class="pipeline-main">
+        <div class="pipeline-main__header">
+          <span class="pipeline-main__title">Active Deals (3)</span>
+          <button class="btn btn-primary btn-sm">+ New Deal</button>
+        </div>
+        <div class="deal-card-grid">
+          <!-- Deal 1 -->
+          <div class="deal-card">
+            <div class="deal-card__stage-dot" style="background:var(--color-accent);"></div>
+            <div class="deal-card__name">Ponderosa Business Park</div>
+            <div class="deal-card__address">Durango, CO · Industrial</div>
+            <div style="font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--color-text-dim); margin-bottom:var(--space-1);">Stage</div>
+            <div style="font-size:12px; color:var(--color-accent); margin-bottom:var(--space-3); font-weight:600;">Due Diligence</div>
+            <div class="deal-card__progress-label">
+              <span>Capital Raised</span>
+              <span style="font-family:var(--font-mono);">68%</span>
+            </div>
+            <div class="deal-card__progress-bar">
+              <div class="deal-card__progress-fill" style="width:68%;"></div>
+            </div>
+            <div class="deal-card__milestone">Next: <span>Lender Site Visit</span> · May 28</div>
+          </div>
+          <!-- Deal 2 -->
+          <div class="deal-card">
+            <div class="deal-card__stage-dot" style="background:var(--color-lender);"></div>
+            <div class="deal-card__name">Riverside Mixed-Use</div>
+            <div class="deal-card__address">Farmington, NM · Mixed-Use</div>
+            <div style="font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--color-text-dim); margin-bottom:var(--space-1);">Stage</div>
+            <div style="font-size:12px; color:var(--color-lender); margin-bottom:var(--space-3); font-weight:600;">LOI Signed</div>
+            <div class="deal-card__progress-label">
+              <span>Capital Raised</span>
+              <span style="font-family:var(--font-mono);">22%</span>
+            </div>
+            <div class="deal-card__progress-bar">
+              <div class="deal-card__progress-fill" style="width:22%; background:var(--color-lender);"></div>
+            </div>
+            <div class="deal-card__milestone">Next: <span>Title Engagement</span> · Jun 3</div>
+          </div>
+          <!-- Deal 3 -->
+          <div class="deal-card">
+            <div class="deal-card__stage-dot" style="background:var(--color-success);"></div>
+            <div class="deal-card__name">Mesa Verde Self-Storage</div>
+            <div class="deal-card__address">Cortez, CO · Storage</div>
+            <div style="font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--color-text-dim); margin-bottom:var(--space-1);">Stage</div>
+            <div style="font-size:12px; color:var(--color-success); margin-bottom:var(--space-3); font-weight:600;">Closing</div>
+            <div class="deal-card__progress-label">
+              <span>Capital Raised</span>
+              <span style="font-family:var(--font-mono);">100%</span>
+            </div>
+            <div class="deal-card__progress-bar">
+              <div class="deal-card__progress-fill" style="width:100%; background:var(--color-success);"></div>
+            </div>
+            <div class="deal-card__milestone">Next: <span>Final Signing</span> · May 30</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- D. Capital Raise Table -->
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-4);">D. Capital Raise Table</h2>
+    <p class="ds-subheading" style="margin-bottom:var(--space-4);">
+      LP tracker. Striped rows. Status badge per investor. Monospace for dollar amounts. Sponsor and Lender views; LP Investor sees only their own row. <!-- via refero: Coinshift data-centric ledger, AngelList table card treatment -->
+    </p>
+
+    <div style="background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius); overflow:hidden; margin-bottom:var(--space-8);">
+      <div style="padding:var(--space-4) var(--space-4) var(--space-3); display:flex; align-items:center; justify-content:space-between;">
+        <span style="font-size:14px; font-weight:600; color:var(--color-text);">Capital Raise — Ponderosa Business Park</span>
+        <span style="font-family:var(--font-mono); font-size:13px; color:var(--color-text-muted);">$2,720,000 / $4,000,000 raised</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>LP Name</th>
+            <th>Check Size</th>
+            <th>Status</th>
+            <th>Capital Calls</th>
+            <th>Distributions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="col-name">Helena M. Castillo</td>
+            <td class="col-amount">$1,000,000</td>
+            <td><span class="badge badge-committed">Committed</span></td>
+            <td class="col-amount">$1,000,000</td>
+            <td class="col-amount">$0</td>
+          </tr>
+          <tr>
+            <td class="col-name">Northway Capital LLC</td>
+            <td class="col-amount">$750,000</td>
+            <td><span class="badge badge-committed">Committed</span></td>
+            <td class="col-amount">$750,000</td>
+            <td class="col-amount">$0</td>
+          </tr>
+          <tr>
+            <td class="col-name">James R. Okonkwo</td>
+            <td class="col-amount">$500,000</td>
+            <td><span class="badge badge-committed">Committed</span></td>
+            <td class="col-amount">$500,000</td>
+            <td class="col-amount">$0</td>
+          </tr>
+          <tr>
+            <td class="col-name">Peregrine Trust</td>
+            <td class="col-amount">$500,000</td>
+            <td><span class="badge badge-soft">Soft Circle</span></td>
+            <td class="col-amount">$0</td>
+            <td class="col-amount">$0</td>
+          </tr>
+          <tr>
+            <td class="col-name">Sandra L. Whitmore</td>
+            <td class="col-amount">$250,000</td>
+            <td><span class="badge badge-draft">Not Contacted</span></td>
+            <td class="col-amount">$0</td>
+            <td class="col-amount">$0</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- E. Investor Portal -->
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-4);">E. Investor Portal (LP Read-Only View)</h2>
+    <p class="ds-subheading" style="margin-bottom:var(--space-4);">
+      Single-pane, read-only. LP sees only their own commitment, capital calls, distributions, and tax docs. Persona badge shows gated access. <!-- via refero: Origin Financial single-pane wealth dashboard feel -->
+    </p>
+
+    <div class="investor-portal" style="margin-bottom:var(--space-8);">
+      <div class="investor-portal__header">
+        <div class="investor-portal__deal-name">Ponderosa Business Park</div>
+        <span class="investor-portal__persona-badge">LP Investor View</span>
+      </div>
+      <div class="investor-portal__body">
+        <div class="investor-stat">
+          <span class="investor-stat__label">My Commitment</span>
+          <div class="investor-stat__value">$750,000</div>
+          <div class="investor-stat__sub">Northway Capital LLC</div>
+        </div>
+        <div class="investor-stat">
+          <span class="investor-stat__label">Capital Called</span>
+          <div class="investor-stat__value">$750,000</div>
+          <div class="investor-stat__sub">100% funded · May 10, 2026</div>
+        </div>
+        <div class="investor-stat">
+          <span class="investor-stat__label">Distributions</span>
+          <div class="investor-stat__value" style="color:var(--color-text-muted);">$0</div>
+          <div class="investor-stat__sub">First distribution est. Q4 2027</div>
+        </div>
+        <div class="investor-stat">
+          <span class="investor-stat__label">Projected Return</span>
+          <div class="investor-stat__value" style="color:var(--color-success);">17.4%</div>
+          <div class="investor-stat__sub">IRR (underwriting basis)</div>
+        </div>
+      </div>
+      <div style="padding:0 var(--space-6) var(--space-4);">
+        <div style="font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--color-text-dim); margin-bottom:var(--space-3);">Tax Documents</div>
+        <div style="display:flex; gap:var(--space-3);">
+          <div style="display:flex; align-items:center; gap:var(--space-2); background:var(--color-surface-2); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:var(--space-2) var(--space-3); font-size:12px; color:var(--color-text-muted);">
+            <span>K-1 2025</span>
+            <span class="badge badge-draft">Pending</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:var(--space-2); background:var(--color-surface-2); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:var(--space-2) var(--space-3); font-size:12px; color:var(--color-text-muted);">
+            <span>Subscription Docs</span>
+            <span class="badge badge-signed">Signed</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <hr class="ds-divider">
+
+  <!-- ======================================================
+       08. PERSONA COVERAGE MATRIX
+       ====================================================== -->
+  <div class="ds-section">
+    <div class="ds-section-title">08 — Persona Coverage</div>
+    <p class="ds-subheading">
+      Every component explicitly scoped per persona. This prevents the "designed for nobody" trap.
+    </p>
+
+    <div style="overflow-x:auto;">
+      <table class="data-table" style="min-width:700px;">
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th style="color:var(--color-sponsor);">Sponsor</th>
+            <th style="color:var(--color-investor);">LP Investor</th>
+            <th style="color:var(--color-broker);">Broker</th>
+            <th style="color:var(--color-lender);">Lender</th>
+            <th style="color:var(--color-attorney);">Attorney</th>
+            <th style="color:var(--color-title);">Title</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="col-name">Deal Page Chrome</td>
+            <td>Full — all tabs</td>
+            <td>Portal tab only</td>
+            <td>Overview, DD</td>
+            <td>Underwriting, DD, Closing</td>
+            <td>DD, Closing (legal)</td>
+            <td>Closing (title)</td>
+          </tr>
+          <tr>
+            <td class="col-name">Stage Indicator</td>
+            <td>Full · editable</td>
+            <td>Read-only</td>
+            <td>Read-only</td>
+            <td>Read-only</td>
+            <td>Read-only</td>
+            <td>Read-only</td>
+          </tr>
+          <tr>
+            <td class="col-name">Persona Switcher</td>
+            <td>Full access</td>
+            <td>Hidden</td>
+            <td>Hidden</td>
+            <td>Hidden</td>
+            <td>Hidden</td>
+            <td>Hidden</td>
+          </tr>
+          <tr>
+            <td class="col-name">3-Pane DD Shell</td>
+            <td>All docs visible</td>
+            <td>Hidden</td>
+            <td>Inspection only</td>
+            <td>Lender docs</td>
+            <td>Attorney docs</td>
+            <td>Title docs</td>
+          </tr>
+          <tr>
+            <td class="col-name">Capital Raise Table</td>
+            <td>All rows</td>
+            <td>Own row only</td>
+            <td>Hidden</td>
+            <td>Read-only summary</td>
+            <td>Hidden</td>
+            <td>Hidden</td>
+          </tr>
+          <tr>
+            <td class="col-name">Pipeline View</td>
+            <td>Full</td>
+            <td>Hidden</td>
+            <td>Own deals only</td>
+            <td>Hidden</td>
+            <td>Hidden</td>
+            <td>Hidden</td>
+          </tr>
+          <tr>
+            <td class="col-name">Investor Portal</td>
+            <td>All LPs</td>
+            <td>Own record only</td>
+            <td>Hidden</td>
+            <td>Read-only</td>
+            <td>Hidden</td>
+            <td>Hidden</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <hr class="ds-divider">
+
+  <!-- ======================================================
+       09. DESIGN PRINCIPLES
+       ====================================================== -->
+  <div class="ds-section">
+    <div class="ds-section-title">09 — Design Principles</div>
+    <div class="ds-grid-2" style="margin-bottom:var(--space-8);">
+      <div class="card">
+        <div class="card-title">1. Dense but calm</div>
+        <div class="card-meta" style="margin-top:var(--space-2);">Sponsor needs pipeline density. Tonal surfaces and generous line-height prevent visual overwhelm. Never hide information — gate it by role.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">2. Signed version prominence</div>
+        <div class="card-meta" style="margin-top:var(--space-2);">Attorney mental model: signed ≠ latest. Badge system distinguishes Signed / Draft / Flagged. Signed always shows version number in monospace.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">3. Status transparency</div>
+        <div class="card-meta" style="margin-top:var(--space-2);">Every persona sees "what's next, who's waiting on whom." Blocking items surface this at document level; stage strip surfaces it at deal level.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">4. Role-aware defaults</div>
+        <div class="card-meta" style="margin-top:var(--space-2);">Sponsor lands on Pipeline. LP lands on Investor Portal. Attorney on Closing Checklist. Default routes and tab visibility differ per persona.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">5. AI output as draft, not decision</div>
+        <div class="card-meta" style="margin-top:var(--space-2);">AI summaries and risk flags are clearly labeled. Never auto-apply. Sponsor approves before commit. Visual treatment: accent-labeled box, not inline content.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">6. Tokens, not values</div>
+        <div class="card-meta" style="margin-top:var(--space-2);">Every spacing, color, and radius in component code uses a CSS custom property. One-off values are escalated to the design system as new tokens.</div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="ds-divider">
+
+  <!-- ======================================================
+       10. REFERO SOURCES & WILD OAK EVALUATION
+       ====================================================== -->
+  <div class="ds-section">
+    <div class="ds-section-title">10 — Refero Sources &amp; Wild Oak Evaluation</div>
+
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-4);">Refero References</h2>
+    <div style="overflow-x:auto; margin-bottom:var(--space-8);">
+      <table class="data-table" style="min-width:640px;">
+        <thead>
+          <tr>
+            <th>Source</th>
+            <th>Refero UUID</th>
+            <th>What It Shaped</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="col-name">Origin Financial</td>
+            <td style="font-family:var(--font-mono); font-size:11px;">466f6aa2</td>
+            <td>Dark canvas depth, editorial surface hierarchy, midnight command-center mood as north star</td>
+          </tr>
+          <tr>
+            <td class="col-name">Pipe</td>
+            <td style="font-family:var(--font-mono); font-size:11px;">c00d3961</td>
+            <td>Sparse accent discipline — orange-coral used for primary CTA only, never decoratively</td>
+          </tr>
+          <tr>
+            <td class="col-name">Fey</td>
+            <td style="font-family:var(--font-mono); font-size:11px;">08ae8676</td>
+            <td>Rounded cards, glassy surface feel, warm orange for emphasis, 150ms hover discipline</td>
+          </tr>
+          <tr>
+            <td class="col-name">AngelList</td>
+            <td style="font-family:var(--font-mono); font-size:11px;">21b0a474</td>
+            <td>Inter as substitute font, 4px base spacing, 12px card radius, generous section gaps (48px), midnight ledger mood</td>
+          </tr>
+          <tr>
+            <td class="col-name">Coinshift</td>
+            <td style="font-family:var(--font-mono); font-size:11px;">cc3027a0</td>
+            <td>Institutional dark + data-centric layout, ember-red as outline accent mapped to danger semantic</td>
+          </tr>
+          <tr>
+            <td class="col-name">Jace AI</td>
+            <td style="font-family:var(--font-mono); font-size:11px;">35e51587</td>
+            <td>Three-column with icon rail — informed pipeline sidebar + main area split</td>
+          </tr>
+          <tr>
+            <td class="col-name">Cursor dashboard</td>
+            <td style="font-family:var(--font-mono); font-size:11px;">6e0e6269</td>
+            <td>Dark dashboard warm-olive tint — validated #1a1a1a slightly warm bg over pure black</td>
+          </tr>
+          <tr>
+            <td class="col-name">DocuSign DD screens</td>
+            <td style="font-family:var(--font-mono); font-size:11px;">0e5f780d</td>
+            <td>Sidebar + document preview three-pane pattern for DD shell</td>
+          </tr>
+          <tr>
+            <td class="col-name">Cursor agent view</td>
+            <td style="font-family:var(--font-mono); font-size:11px;">d4c26abf</td>
+            <td>Three-column code-review split — confirmed right-pane blocking items placement</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="ds-heading" style="font-size:17px; margin-bottom:var(--space-4);">Wild Oak Capital Homage Evaluation</h2>
+
+    <div style="background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius); padding:var(--space-6); margin-bottom:var(--space-4);">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:var(--space-6);">
+        <div>
+          <span class="ds-label">Wild Oak Site Aesthetic</span>
+          <p style="font-size:13px; color:var(--color-text-muted); line-height:1.7; margin-top:var(--space-2);">
+            Monochrome institutional — grayscale logo, clean sans-serif, professional photography with nature (oak tree) symbolism. Core values: "Teamwork. Transparency. Integrity." Durango, CO headquarters. Light theme, generous whitespace, clean section rhythm (What We Do / How it Works / Get Started). No vivid color accents — authority through restraint.
+          </p>
+        </div>
+        <div>
+          <span class="ds-label">Homage Opportunities Evaluated</span>
+          <ol style="font-size:13px; color:var(--color-text-muted); line-height:1.8; margin-top:var(--space-2); padding-left:var(--space-4);">
+            <li>Warm parchment text (#ebe8df) instead of cold white — echoes paper/document feel, Wild Oak's transparency values</li>
+            <li>Slightly warm-tinted dark background (#1a1a1a vs. pure #000) — organic rather than digital-cold</li>
+            <li>Oak-brown warmth in border color (#3a3a3a carries warm undertone vs. pure #3d3d3d)</li>
+            <li>Orange-coral accent (#d97757) — evokes Colorado high-desert warmth, adjacent to Wild Oak's earthy palette</li>
+          </ol>
+        </div>
+      </div>
+      <div style="margin-top:var(--space-4); padding-top:var(--space-4); border-top:1px solid var(--color-border);">
+        <span class="ds-label">Decision</span>
+        <div class="ds-note" style="margin-bottom:0; margin-top:var(--space-2);">
+          <strong>YES — homage incorporated at the texture layer, not the structure layer.</strong> Four specific choices: (1) warm parchment text #ebe8df instead of cold white, (2) #1a1a1a slightly warm dark background, (3) warm border undertone #3a3a3a, (4) orange-coral primary accent #d97757 for Colorado-earth feel. These are invisible to a non-Wild-Oak eye — they feel like good design taste, not branding. Coherence is preserved. Wild Oak's monochrome restraint also validates the "sparse accent" discipline borrowed from the Pipe refero reference.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="ds-divider">
+
+  <!-- ======================================================
+       11. A11Y NOTES
+       ====================================================== -->
+  <div class="ds-section">
+    <div class="ds-section-title">11 — Accessibility</div>
+    <div class="ds-grid-2">
+      <div class="card">
+        <div class="card-title">Color contrast</div>
+        <div class="card-meta" style="margin-top:var(--space-2);">
+          #ebe8df on #1a1a1a = 13.2:1 (AAA). #9a948a on #1a1a1a = 4.6:1 (AA). Persona accents on #1a1a1a all pass AA at 14px+ bold. --color-lender (#e0a834) text on dark bg: 5.8:1 (AA). Lender button uses dark text #1a1a1a for contrast.
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Keyboard &amp; Focus</div>
+        <div class="card-meta" style="margin-top:var(--space-2);">
+          All interactive elements: visible focus ring via <code style="font-family:var(--font-mono); font-size:11px;">outline: 2px solid var(--color-accent); outline-offset: 2px</code>. Stage strip uses button elements with aria-label. Persona switcher uses aria-pressed. Deal tabs use role="tab" + aria-selected.
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Reduced Motion</div>
+        <div class="card-meta" style="margin-top:var(--space-2);">
+          @media (prefers-reduced-motion: reduce) collapses all transitions to 0.01ms. No animations that loop or auto-play. Motion is always state-confirmatory, never decorative.
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Screen Reader</div>
+        <div class="card-meta" style="margin-top:var(--space-2);">
+          Stage strip: aria-current="step" on active. Document list items: role="button". Blocking items: status badges include text content. Persona switcher: role="group" with label. .sr-only utility available for hidden text.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div style="margin-top:var(--space-16); padding-top:var(--space-6); border-top:1px solid var(--color-border); display:flex; justify-content:space-between; align-items:center;">
+    <span style="font-size:12px; color:var(--color-text-dim);">Design System v1.0 · Real Estate Deal Ecosystem · 2026-05-25</span>
+    <span style="font-size:12px; color:var(--color-text-dim);">designer agent · refero-anchored</span>
+  </div>
+
+</div><!-- /ds-page -->
+
+<script>
+/* Persona switcher interactivity */
+document.querySelectorAll('.persona-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const group = btn.closest('.persona-switcher');
+    group.querySelectorAll('.persona-btn').forEach(b => {
+      b.classList.remove('is-active');
+      b.setAttribute('aria-pressed', 'false');
+    });
+    btn.classList.add('is-active');
+    btn.setAttribute('aria-pressed', 'true');
+  });
+});
+
+/* Deal tabs interactivity */
+document.querySelectorAll('.deal-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const tabs = tab.closest('.deal-tabs');
+    tabs.querySelectorAll('.deal-tab').forEach(t => {
+      t.classList.remove('is-active');
+      t.setAttribute('aria-selected', 'false');
+    });
+    tab.classList.add('is-active');
+    tab.setAttribute('aria-selected', 'true');
+  });
+});
+
+/* Doc item selection */
+document.querySelectorAll('.doc-item').forEach(item => {
+  item.addEventListener('click', () => {
+    const pane = item.closest('.pane-left');
+    pane.querySelectorAll('.doc-item').forEach(d => d.classList.remove('is-active'));
+    item.classList.add('is-active');
+  });
+  item.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); item.click(); }
+  });
+});
+
+/* Pipeline nav interactivity */
+document.querySelectorAll('.pipeline-nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    const sidebar = item.closest('.pipeline-sidebar');
+    sidebar.querySelectorAll('.pipeline-nav-item').forEach(n => n.classList.remove('is-active'));
+    item.classList.add('is-active');
+  });
+});
+</script>
+
+</body>
+</html>

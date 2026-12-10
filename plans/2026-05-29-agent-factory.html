@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Agent Factory — Autonomous Agentic Development for Claude Code</title>
+<style>
+  :root{
+    --bg:#1a1714; --bg2:#211d19; --panel:#26221d; --panel2:#2d2823;
+    --ink:#f4ece0; --ink2:#cdc3b4; --ink3:#9b9082;
+    --coral:#e0795a; --coral2:#f0a085; --green:#7faa6b; --amber:#d9a441;
+    --red:#d56a5a; --blue:#6d93b8; --line:#3a332b;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    line-height:1.6;font-size:16px}
+  code,pre,.mono{font-family:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+  a{color:var(--coral2);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  header.hero{padding:64px 0 40px;border-bottom:1px solid var(--line);
+    background:radial-gradient(1200px 400px at 70% -10%,rgba(224,121,90,.12),transparent)}
+  .eyebrow{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin-bottom:14px}
+  .eyebrow .dot{color:var(--coral)}
+  h1{font-size:42px;line-height:1.12;margin:0 0 16px;font-weight:800;letter-spacing:-.02em}
+  h1 .grad{background:linear-gradient(90deg,var(--coral),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{font-size:19px;color:var(--ink2);max-width:760px;margin:0 0 26px}
+  .meta{display:flex;flex-wrap:wrap;gap:10px}
+  .meta .chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:6px 14px;font-size:13px;color:var(--ink2)}
+  .meta .chip b{color:var(--ink)}
+
+  nav.toc{position:sticky;top:0;z-index:20;background:rgba(26,23,20,.86);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 0}
+  nav.toc .wrap{display:flex;flex-wrap:wrap;gap:8px}
+  nav.toc a{font-size:13px;color:var(--ink2);background:var(--panel);border:1px solid var(--line);
+    padding:5px 12px;border-radius:999px}
+  nav.toc a:hover{color:var(--ink);border-color:var(--coral);text-decoration:none}
+
+  section{padding:44px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--coral);margin:0 0 6px}
+  h2 + .h{font-size:28px;font-weight:750;margin:0 0 20px;letter-spacing:-.01em}
+  h3{font-size:19px;margin:28px 0 10px}
+  p{color:var(--ink2)}
+  p strong,li strong{color:var(--ink)}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .card h3{margin-top:0}
+
+  .quote{border-left:3px solid var(--amber);background:var(--panel);padding:16px 20px;
+    border-radius:0 var(--radius) var(--radius) 0;margin:18px 0;color:var(--ink2)}
+  .quote cite{display:block;margin-top:8px;font-size:13px;color:var(--ink3);font-style:normal}
+
+  ul.checks{list-style:none;padding:0;margin:0}
+  ul.checks li{position:relative;padding:7px 0 7px 30px;color:var(--ink2)}
+  ul.checks li:before{content:"✓";position:absolute;left:0;top:7px;color:var(--green);font-weight:700}
+
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--ink3);font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+  td.mono,td .mono{font-size:13px;color:var(--coral2)}
+  tbody tr:hover{background:var(--bg2)}
+
+  .tag{display:inline-block;font-size:11px;padding:2px 9px;border-radius:999px;font-weight:600;
+    letter-spacing:.03em;vertical-align:middle}
+  .tag.new{background:rgba(224,121,90,.16);color:var(--coral2);border:1px solid rgba(224,121,90,.4)}
+  .tag.team-os{background:rgba(127,170,107,.14);color:#a9cf95;border:1px solid rgba(127,170,107,.4)}
+  .tag.transcript{background:rgba(217,164,65,.14);color:#e6c27a;border:1px solid rgba(217,164,65,.4)}
+  .tag.installed{background:rgba(127,170,107,.14);color:#a9cf95;border:1px solid rgba(127,170,107,.4)}
+  .tag.todo{background:rgba(155,144,130,.14);color:var(--ink3);border:1px solid rgba(155,144,130,.4)}
+  .tag.risk{background:rgba(213,106,90,.14);color:#e6968a;border:1px solid rgba(213,106,90,.4)}
+
+  .phase{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;margin:16px 0;position:relative;overflow:hidden}
+  .phase:before{content:attr(data-p);position:absolute;top:-10px;right:14px;font-size:64px;
+    font-weight:800;color:rgba(224,121,90,.08);letter-spacing:-.04em}
+  .phase h3{margin:0 0 4px;font-size:20px}
+  .phase .sub{font-size:13px;color:var(--ink3);margin-bottom:12px}
+  .phase ul{margin:0 0 14px;padding-left:18px}
+  .phase ul li{color:var(--ink2);margin:5px 0}
+  .checkpoint{display:flex;gap:10px;align-items:flex-start;background:var(--bg2);
+    border:1px dashed var(--green);border-radius:8px;padding:10px 14px;font-size:14px}
+  .checkpoint b{color:var(--green)}
+
+  .file-tree{background:#16130f;border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 22px;font-size:13.5px;line-height:1.85;overflow-x:auto}
+  .file-tree .new-item{color:var(--coral2)}
+  .file-tree .dim{color:var(--ink3)}
+  .file-tree .cmt{color:var(--ink3);font-style:italic}
+
+  .pipeline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0}
+  .pipeline .node{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    padding:8px 12px;font-size:13px;font-weight:600}
+  .pipeline .node.gate{border-color:var(--amber);color:var(--amber)}
+  .pipeline .node.loop{border-color:var(--blue);color:var(--blue)}
+  .pipeline .arrow{color:var(--ink3)}
+
+  .callout{border-radius:var(--radius);padding:16px 20px;margin:18px 0;border:1px solid}
+  .callout.key{background:rgba(109,147,184,.08);border-color:rgba(109,147,184,.4)}
+  .callout.warn{background:rgba(217,164,65,.08);border-color:rgba(217,164,65,.4)}
+  .callout b{color:var(--ink)}
+
+  /* editable */
+  .editable-block{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .hint{font-size:13px;color:var(--ink3);margin:0 0 14px}
+  .toggle-row{display:grid;grid-template-columns:24px 1.1fr 2fr 70px;gap:10px;align-items:center;
+    padding:7px 0;border-bottom:1px solid var(--line)}
+  .toggle-row input[type=text]{background:var(--bg2);border:1px solid var(--line);color:var(--ink);
+    border-radius:6px;padding:6px 9px;font-size:13px;width:100%}
+  .toggle-row input[type=text]:focus{outline:none;border-color:var(--coral)}
+  .priority{font-size:11px;font-weight:700;text-align:center;border-radius:6px;padding:4px 0}
+  .priority.P0{background:rgba(213,106,90,.18);color:#e6968a}
+  .priority.P1{background:rgba(217,164,65,.16);color:#e6c27a}
+  .priority.P2{background:rgba(155,144,130,.16);color:var(--ink3)}
+  button.primary{background:linear-gradient(90deg,var(--coral),#d9824f);color:#1a1714;border:0;
+    font-weight:700;font-size:14px;padding:11px 20px;border-radius:8px;cursor:pointer;margin-top:16px}
+  button.primary:hover{filter:brightness(1.08)}
+  textarea.summary{width:100%;margin-top:14px;background:#16130f;border:1px solid var(--line);
+    color:var(--ink2);border-radius:8px;padding:14px;font-family:ui-monospace,monospace;font-size:13px;min-height:160px}
+
+  .next{background:linear-gradient(120deg,rgba(224,121,90,.1),rgba(217,164,65,.06));
+    border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+  .next code{background:#16130f;border:1px solid var(--line);padding:3px 8px;border-radius:6px;color:var(--coral2)}
+  footer{padding:40px 0;color:var(--ink3);font-size:13px;text-align:center}
+  @media(max-width:800px){.grid2{grid-template-columns:1fr}h1{font-size:32px}.toggle-row{grid-template-columns:20px 1fr;gap:6px}.toggle-row .priority{display:none}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">2026-05-29 <span class="dot">●</span> Status: Draft — awaiting approval &nbsp;·&nbsp; Source: @sairahul1 "Software Factory" article</div>
+    <h1>The <span class="grad">Agent Factory</span><br>Autonomous agentic development for Claude Code</h1>
+    <p class="lede">Replace one messy "vibe coding" session with seven tool-restricted specialist agents, an orchestrator, and Linear as a crash-safe work queue — so features ship while you sleep, and you only steer the plan and validate the result.</p>
+    <div class="meta">
+      <span class="chip">Owner <b>Donovan</b></span>
+      <span class="chip">Workspace <b>real-estate-deal-ecosystem</b></span>
+      <span class="chip">Stack <b>Claude Code · Linear MCP · git worktrees</b></span>
+      <span class="chip">Scope <b>This repo → portable ~/.claude template</b></span>
+      <span class="chip">Phases <b>6</b></span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#context">01 Context</a>
+    <a href="#goals">02 Goals</a>
+    <a href="#agents">03 The 7 Agents</a>
+    <a href="#orchestrator">04 Orchestrator</a>
+    <a href="#continuity">05 Continuity & Cost</a>
+    <a href="#linear">06 Linear Board</a>
+    <a href="#phases">07 Phases</a>
+    <a href="#tree">08 File Tree</a>
+    <a href="#editable">09 Tune Scope</a>
+    <a href="#verify">10 Verification</a>
+    <a href="#risks">11 Risks</a>
+    <a href="#next">12 Next</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section id="context">
+  <h2>01</h2><div class="h">Context — why this work</div>
+  <p>Today we "vibe code": one Claude session is asked to be product analyst, architect, backend engineer, frontend engineer, test engineer, and reviewer <em>all in one conversation</em>. Wrong assumptions early become wrong schemas, then wrong APIs, then wrong UIs — the mistake spreads before you notice. It feels productive on day 1 and becomes supervision overhead by day 30.</p>
+  <div class="quote">
+    When you type "build this feature" into Claude Code, you're asking one AI session to be Product analyst → Architect → Backend → Frontend → Test → Reviewer, all at once, in the same messy conversation. Wrong assumptions in the plan become wrong database models… by the time you notice, the mistake has spread everywhere.
+    <cite>— @sairahul1, "How to Build a Software Factory with Claude Code" (read in full via the X MCP)</cite>
+  </div>
+  <p>The fix is a <strong>software factory</strong>: split the work across specialized agents, each with one job, a clean context window, only the tools it needs, and strict rules on what it can't touch. <strong>This repo is already ~70% there</strong> — what's missing is the orchestrator, the Linear wiring, tightened output contracts, and a continuity layer so it runs unattended.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Today's reality</h3>
+      <ul class="checks" style="--c:var(--ink3)">
+        <li>7 persona agents exist (PM, architect, frontend-eng, reviewer, qa, researcher, designer)</li>
+        <li>Rich domain skills (prd-writer, engineering-plan, verify-ui, domain-real-estate…)</li>
+        <li>Linear team provisioned: <span class="mono">Real-estate-deal-ecosystem</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>The gap</h3>
+      <ul style="list-style:none;padding:0;margin:0">
+        <li style="padding:6px 0;color:var(--ink2)">✗ No <b>orchestrator</b> — handoffs are manual prose</li>
+        <li style="padding:6px 0;color:var(--ink2)">✗ No <b>codebase-researcher</b> or acceptance <b>test-verifier</b></li>
+        <li style="padding:6px 0;color:var(--ink2)">✗ No Linear automation / durable queue</li>
+        <li style="padding:6px 0;color:var(--ink2)">✗ Only one hook; no continuity for token-death</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="goals">
+  <h2>02</h2><div class="h">Goals & success criteria</div>
+  <p>Tuned to how you work: <strong>steer the plan once, validate the result, let the agents orchestrate among themselves in between.</strong></p>
+  <ul class="checks">
+    <li>One human gate at the <b>epic/plan level</b> — you approve the decomposed story list, not every story.</li>
+    <li>The pipeline runs <b>autonomously</b> from approved stories to PRs; agents resolve disagreement among themselves.</li>
+    <li>The <b>validator catches cross-story interaction bugs</b> the individual builders missed, and files new bugs/stories to course-correct toward the goal.</li>
+    <li><b>Crash- & token-safe</b>: a dead session or exhausted token budget never loses more than one re-runnable step.</li>
+    <li><b>Full Linear board automation</b> — you watch cards move Backlog → Done.</li>
+    <li>A <b>self-improvement engine</b> mines recurring loops and upgrades skills/memory so the same mistakes stop recurring.</li>
+    <li><b>Portable</b>: prove it here, then extract to <span class="mono">~/.claude</span> + a <span class="mono">/factory-init</span> scaffolder for every future project.</li>
+  </ul>
+  <div class="callout key"><b>Locked decisions (from you):</b> Full replace of the 7 personas with the article's 7 agents (domain knowledge migrated into them) · one plan-level gate · full Linear board automation · prove-here-then-extract.</div>
+</section>
+
+<section id="agents">
+  <h2>03</h2><div class="h">The seven agents (replace the personas, repo-tuned)</div>
+  <p>Each agent: one focused job, its own clean context, only the tools it needs, a <strong>fixed-order output contract</strong> so the next agent can reliably parse it. Retired personas move to <span class="mono">.claude/agents/_archive/</span> — their hard-won conventions (Zod-first, TanStack/shadcn, persona-empathy, domain terms) migrate into these agents and root <span class="mono">CLAUDE.md</span>.</p>
+  <div class="callout key"><b>Model policy:</b> Opus by default — quality is the target, not cost (Pro plan; the hard limit is the guardrail). Drop to Sonnet/Haiku only for genuinely mechanical work. Opus <b>thinking levels</b> tuned per role and adjusted from real runs.</div>
+  <table>
+    <thead><tr><th>Agent</th><th>Model · thinking</th><th>Tools (restricted)</th><th>Output contract (fixed order)</th><th>Repo tuning</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">codebase-researcher</td><td><b>Sonnet</b></td><td>Read, Grep, Glob</td><td>files+roles → patterns → similar features → risks → tests-to-update → open Qs</td><td>High-volume reading; prefers <span class="mono">graphify query</span>; → Opus if quality lags</td></tr>
+      <tr><td class="mono">story-writer</td><td><b>Opus · high</b></td><td>Read</td><td>user story → acceptance criteria → edge cases → out-of-scope → open Qs</td><td>Folds persona-empathy + prd-writer; all 5 personas</td></tr>
+      <tr><td class="mono">spec-writer</td><td><b>Opus · high</b></td><td>Read, Grep, Glob</td><td>data model (Zod) → flow → API/MSW → frontend → tests → risks → files-to-change</td><td>Zod-first; MSW real-shape; domain-real-estate</td></tr>
+      <tr><td class="mono">backend-builder</td><td><b>Opus · med</b></td><td>Read, Edit, Write, Bash <span class="dim">(scoped: schemas/MSW/services)</span></td><td>code → unit tests → summary (files, patterns, CLAUDE.md suggestions)</td><td><b>This repo = Zod + MSW + mock services</b> (no real server)</td></tr>
+      <tr><td class="mono">frontend-builder</td><td><b>Opus · med</b></td><td>Read, Edit, Write, Bash <span class="dim">(scoped: prototype/src UI)</span></td><td>code → component tests → summary</td><td>Reads backend summary as API contract; shadcn + TanStack + tokens</td></tr>
+      <tr><td class="mono">test-verifier</td><td><b>Opus · med</b></td><td>Read, Edit, Write <span class="dim">(tests only)</span>, Bash</td><td>acceptance test file → per-criterion pass/fail report</td><td>Vitest + Playwright; reuses verify-ui</td></tr>
+      <tr><td class="mono">implementation-validator</td><td><b>Opus · high</b></td><td>Read, Grep, Glob</td><td>Critical / Important / Minor (each w/ file:line) → recommended next agent</td><td>Cross-story bug hunter; <b>files new Linear stories/bugs</b></td></tr>
+    </tbody>
+  </table>
+  <div class="callout key"><b>Separation is the point.</b> The validator can't edit; builders can't review their own work; backend-builder can't touch the frontend. A self-graded paper is worthless — the validator sees only what's on disk, not how it was written.</div>
+</section>
+
+<section id="orchestrator">
+  <h2>04</h2><div class="h">The orchestrator — the missing layer</div>
+  <p>Implemented as a <strong>top-session slash command</strong> <span class="mono">/factory</span> (not a subagent), so it can spawn role subagents and be re-invoked by cron. Two phases:</p>
+  <div class="callout key"><b>The orchestrator is NOT an agent and has no model of its own.</b> It's a command/skill that runs <em>inside a session</em> and inherits that session's model — Opus 4.8 when you run it, or the heartbeat routine's model when cron runs it. Its job is light coordination (read Linear → dispatch the right subagent → update Linear); the heavy reasoning lives in the subagents it spawns, each with its own <span class="mono">model:</span>.</div>
+  <div class="grid2">
+    <div class="card">
+      <h3><span class="mono">/factory plan "&lt;goal&gt;"</span></h3>
+      <p>Runs researcher + story-writer to decompose a goal into a <b>story list (an epic)</b>. Creates a Linear <b>Project</b> with one issue per story in <span class="mono">Backlog</span>, then presents the list.</p>
+      <p style="color:var(--amber)"><b>⏸ The single human gate</b> — you steer / edit / approve the plan here.</p>
+    </div>
+    <div class="card">
+      <h3><span class="mono">/factory run</span></h3>
+      <p>Advances the <b>next actionable Linear card by exactly one idempotent step</b>, then exits. Pick card → run its next step as a subagent → write artifact + move card → done. Re-runnable forever; this is what the heartbeat calls.</p>
+    </div>
+  </div>
+  <h3>Per-story pipeline</h3>
+  <div class="pipeline">
+    <span class="node">Backlog</span><span class="arrow">→</span>
+    <span class="node">spec-writer</span><span class="arrow">→</span>
+    <span class="node">Spec Ready</span><span class="arrow">→</span>
+    <span class="node">backend-builder</span><span class="arrow">→</span>
+    <span class="node">frontend-builder</span><span class="arrow">→</span>
+    <span class="node">test-verifier</span><span class="arrow">→</span>
+    <span class="node">validator</span><span class="arrow">→</span>
+    <span class="node gate">PR / In Review</span><span class="arrow">→</span>
+    <span class="node">Done</span>
+  </div>
+  <div class="pipeline">
+    <span class="node loop">Validator finds Critical</span><span class="arrow">→</span>
+    <span class="node loop">route back to builder</span><span class="arrow">→</span>
+    <span class="node loop">re-verify → re-validate</span>
+    <span class="arrow">·</span>
+    <span class="node loop">Validator files NEW bug/story</span><span class="arrow">→</span>
+    <span class="node">Backlog (picked up later)</span>
+  </div>
+  <p>Within a story: backend → frontend → verify → validate (article order). v1 runs <b>one story at a time</b> (safe); parallel stories arrive in Phase 4 via worktrees.</p>
+  <div class="callout warn"><b>Orchestration stays flat — no nested subagents.</b> Subagents can't spawn subagents (platform reality), and even if they could, we wouldn't: every unit of work must be a top-level, Linear-tracked step — that's what makes "resume after token death" possible. Concurrency comes from worktrees, not nesting.</div>
+</section>
+
+<section id="continuity">
+  <h2>05</h2><div class="h">Durable continuity & the cost model</div>
+  <p>This is the answer to "what happens when we run out of session tokens?"</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Crash- & token-safety</h3>
+      <ul style="list-style:none;padding:0;margin:0">
+        <li style="padding:5px 0;color:var(--ink2)">• <b>Linear column = resume pointer.</b> No state lives only in a session.</li>
+        <li style="padding:5px 0;color:var(--ink2)">• <b>Restart granularity = the step</b> — never the in-flight subagent, never the whole story.</li>
+        <li style="padding:5px 0;color:var(--ink2)">• A dead session loses ≤ 1 step, which re-runs idempotently ("does this artifact already exist?").</li>
+        <li style="padding:5px 0;color:var(--ink2)">• <b>Heartbeat = a cron watchdog</b> (Haiku/Sonnet) waking as a fresh agent → calls <span class="mono">/factory run</span> once. Tiny own-overhead; the cost is the build work it triggers.</li>
+        <li style="padding:5px 0;color:var(--ink2)">• <b>Limit-aware self-pause</b> — reads the reset timestamp from the rate-limit signal and sleeps until just after refresh, instead of waking into errors.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Billing mode — the only real cost decision</h3>
+      <p style="margin:0 0 8px">Quality is the target; the Pro hard-limit is the guardrail. A scheduled routine does the work <em>itself</em>, so the question is where the heavy build work is billed:</p>
+      <table style="margin:0">
+        <thead><tr><th>Mode</th><th>Cost / cap behavior</th></tr></thead>
+        <tbody>
+          <tr><td><b>Subscription</b> <span class="tag new">v1</span></td><td>~$0 extra · pauses at cap (correct — build work needs the same pool)</td></tr>
+          <tr><td><b>API</b></td><td>Real per-token $ · keeps <b>building</b> past the Pro cap</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <h3>Decision — v1 = subscription + self-pause</h3>
+  <ul class="checks">
+    <li><b>DECIDED: subscription-billed heartbeat + limit-aware self-pause</b> (no API key wiring). Near-zero extra cost; auto-respects your Pro cap by sleeping to reset. API "build past the cap" is a documented later upgrade, not built in v1.</li>
+    <li>The heartbeat's <em>own</em> overhead is a few K tokens/idle wake regardless of model — API only matters if you want the factory to keep shipping <em>after</em> the Pro subscription is exhausted (then cost = the actual build work, not "just the heartbeat").</li>
+    <li><b>Daily budget guard</b> — heartbeat parks itself (<span class="mono">Blocked</span>) if an explicit ceiling is set.</li>
+  </ul>
+  <div class="callout warn"><b>Phase-2 measurement gate:</b> run one overnight feature on the subscription heartbeat, read the real idle + build token numbers, <em>then</em> decide if any step warrants flipping to API. Cron stays dry-run until you've seen those numbers.</div>
+</section>
+
+<section id="linear">
+  <h2>06</h2><div class="h">Linear board — delivery layer + durable queue</div>
+  <p>Team <span class="mono">Real-estate-deal-ecosystem</span> (<span class="mono">da7b03f5…</span>) currently has 0 projects and default states — a clean slate.</p>
+  <table>
+    <thead><tr><th>Element</th><th>Set up</th><th>Priority</th></tr></thead>
+    <tbody>
+      <tr><td>Workflow states (columns)</td><td class="mono">Backlog → Spec Ready → In Progress → In Review → Done (+ Blocked)</td><td><span class="tag new">P0</span></td></tr>
+      <tr><td>Labels</td><td class="mono">factory-story · factory-bug · factory-ready · critical/important/minor</td><td><span class="tag new">P0</span></td></tr>
+      <tr><td>Project = epic</td><td>one Project per goal; one issue per user story</td><td><span class="tag new">P0</span></td></tr>
+      <tr><td>Comments</td><td>validator findings + PR link posted on the issue</td><td><span class="tag todo">P1</span></td></tr>
+    </tbody>
+  </table>
+  <div class="pipeline">
+    <span class="node">Story approved → Issue (Backlog)</span><span class="arrow">→</span>
+    <span class="node">Spec done → Spec Ready</span><span class="arrow">→</span>
+    <span class="node">Builders → In Progress</span><span class="arrow">→</span>
+    <span class="node loop">Validator → comment</span><span class="arrow">→</span>
+    <span class="node gate">PR → In Review</span><span class="arrow">→</span>
+    <span class="node">Merged → Done</span>
+  </div>
+</section>
+
+<section id="phases">
+  <h2>07</h2><div class="h">Implementation phases</div>
+
+  <div class="phase" data-p="P1">
+    <h3>Phase 1 — Agents + skills in this repo</h3>
+    <div class="sub">Build the specialist layer and the knowledge gates.</div>
+    <ul>
+      <li>Write the 7 agent <span class="mono">.md</span> files; archive the 7 personas to <span class="mono">_archive/</span>.</li>
+      <li>Migrate persona/domain conventions into the new agents + a <span class="mono">## The Factory</span> section in root <span class="mono">CLAUDE.md</span>.</li>
+      <li>Create <span class="mono">build-with-tests</span> skill; add 3 hooks (secret-block, format-on-edit, typecheck-on-stop) + register in <span class="mono">settings.json</span>.</li>
+    </ul>
+    <div class="checkpoint"><b>Checkpoint:</b>&nbsp;each agent, invoked in isolation, obeys its tool restriction (e.g. validator can't Edit) and emits its fixed-order contract.</div>
+  </div>
+
+  <div class="phase" data-p="P2">
+    <h3>Phase 2 — Orchestrator + Linear wiring + heartbeat</h3>
+    <div class="sub">Make the chain run, durably.</div>
+    <ul>
+      <li>Write <span class="mono">feature-factory</span> skill + <span class="mono">/factory</span> command (<span class="mono">plan</span> / <span class="mono">run</span>) with idempotent step logic keyed on Linear state.</li>
+      <li>Provision Linear states, labels, comment/PR conventions via the Linear MCP.</li>
+      <li>Stand up <span class="mono">factory-heartbeat</span> cron — <b>dry-run / disabled</b> until billing confirmed.</li>
+    </ul>
+    <div class="checkpoint"><b>Checkpoint:</b>&nbsp;<span class="mono">/factory plan</span> creates a Project + issues and stops at the gate; <span class="mono">/factory run</span> advances one card one column; killing the session mid-step → a fresh run resumes with no lost/duplicated work.</div>
+  </div>
+
+  <div class="phase" data-p="P3">
+    <h3>Phase 3 — Prove on one real feature & tune</h3>
+    <div class="sub">The factory tunes itself.</div>
+    <ul>
+      <li>Pick a small real feature; <span class="mono">/factory plan</span> → approve → let the heartbeat drive to a PR.</li>
+      <li>Watch where it stumbles; add CLAUDE.md rules + tighten agent contracts.</li>
+    </ul>
+    <div class="checkpoint"><b>Checkpoint:</b>&nbsp;a merge-ready PR with backend(MSW)+frontend+tests green, board moved Backlog→Done, validator comment present, a planted secret commit blocked by the hook.</div>
+  </div>
+
+  <div class="phase" data-p="P4">
+    <h3>Phase 4 — Parallel execution via git worktrees</h3>
+    <div class="sub">Throughput — you asked for this explicitly.</div>
+    <ul>
+      <li>Each in-flight story gets its own worktree (superpowers <span class="mono">using-git-worktrees</span>) so concurrent builders never clobber shared files.</li>
+      <li>Heartbeat advances up to <b>N stories concurrently</b> (cap default 2–3); merges via <span class="mono">fix-merge-conflicts</span>.</li>
+      <li>Stories with overlapping <span class="mono">files-to-change</span> (from the spec) serialize automatically.</li>
+    </ul>
+    <div class="checkpoint"><b>Checkpoint:</b>&nbsp;two independent stories run start→PR simultaneously in separate worktrees; a deliberately-overlapping pair is correctly serialized.</div>
+  </div>
+
+  <div class="phase" data-p="P5">
+    <h3>Phase 5 — Self-improvement (self-healing) engine</h3>
+    <div class="sub">Turn recurring loops into permanent fixes.</div>
+    <ul>
+      <li>Every validator loop-back + <span class="mono">Blocked</span> escalation logs a structured record (story, failed criterion, agent, root cause) to a durable <span class="mono">factory-metrics</span> log.</li>
+      <li>A periodic <span class="mono">factory-retro</span> routine mines the log for recurring patterns and <b>proposes edits to CLAUDE.md rules, agent contracts, skills, and ~/.claude memory</b>.</li>
+    </ul>
+    <div class="checkpoint"><b>Checkpoint:</b>&nbsp;after 3 seeded similar failures, <span class="mono">factory-retro</span> surfaces the pattern and drafts a concrete contract/CLAUDE.md change that would prevent recurrence.</div>
+  </div>
+
+  <div class="phase" data-p="P6">
+    <h3>Phase 6 — Extract the portable factory</h3>
+    <div class="sub">From one repo to every project.</div>
+    <ul>
+      <li>Lift the generic core (agents, feature-factory, build-with-tests, hooks, retro) to <span class="mono">~/.claude/</span>. The generic <span class="mono">backend-builder</span> here is the <b>full</b> real-backend role (servers/DB/migrations), parameterized.</li>
+      <li>Write <span class="mono">/factory-init</span> — inspects any repo's stack and scaffolds agents + factory skill + hooks, parameterizing folder-scopes and the Linear team.</li>
+    </ul>
+    <div class="checkpoint"><b>Checkpoint:</b>&nbsp;<span class="mono">/factory-init</span> in a throwaway repo produces a working pipeline.</div>
+  </div>
+</section>
+
+<section id="tree">
+  <h2>08</h2><div class="h">File tree</div>
+  <div class="file-tree">
+.claude/<br>
+├── <span class="dim">CLAUDE.md</span> <span class="cmt"># + ## The Factory section</span><br>
+├── agents/<br>
+│&nbsp;&nbsp;├── <span class="new-item">codebase-researcher.md</span><br>
+│&nbsp;&nbsp;├── <span class="new-item">story-writer.md</span><br>
+│&nbsp;&nbsp;├── <span class="new-item">spec-writer.md</span><br>
+│&nbsp;&nbsp;├── <span class="new-item">backend-builder.md</span> <span class="cmt"># MSW/schema here; full backend in template</span><br>
+│&nbsp;&nbsp;├── <span class="new-item">frontend-builder.md</span><br>
+│&nbsp;&nbsp;├── <span class="new-item">test-verifier.md</span><br>
+│&nbsp;&nbsp;├── <span class="new-item">implementation-validator.md</span><br>
+│&nbsp;&nbsp;└── <span class="new-item">_archive/</span> <span class="cmt"># 7 retired personas (reference)</span><br>
+├── commands/<br>
+│&nbsp;&nbsp;└── <span class="new-item">factory.md</span> <span class="cmt"># /factory plan | run</span><br>
+├── skills/<br>
+│&nbsp;&nbsp;├── <span class="new-item">feature-factory/SKILL.md</span> <span class="cmt"># orchestrator logic</span><br>
+│&nbsp;&nbsp;├── <span class="new-item">build-with-tests/SKILL.md</span><br>
+│&nbsp;&nbsp;├── <span class="new-item">factory-retro/SKILL.md</span><br>
+│&nbsp;&nbsp;└── <span class="new-item">factory-init/SKILL.md</span> <span class="cmt"># Phase 6</span><br>
+├── hooks/<br>
+│&nbsp;&nbsp;├── <span class="new-item">block-secrets.*</span> <span class="cmt"># PreToolUse on git commit</span><br>
+│&nbsp;&nbsp;├── <span class="new-item">format-on-edit.*</span> <span class="cmt"># PostToolUse</span><br>
+│&nbsp;&nbsp;└── <span class="new-item">typecheck-on-stop.*</span><br>
+└── <span class="dim">settings.json</span> <span class="cmt"># register hooks</span><br>
+<br>
+<span class="new-item">~/.claude/</span> <span class="cmt"># Phase 6 — portable generic factory</span><br>
+plans/<span class="new-item">2026-05-29-agent-factory.html</span> <span class="cmt"># this plan</span>
+  </div>
+</section>
+
+<section id="editable">
+  <h2>09</h2><div class="h">Tune the scope</div>
+  <div class="editable-block">
+    <h3>Components to scaffold</h3>
+    <p class="hint">Uncheck anything you want to defer, rename freely, then "Generate summary" and paste it back to me to revise the plan.</p>
+    <div id="rows">
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="7 specialist agents"><input type="text" value="researcher/story/spec/backend/frontend/test/validator + archive personas"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="/factory orchestrator command"><input type="text" value="plan + run subcommands, idempotent step logic"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="Linear board automation"><input type="text" value="states + labels + card movement + comments"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="build-with-tests skill"><input type="text" value="repo TDD/Zod/shadcn conventions"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="3 hooks"><input type="text" value="block-secrets, format-on-edit, typecheck-on-stop"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="factory-heartbeat cron"><input type="text" value="fresh-agent resume; dry-run until billing confirmed"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="Worktree parallelism (Phase 4)"><input type="text" value="concurrent stories, conflict handling"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="Self-improvement engine (Phase 5)"><input type="text" value="factory-retro mines loops → skill/memory edits"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="Portable extraction (Phase 6)"><input type="text" value="~/.claude + /factory-init scaffolder"><div class="priority P2">P2</div></div>
+    </div>
+    <button class="primary" onclick="generateSummary()">Generate summary →</button>
+    <textarea class="summary" id="out" readonly placeholder="Your selections will appear here as markdown…"></textarea>
+  </div>
+</section>
+
+<section id="verify">
+  <h2>10</h2><div class="h">Verification</div>
+  <ul class="checks">
+    <li><b>Agent isolation</b> — each new agent obeys its tool restriction and emits its fixed-order contract.</li>
+    <li><b>Gate</b> — <span class="mono">/factory plan "&lt;small goal&gt;"</span> creates a Linear Project + story issues and stops for approval.</li>
+    <li><b>Autonomy + durability</b> — <span class="mono">/factory run</span> advances one card/step; a mid-step session kill → fresh run (or heartbeat) resumes with no lost/duplicated work.</li>
+    <li><b>Course-correction</b> — a validator-filed <span class="mono">factory-bug</span> gets picked up and resolved without human action.</li>
+    <li><b>Delivery</b> — a real feature exits as a PR; board ends at Done; hooks blocked a planted secret commit.</li>
+    <li><b>Parallelism</b> — two independent stories run simultaneously in separate worktrees; overlapping pair serializes.</li>
+    <li><b>Self-healing</b> — <span class="mono">factory-retro</span> turns 3 seeded failures into a concrete prevention edit.</li>
+    <li><b>Portability</b> — <span class="mono">/factory-init</span> scaffolds a working factory in a second repo.</li>
+  </ul>
+</section>
+
+<section id="risks">
+  <h2>11</h2><div class="h">Risks & open questions</div>
+  <table>
+    <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag risk">cost</span> Overnight runs surprise the bill</td><td>v1 heartbeat on subscription (shares Pro pool, ~$0 extra); limit-aware self-pause; optional daily budget guard; API only as a deliberate "build past the cap" upgrade.</td></tr>
+      <tr><td><span class="tag risk">billing</span> Real token cost unknown until measured</td><td>Phase-2 measurement gate: one overnight feature on subscription, read real numbers, <b>then</b> decide if any step flips to API. Cron dry-run until then.</td></tr>
+      <tr><td><span class="tag risk">loops</span> Validator ↔ builder infinite loop</td><td>Cap at 3 cycles/story → escalate to <span class="mono">Blocked</span>; every loop feeds the Phase-5 engine so it's designed out.</td></tr>
+      <tr><td><span class="tag risk">conflicts</span> Parallel stories clobber shared files</td><td>Worktree isolation + spec-declared file overlap detection → overlapping stories serialize.</td></tr>
+      <tr><td><span class="tag risk">scope</span> Full-replace loses domain nuance</td><td>Personas archived (not deleted); their conventions migrated into new agents + CLAUDE.md; domain skills retained as tools.</td></tr>
+      <tr><td><span class="tag todo">design</span> No real backend in this repo</td><td>Intentional — MSW prototype. Backend-builder builds Zod/MSW here; full real-backend role ships in the Phase-6 template.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="next">
+  <h2>12</h2><div class="h">Next session</div>
+  <div class="next">
+    <p>This plan is saved at <span class="mono">plans/2026-05-29-agent-factory.html</span> and mirrored to the active plan file. Review it, toggle the §09 scope, and when you're ready:</p>
+    <p>First prompt to ship it: <code>/execute plans/2026-05-29-agent-factory.html</code></p>
+    <p style="color:var(--ink3);font-size:14px;margin-top:14px">Or paste back the §09 summary with edits, and I'll regenerate this plan before any code is written. Nothing executes until you say so.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>The Agent Factory · drafted 2026-05-29 · self-contained HTML plan · real-estate-deal-ecosystem</footer>
+
+<script>
+function generateSummary(){
+  var rows = document.querySelectorAll('#rows .toggle-row');
+  var on = [], off = [];
+  rows.forEach(function(r){
+    var cb = r.querySelector('input[type=checkbox]');
+    var t = r.querySelectorAll('input[type=text]');
+    var pr = r.querySelector('.priority');
+    var line = '- **'+t[0].value+'** ('+(pr?pr.textContent:'')+') — '+t[1].value;
+    (cb.checked?on:off).push(line);
+  });
+  var md = '# Agent Factory — scope selection\\n\\n## Include\\n'+(on.join('\\n')||'- (none)')+
+           '\\n\\n## Defer\\n'+(off.join('\\n')||'- (none)')+
+           '\\n\\n_Paste this back to revise the plan._';
+  document.getElementById('out').value = md;
+}
+</script>
+</body>
+</html>

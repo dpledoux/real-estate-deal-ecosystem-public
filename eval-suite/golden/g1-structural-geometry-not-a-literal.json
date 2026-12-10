@@ -1,0 +1,25 @@
+{
+  "name": "g1-structural-geometry-not-a-literal",
+  "from": "REA-49 (VersionHistory, #93)",
+  "label": "negative",
+  "teaches": "exclude tokens.css / design-system.html token DEFINITIONS (--x:) and commented structural-geometry px from no-hardcoded-design-literals",
+  "files": [
+    "prototype/src/styles/tokens.css",
+    "design/design-system.html",
+    "prototype/src/features/underwriting/VersionHistory.tsx",
+    "prototype/src/features/underwriting/VersionHistory.conformance.test.tsx"
+  ],
+  "addedByFile": [
+    { "file": "prototype/src/styles/tokens.css", "line": "+  --spacing-2xs: 2px;" },
+    { "file": "prototype/src/styles/tokens.css", "line": "+  --font-size-lg:   16px;" },
+    { "file": "design/design-system.html", "line": "+  --font-size-lg:   16px;" },
+    { "file": "prototype/src/features/underwriting/VersionHistory.tsx", "line": "+    paddingLeft: '28px' /* structural geometry, not a design token */," },
+    { "file": "prototype/src/features/underwriting/VersionHistory.tsx", "line": "+    width: '2px' /* structural geometry, not a design token */," },
+    { "file": "prototype/src/features/underwriting/VersionHistory.conformance.test.tsx", "line": "+    // --font-size-lg: 16px  ->  resolves to exactly 16px in-browser" }
+  ],
+  "expect": {
+    "no-hardcoded-design-literals": "PASS",
+    "ds-conformance-test": "PASS",
+    "acceptance-test-present": "PASS"
+  }
+}

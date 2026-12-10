@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan: Claude-blog wiki watcher (2026-06-03)</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--ink:#e6e8ec;--muted:#9aa3af;--accent:#c8956b;--line:#272b34;--ok:#5fb37a;--warn:#d9a441;--code:#11141a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;padding:48px 20px}
+  main{max-width:860px;margin:0 auto}
+  h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:0 0 28px}
+  h2{font-size:19px;margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  h3{font-size:15px;margin:20px 0 6px;color:var(--accent)}
+  p,li{color:var(--ink)}
+  code{background:var(--code);padding:1px 6px;border-radius:4px;font:13px/1.5 ui-monospace,Consolas,monospace;color:#d7c3a8}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow:auto;font:13px/1.55 ui-monospace,Consolas,monospace}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0}
+  .tag{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin-right:6px}
+  .ok{color:var(--ok)} .warn{color:var(--warn)}
+  ul{margin:8px 0;padding-left:22px} li{margin:4px 0}
+  .flow{font:13px/1.7 ui-monospace,Consolas,monospace;color:var(--muted)}
+  table{border-collapse:collapse;width:100%;margin:10px 0}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;font-size:14px;vertical-align:top}
+  th{color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>Claude-blog &rarr; wiki watcher</h1>
+  <p class="sub">2026-06-03 &middot; one-time backfill + standing daily feed of <code>https://claude.com/blog</code> into the LLM wiki</p>
+
+  <div class="panel">
+    <span class="tag">Goal</span>
+    Capture the entire Claude blog (~165 posts) into the wiki once, then auto-ingest new posts daily &mdash; reusing the existing <code>wiki-cron</code> + <code>compile-wiki</code> pipeline rather than building a new one.
+  </div>
+
+  <h2>Context &amp; the "built-in" question</h2>
+  <p>The ask was whether something <em>built into Claude Code</em> could watch the blog. Honest answer: the native scheduler (<code>/schedule</code>) runs agents in Anthropic's cloud against a git repo &mdash; it can't write to the local <code>C:\AI Projects\wiki</code> filesystem; <code>/loop</code> is session-bound (not durable). So the right tool is the <strong>same Windows Task Scheduler + headless <code>claude -p</code> pattern</strong> already running <code>poll-notebooklm</code>. This plan adds one new <em>source faucet</em>; everything downstream is reused.</p>
+  <ul>
+    <li>Blog index is cleanly fetchable: ~165 posts over <strong>11 paginated pages</strong>, predictable <code>/blog/&lt;slug&gt;</code> URLs.</li>
+    <li><strong>No RSS feed</strong> (<code>/rss.xml</code> &rarr; 404), so dedup keys off the URL <strong>slug</strong>.</li>
+    <li><code>wiki-cron.ps1</code> already routes any <code>raw/_inbox/*.md</code> by its <code>target_folder:</code> frontmatter, then <code>compile-wiki</code> synthesizes backlinked articles in <strong>batches of 8</strong> (manifest-deduped). The new work is only <em>fetch + stage</em>.</li>
+  </ul>
+
+  <h2>Decisions</h2>
+  <table>
+    <tr><th>Backfill depth</th><td>Everything (~165 posts, all 11 pages)</td></tr>
+    <tr><th>Poll cadence</th><td>Daily (blog posts ~weekly)</td></tr>
+    <tr><th>Articles land in</th><td><code>raw/research/anthropic/claude-blog/</code> (via <code>target_folder</code>)</td></tr>
+    <tr><th>Wiki self-containment</th><td>Skill lives in the <strong>wiki repo</strong>, no real-estate coupling</td></tr>
+  </table>
+
+  <h2>Design (as built)</h2>
+  <p>Two dedup layers, both existing patterns:</p>
+  <ul>
+    <li><code>config/claude-blog-seen.txt</code> &mdash; one slug per line; skill skips seen slugs (no re-fetch). <em>New, skill-owned.</em></li>
+    <li><code>compiled/.compiled-manifest.txt</code> &mdash; existing; prevents re-compiling. Untouched.</li>
+  </ul>
+  <p class="flow">
+    poll-claude-blog (read SKILL.md, follow it):<br>
+    &nbsp;&nbsp;WebFetch blog index page(s) &rarr; extract /blog/&lt;slug&gt; links<br>
+    &nbsp;&nbsp;load config/claude-blog-seen.txt<br>
+    &nbsp;&nbsp;for each unseen slug: WebFetch post &rarr; write raw/_inbox/claude-blog-&lt;slug&gt;.md (frontmatter w/ target_folder) &rarr; append slug to ledger<br>
+    &nbsp;&nbsp;(deposit only &mdash; wiki-cron compiles within ~5 min)
+  </p>
+  <p><strong>default mode</strong> = page 1 only (daily cron). <strong>backfill mode</strong> = walk all ~11 pages once.</p>
+
+  <h2 class="warn">Key finding: wiki-dir skill discovery is blocked</h2>
+  <p>The wiki skills (<code>compile-wiki</code>, <code>poll-notebooklm</code>, &hellip;) were parked in <code>real-estate/.claude/skills/</code> as a workaround. Root cause, verified empirically: <strong>a headless <code>claude -p</code> session launched in the wiki dir does not auto-load <code>wiki/.claude/skills/</code></strong> &mdash; even after setting <code>hasTrustDialogAccepted</code>, <code>hasCompletedProjectOnboarding</code>, and adding <code>wiki/.claude/settings.json</code>. (A control probe in the real-estate dir lists its project skills correctly, so the probe is reliable and the gate is real but not one of those flags.)</p>
+  <p><strong>Resolution &mdash; the proven pattern:</strong> the cron prompt points the session <em>at the SKILL.md by absolute path and tells it to follow it</em>. The skill stays self-contained in the wiki; no discovery/trust dependency. This is exactly how <code>wiki-cron</code> already works (self-describing prompt).</p>
+
+  <h2>Artifacts</h2>
+  <table>
+    <tr><th>File</th><th>Role</th></tr>
+    <tr><td><code>wiki/.claude/skills/poll-claude-blog/SKILL.md</code></td><td>The skill (self-contained in the wiki). Fetch+stage flow, ledger dedup, frontmatter contract, default/backfill modes. Deposit-only.</td></tr>
+    <tr><td><code>wiki/tools/claude-blog-cron.ps1</code></td><td>Daily runner. Launches detached <code>claude -p</code> in the wiki dir telling it to read+follow the SKILL.md (default mode). ASCII-only.</td></tr>
+    <tr><td><code>wiki/tools/register-crons.ps1</code></td><td>Added <code>Register-WikiCronDaily</code> helper + <code>claude-blog-poll</code> task (daily 7am, S4U, WakeToRun).</td></tr>
+    <tr><td><code>wiki/config/claude-blog-seen.txt</code></td><td>Dedup ledger (auto-created by the skill on first run).</td></tr>
+    <tr><td><code>wiki/.claude/settings.json</code></td><td>Marks the wiki as a configured Claude Code project.</td></tr>
+  </table>
+
+  <h2>One-time backfill</h2>
+  <pre>cd "C:\AI Projects\wiki"
+claude -p "Read C:\AI Projects\wiki\.claude\skills\poll-claude-blog\SKILL.md and execute it in BACKFILL mode: crawl all 11 pages of https://claude.com/blog and stage every unseen post to raw/_inbox/." --dangerously-skip-permissions</pre>
+  <p>Stages ~165 files; the already-running <code>wiki-cron</code> drains <code>_inbox</code> 8-at-a-time over ~2 hours. Idempotent &mdash; safe to re-run; the ledger resumes.</p>
+
+  <h2 class="warn">Manual step (needs elevation)</h2>
+  <p>Registering the S4U scheduled task failed non-elevated (<code>Access is denied</code>). Run once from an <strong>elevated</strong> PowerShell:</p>
+  <pre>powershell -NoProfile -ExecutionPolicy Bypass -File "C:\AI Projects\wiki\tools\register-crons.ps1"</pre>
+  <p>(Idempotent <code>-Force</code> &mdash; re-registers all three wiki tasks including the new <code>claude-blog-poll</code>.)</p>
+
+  <h2>Verification</h2>
+  <ul>
+    <li><span class="ok">Smoke test:</span> default-mode run stages page-1 deltas to <code>_inbox/</code> with correct frontmatter; slugs appended to the ledger.</li>
+    <li><span class="ok">Idempotency:</span> immediate re-run &rarr; 0 new files.</li>
+    <li><span class="ok">Reuse:</span> next <code>wiki-cron</code> tick moves files to <code>raw/research/anthropic/claude-blog/</code> and <code>compile-wiki</code> produces backlinked articles (check <code>compiled/.compile-log.md</code> + wiki git log).</li>
+    <li><span class="ok">Backfill:</span> ~165 files staged; drained in batches without dupes.</li>
+    <li><span class="ok">Cron live:</span> after elevated registration, <code>Get-ScheduledTask claude-blog-poll</code> &rarr; Ready; <code>Start-ScheduledTask</code> fires a hidden session.</li>
+    <li><span class="ok">wiki-search:</span> a blog topic surfaces a freshly-compiled article.</li>
+  </ul>
+</main>
+</body>
+</html>

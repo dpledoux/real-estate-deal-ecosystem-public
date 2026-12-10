@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Synthesis — Frontier Practices → Our Agentic Development System</title>
+<style>
+  :root {
+    --bg: #1a1a1a;
+    --surface: #232323;
+    --surface-2: #2a2a2a;
+    --surface-3: #333;
+    --border: #3a3a3a;
+    --border-soft: #2e2e2e;
+    --text: #ebe8df;
+    --text-muted: #9a948a;
+    --text-dim: #6e6a63;
+    --accent: #d97757;
+    --accent-soft: #f0a988;
+    --accent-bg: rgba(217, 119, 87, 0.12);
+    --success: #7fbf7b;
+    --warn: #e0b34a;
+    --danger: #d96a6a;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6; font-size: 15px; -webkit-font-smoothing: antialiased; }
+  body { max-width: 1100px; margin: 0 auto; padding: 0 32px 96px; }
+  a { color: var(--accent-soft); text-decoration: none; border-bottom: 1px dashed var(--border); }
+  a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  code, pre, .mono { font-family: var(--mono); font-size: 13px; }
+  code { background: var(--surface-2); padding: 2px 6px; border-radius: 4px; color: var(--accent-soft); border: 1px solid var(--border-soft); }
+  pre { background: var(--surface); padding: 16px 20px; border-radius: var(--radius); border: 1px solid var(--border); overflow-x: auto; line-height: 1.55; }
+  pre code { background: transparent; border: 0; padding: 0; color: var(--text); }
+
+  header.hero { padding: 56px 0 32px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+  header.hero .eyebrow { color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; }
+  header.hero h1 { font-size: 38px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 16px; }
+  header.hero p.lede { color: var(--text-muted); font-size: 17px; margin: 0 0 24px; max-width: 760px; }
+  header.hero .meta { display: flex; flex-wrap: wrap; gap: 24px; font-size: 13px; color: var(--text-dim); }
+  header.hero .meta span strong { color: var(--text-muted); font-weight: 600; }
+
+  section { margin-bottom: 56px; }
+  h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 8px; display: flex; align-items: baseline; gap: 12px; }
+  h2 .num { color: var(--accent); font-family: var(--mono); font-size: 14px; font-weight: 500; }
+  h2 + p.section-lede { color: var(--text-muted); margin: 0 0 24px; max-width: 820px; }
+  h3 { font-size: 17px; font-weight: 600; margin: 28px 0 12px; color: var(--text); }
+  h4 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 16px; }
+  .card.compact { padding: 14px 18px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 800px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 14px; }
+  th { text-align: left; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--surface); }
+  td { padding: 12px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+  tr:hover td { background: var(--surface-2); }
+  td.mono { font-family: var(--mono); font-size: 13px; color: var(--accent-soft); }
+  td.center { text-align: center; }
+
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .tag.new { background: var(--accent-bg); color: var(--accent); }
+  .tag.team-os { background: rgba(127, 191, 123, 0.12); color: var(--success); }
+  .tag.transcript { background: rgba(224, 179, 74, 0.12); color: var(--warn); }
+  .tag.installed { background: rgba(127, 191, 123, 0.12); color: var(--success); }
+  .tag.todo { background: rgba(154, 148, 138, 0.15); color: var(--text-muted); }
+  .tag.risk { background: rgba(217, 106, 106, 0.15); color: var(--danger); }
+
+  /* Verdict badges */
+  .verdict { display: inline-block; padding: 3px 10px; border-radius: 100px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .verdict.adopt { background: rgba(127, 191, 123, 0.16); color: var(--success); border: 1px solid rgba(127,191,123,0.4); }
+  .verdict.adapt { background: rgba(224, 179, 74, 0.14); color: var(--warn); border: 1px solid rgba(224,179,74,0.4); }
+  .verdict.reject { background: rgba(154, 148, 138, 0.15); color: var(--text-muted); border: 1px solid var(--border); }
+  .verdict.overhaul { background: var(--accent-bg); color: var(--accent-soft); border: 1px solid rgba(217,119,87,0.5); }
+  .iec { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+  .iec b { color: var(--text-muted); font-weight: 600; }
+
+  details { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0; margin-bottom: 12px; overflow: hidden; }
+  summary { cursor: pointer; padding: 14px 20px; font-weight: 600; font-size: 15px; list-style: none; display: flex; align-items: center; gap: 12px; user-select: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸"; color: var(--accent); transition: transform 0.15s; display: inline-block; }
+  details[open] summary::before { transform: rotate(90deg); }
+  details > *:not(summary) { padding: 0 20px 20px; }
+  details > pre { margin: 0 20px 20px; }
+
+  ul.checklist { list-style: none; padding: 0; margin: 12px 0; }
+  ul.checklist li { padding: 8px 0; border-bottom: 1px solid var(--border-soft); display: flex; align-items: flex-start; gap: 12px; }
+  ul.checklist li:last-child { border-bottom: 0; }
+  ul.checklist li::before { content: "□"; color: var(--text-dim); font-family: var(--mono); margin-top: 1px; }
+  ul.checklist li.done::before { content: "✓"; color: var(--success); }
+
+  /* Editable section */
+  .editable-block { background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%); border: 1px solid var(--accent); border-radius: var(--radius); padding: 24px 28px; margin: 24px 0; }
+  .editable-block h3 { margin-top: 0; color: var(--accent-soft); display: flex; align-items: center; gap: 10px; }
+  .editable-block h3::before { content: "✎"; color: var(--accent); }
+  .editable-block p.hint { color: var(--text-muted); font-size: 13px; margin: 0 0 16px; }
+  .toggle-row { display: grid; grid-template-columns: 28px 1.3fr 2.4fr 60px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
+  .toggle-row:last-child { border-bottom: 0; }
+  .toggle-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  .toggle-row input[type=text] { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 10px; color: var(--text); font-family: var(--sans); font-size: 13px; width: 100%; }
+  .toggle-row input[type=text]:focus { outline: 0; border-color: var(--accent); }
+  .toggle-row .priority { font-family: var(--mono); font-size: 11px; color: var(--text-dim); text-align: center; }
+  .toggle-row .priority.P0 { color: var(--accent); }
+  .toggle-row.disabled { opacity: 0.45; }
+  .editable-block .actions { display: flex; gap: 12px; margin-top: 20px; align-items: center; }
+  button.primary { background: var(--accent); color: #1a1a1a; border: 0; padding: 10px 18px; border-radius: var(--radius-sm); font-weight: 600; font-size: 14px; cursor: pointer; font-family: var(--sans); }
+  button.primary:hover { background: var(--accent-soft); }
+  button.ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); padding: 10px 18px; border-radius: var(--radius-sm); font-weight: 500; font-size: 14px; cursor: pointer; font-family: var(--sans); }
+  button.ghost:hover { color: var(--text); border-color: var(--text-dim); }
+  .output { margin-top: 20px; }
+  .output textarea { width: 100%; min-height: 220px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; color: var(--text); font-family: var(--mono); font-size: 12px; line-height: 1.6; resize: vertical; }
+  .output textarea:focus { outline: 0; border-color: var(--accent); }
+
+  nav.toc { position: sticky; top: 0; background: var(--bg); padding: 12px 0; margin: -12px 0 24px; border-bottom: 1px solid var(--border); z-index: 10; display: flex; gap: 6px; flex-wrap: wrap; }
+  nav.toc a { font-size: 12px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 100px; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+  nav.toc a:hover { color: var(--accent); border-color: var(--accent); }
+
+  .callout { padding: 16px 20px; border-radius: var(--radius); border-left: 3px solid var(--accent); background: var(--accent-bg); margin: 16px 0; font-size: 14px; color: var(--text); }
+  .callout strong { color: var(--accent-soft); }
+  .callout.warn { border-left-color: var(--warn); background: rgba(224, 179, 74, 0.08); }
+  .callout.warn strong { color: var(--warn); }
+  .callout.danger { border-left-color: var(--danger); background: rgba(217, 106, 106, 0.08); }
+  .callout.danger strong { color: var(--danger); }
+
+  .quote { border-left: 2px solid var(--border); padding: 4px 0 4px 16px; color: var(--text-muted); font-style: italic; margin: 12px 0; }
+  .quote cite { display: block; color: var(--text-dim); font-style: normal; font-size: 12px; margin-top: 6px; }
+
+  .rec { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 20px 0; border-bottom: 1px solid var(--border-soft); }
+  .rec:last-child { border-bottom: 0; }
+  .rec .rec-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .rec .rec-head h3 { margin: 0; font-size: 16px; }
+  .rec .touches { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+
+  hr { border: 0; border-top: 1px solid var(--border); margin: 48px 0; }
+  footer { color: var(--text-dim); font-size: 12px; padding-top: 32px; border-top: 1px solid var(--border); text-align: center; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="eyebrow">Synthesis · 2026-06-01 · Status: Approved — all 9 moves sequenced for execution</div>
+  <h1>Frontier Practices → Our Agentic Development System</h1>
+  <p class="lede">Four highly-trusted expert sources, read closely against the factory we've already built. This is a decision document, not a build order: honest verdicts on what to adopt, what we already do better, and the places I think we may be flat-out wrong and should overhaul. We decide together; nothing changes in the repo until we do.</p>
+  <div class="meta">
+    <span><strong>Owner</strong> · Donovan Pledoux</span>
+    <span><strong>Archive</strong> · <code>C:\AI Projects\ideas\2026-06-01-agentic-excellence\</code></span>
+    <span><strong>Lens</strong> · Dev-system core + operator vision</span>
+    <span><strong>North star</strong> · Automated, agentic excellence — for anything we build</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#exec">00 · Exec read</a>
+  <a href="#context">01 · Context</a>
+  <a href="#goals">02 · Goals</a>
+  <a href="#sources">03 · Sources</a>
+  <a href="#a-skills">A · Skill-craft</a>
+  <a href="#b-effort">B · Effort</a>
+  <a href="#c-factory">C · Factory</a>
+  <a href="#d-parallel">D · Parallelism</a>
+  <a href="#e-selfimprove">E · Self-improve</a>
+  <a href="#f-operator">F · Operator</a>
+  <a href="#z-wrong">Z · Where we're wrong</a>
+  <a href="#roadmap">Roadmap</a>
+  <a href="#sequence">Sequence</a>
+  <a href="#verify">Verify</a>
+  <a href="#risks">Risks</a>
+  <a href="#deferred">Deferred</a>
+  <a href="#decisions">Decisions</a>
+</nav>
+
+<!-- ============ EXEC READ ============ -->
+<section id="exec">
+  <h2><span class="num">00</span> Executive read</h2>
+  <p class="section-lede">After digesting all four sources against our factory: <strong>our direction is right and, in several places, ahead of the frontier.</strong> We are not behind on architecture — we're behind on a few dials, and we carry one real safety regression. Here is the whole argument in one screen.</p>
+
+  <div class="card">
+    <h4>The good news</h4>
+    <p>The polydao thesis — "stop using Claude as a chatbot; run a 24/7 workflow factory" — is the bet we already placed. Boris Cherny's frontier ("I have a Claude that prompts other Claudes," hundreds of agents in parallel, durable self-improvement) describes a machine whose <em>skeleton we have built</em>: the <code>/factory</code> orchestrator → heartbeat → per-issue goal-session → seven specialists, all crash-safe on a Linear ledger, isolated in out-of-repo worktrees. Much of what these experts preach as aspiration, we already run.</p>
+  </div>
+
+  <div class="card">
+    <h4>The five highest-leverage moves</h4>
+    <ol>
+      <li><strong>Codify an effort/model policy</strong> (mnilax + Boris). Effort is a thinking budget, not a quality dial. We manage <em>model</em> but leave <em>effort</em> unmanaged. Cheapest win on the board; saves money and sharpens the hard class. <span class="verdict adopt">Adopt</span></li>
+      <li><strong>Run the 7-Laws audit + build a <code>skill-auditor</code></strong> (aakash). Our agent contracts are strong on output templates, weak on read-first input tables and worked examples. Compounding quality across every future skill. <span class="verdict adopt">Adopt</span></li>
+      <li><strong>Decide our autonomy-safety posture</strong> (Boris auto mode). The single place the frontier is demonstrably <em>more careful</em> than us. <span class="verdict overhaul">Overhaul candidate</span></li>
+      <li><strong>Make self-improvement continuous</strong> (polydao + Boris). <code>factory-retro</code> exists but only fires when a human remembers. Schedule it; add a reflection step. <span class="verdict adapt">Adapt</span></li>
+      <li><strong>Re-decide the parallelism ceiling &amp; driver model</strong> (Boris). Our cap of 3 and sonnet driver are convenience defaults, not architectural limits. <span class="verdict overhaul">Overhaul candidate</span></li>
+    </ol>
+  </div>
+
+  <div class="callout danger">
+    <strong>The three places I think we may be wrong (detailed in §Z):</strong> (1) blanket <code>--dangerously-skip-permissions</code> instead of a second-Claude vetting layer — the frontier explicitly rejects fatigue-clicking <em>and</em> blanket-skip; (2) a sonnet orchestration driver capped at 3 parallel sessions when the architecture supports far more; (3) skill quality and effort allocation are both <em>unmanaged</em> today — no systematic guard exists.
+  </div>
+</section>
+
+<!-- ============ CONTEXT ============ -->
+<section id="context">
+  <h2><span class="num">01</span> Context — why this, why now</h2>
+  <p class="section-lede">You handed me four sources you trust and asked, in effect: <em>are we building this right?</em> The instruction was explicit — be ambitious, be introspective, and treat the possibility that some of our directions are wrong as a feature of the analysis, not a threat to it.</p>
+
+  <div class="quote">"You're competing against people who treat Claude like an operating system. While you're typing one-off prompts, someone else is … building an automated workflow factory that works 24/7."<cite>@polydao, 2026-05-30</cite></div>
+  <div class="quote">"I don't write code. I prompt Claude. And actually nowadays, mostly what I'm doing is I have a Claude that prompts other Claudes."<cite>Boris Cherny, Head of Claude Code, 2026</cite></div>
+
+  <p>Today's reality: we have a <strong>working factory skeleton</strong> — seven tool-restricted agents, a Linear-tracked pipeline, a heartbeat scheduler, worktree isolation, a ledger for crash-safety, and a <code>factory-retro</code> self-healing loop. It is impressive and largely correct. But it was designed against our own intuitions, not benchmarked against the people building the substrate. These four sources are the benchmark.</p>
+  <p>The destination: a system that is not just autonomous but <em>excellent</em> — that allocates intelligence where it pays, hardens its own skills empirically, polices its own safety with judgment rather than a blanket bypass, scales parallelism to the limit of our plan, and improves itself continuously. The gap between today and that destination is what the rest of this document maps, section by section, with a verdict on every idea.</p>
+
+  <div class="callout"><strong>How to read the verdicts.</strong> Each idea carries one of <span class="verdict adopt">Adopt</span> <span class="verdict adapt">Adapt</span> <span class="verdict reject">Reject</span> <span class="verdict overhaul">Overhaul candidate</span>, plus an <span class="iec"><b>I</b>mpact·<b>E</b>ffort·<b>C</b>onfidence</span> tag (H/M/L) and a "touches:" pointer to the file or area it changes. <em>Deference is not obedience</em> — where I think a source is wrong for us, I say Reject and why.</p></div>
+</section>
+
+<!-- ============ GOALS ============ -->
+<section id="goals">
+  <h2><span class="num">02</span> Goals &amp; success criteria</h2>
+  <p class="section-lede">What "done" means for this synthesis exercise (not for the downstream builds it may trigger).</p>
+  <ul class="checklist">
+    <li class="done">All four sources captured verbatim and durably in <code>ideas/</code>, outside the repo, re-analyzable later.</li>
+    <li class="done">Every source mapped onto a specific part of our factory, with an explicit verdict.</li>
+    <li class="done">The introspective core delivered: the places we may be wrong are named bluntly and framed as joint decisions.</li>
+    <li>A prioritized, editable roadmap exists — you can de-select items and emit a revised summary.</li>
+    <li>We hold a short follow-up conversation and resolve the six open decisions (§Decisions).</li>
+    <li>Approved items graduate to execution via <code>/factory plan</code> or skill-creation — <em>only after</em> we agree. Nothing is applied by this document.</li>
+  </ul>
+</section>
+
+<!-- ============ SOURCES ============ -->
+<section id="sources">
+  <h2><span class="num">03</span> The four sources at a glance</h2>
+  <p class="section-lede">Full verbatim captures live in the archive. This is the index and my one-line read on each.</p>
+  <table>
+    <thead><tr><th>Source</th><th>Essence</th><th>Trust signal</th><th>Primary value to us</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>@polydao</strong><br><span class="tag transcript">X article</span></td>
+        <td>Map of the Claude skills ecosystem + composable "Jarvis stacks." Treat Claude as an OS.</td>
+        <td class="mono">3,133 🔖 / 893K 👁</td>
+        <td>Validates our factory thesis; surfaces importable skills (self-improving-agent, skill-creator, skill-security-auditor, research-skill / Skill_Seekers, reflect).</td>
+      </tr>
+      <tr>
+        <td><strong>@aakashgupta</strong><br><span class="tag transcript">Newsletter</span></td>
+        <td>7 empirical Laws for writing skills that fire and produce consistent output + audit checklist + 10-subagent improvement prompt.</td>
+        <td class="mono">75 tests, rubric-scored</td>
+        <td>The most directly actionable source. A measurable upgrade to our own skills/agents.</td>
+      </tr>
+      <tr>
+        <td><strong>@mnilax</strong><br><span class="tag transcript">X article</span></td>
+        <td>Effort is a thinking budget. <code>high</code> default; <code>xhigh</code> 4x cost for ~2 pts, worth it only for multi-file/migration/security.</td>
+        <td class="mono">5 tasks · median-of-3 · scripted scoring</td>
+        <td>A principled, per-task-class effort policy. Reconciles quality-first with not burning money.</td>
+      </tr>
+      <tr>
+        <td><strong>Boris Cherny</strong><br><span class="tag transcript">Interview</span></td>
+        <td>Agents prompting agents; hundreds–thousands in parallel; <em>auto mode</em> (a 2nd Claude vets tool calls); intelligence-then-efficiency; self-improving loop.</td>
+        <td class="mono">Head of Claude Code</td>
+        <td>Highest authority. Confirms our architecture AND exposes our safety/scale gaps.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ A — SKILLS ============ -->
+<section id="a-skills">
+  <h2><span class="num">A</span> Skill-craft: the 7 Laws applied to us</h2>
+  <p class="section-lede">aakash's 7 Laws are the cheapest, most compounding upgrade available. Below is an honest self-audit of our own agents and skills against each law.</p>
+
+  <table>
+    <thead><tr><th>Law</th><th>Our standing</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td><strong>1 · Description is the routing layer</strong> (3rd person, trigger phrases, boundaries)</td><td>Mixed. Skill descriptions are decent but not all carry the <em>exact phrases a user would type</em>. Our agent descriptions lean capability-stated, not trigger-shaped.</td><td><span class="verdict adapt">Adapt</span></td></tr>
+      <tr><td><strong>2 · Pair exclusions with alternatives</strong> ("not X, use /Y")</td><td>Strong. CLAUDE.md's skill-layering overlap rules ("use <code>/plan</code> not superpowers' writing-plans") are textbook Law 2.</td><td><span class="verdict adopt">Keep ✓</span></td></tr>
+      <tr><td><strong>3 · Commands, not requests</strong> (imperative)</td><td>Strong. Agent contracts are imperative and terse.</td><td><span class="verdict adopt">Keep ✓</span></td></tr>
+      <tr><td><strong>4 · Read-first table</strong> (Source · Path · What to Extract)</td><td><strong>Weak.</strong> Our agents specify <em>output</em> contracts but rarely an explicit <em>input</em> read-first table. aakash found this produced the <em>largest</em> single improvement across 25 skills.</td><td><span class="verdict adopt">Adopt</span></td></tr>
+      <tr><td><strong>5 · Output template or Claude invents one</strong></td><td>Strong. Every factory agent has a fixed-order output contract — exactly this.</td><td><span class="verdict adopt">Keep ✓</span></td></tr>
+      <tr><td><strong>6 · One worked example &gt; five rules</strong></td><td><strong>Weak.</strong> Our agents are rules-heavy, example-light. A 1–2 worked input/output example per agent would lock consistency.</td><td><span class="verdict adopt">Adopt</span></td></tr>
+      <tr><td><strong>7 · Scoped &amp; short</strong> (critical rules &lt; line 100, &lt; 500 lines)</td><td>Unknown — needs measurement. <code>feature-factory</code> and <code>build-with-tests</code> may exceed 500 lines; need to confirm safety/critical rules sit up top.</td><td><span class="verdict adapt">Verify</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout"><strong>The killer tool:</strong> aakash's <em>improvement prompt</em> — "set off 10 sub-agents that each use this skill with realistic input (5 typical, 5 edge), grade as a hard grader, synthesize, improve, repeat." This is an empirical, self-grading harness for skill quality. Wrapped as a <code>skill-auditor</code> skill it becomes the <em>measurement</em> arm that our <code>factory-retro</code> (the <em>repair</em> arm) currently lacks.</p></div>
+
+  <h3>Recommendation</h3>
+  <p><span class="verdict adopt">Adopt</span> <span class="iec"><b>I</b>:H · <b>E</b>:M · <b>C</b>:H</span> — Build a <code>skill-auditor</code> skill that runs the 10-subagent harness + the audit checklist against a target skill/agent, and add a read-first input table + 1–2 worked examples to each of the seven factory agents. <span class="touches">touches: <code>.claude/agents/*</code>, <code>.claude/skills/*</code>, new <code>skill-auditor</code>, optional fold into <code>factory-retro</code></span></p>
+  <p class="callout warn"><strong>Honest caveat:</strong> aakash is the lowest raw-engagement source (24K views). I weight it heavily anyway because its claims are <em>falsifiable and rubric-tested</em>, and they match what we already see in our strongest agents. Defer to evidence quality, not view count.</p>
+</section>
+
+<!-- ============ B — EFFORT ============ -->
+<section id="b-effort">
+  <h2><span class="num">B</span> Effort &amp; model economics policy</h2>
+  <p class="section-lede">mnilax measured what Boris stated: effort is a pre-purchased thinking budget. We manage the <em>model</em> dimension (default Opus) and leave the <em>effort</em> dimension entirely unmanaged. That's a leak in both directions — overpaying on routine work, under-thinking the hard class.</p>
+
+  <div class="grid-2">
+    <div class="card"><h4>The data (mnilax)</h4><p><code>high</code> hits 93/100 for &lt;$1 in ~80s. <code>xhigh</code> = 4x cost, 3x time, <strong>+2 points</strong>. Quality-per-dollar falls off a cliff (95→24) between high and xhigh. The one exception: a cross-file migration went <strong>78→87</strong> at xhigh because only the bigger budget walked the full dependency graph and caught two call sites that would fail silently in production.</p></div>
+    <div class="card"><h4>The authority (Boris)</h4><p>"Optimize for intelligence — that's the most important thing… the efficiency optimization comes after." Two controls: <strong>model</strong> (opus/sonnet/haiku = size) and <strong>effort</strong> ("how much effort do you want to put into it"). They agree completely: max intelligence on the hard class, ruthless efficiency on the routine class.</p></div>
+  </div>
+
+  <div class="callout"><strong>Reconciles with our</strong> <code>feedback-model-policy</code> <strong>memory</strong> ("default Opus, don't over-optimize for cost; quality is the target"). Capping xhigh on routine work costs <em>zero</em> quality — so we stay quality-first <em>and</em> stop the leak. No contradiction.</p></div>
+
+  <h3>Proposed per-step effort matrix</h3>
+  <table>
+    <thead><tr><th>Factory step / task class</th><th>Model</th><th>Effort</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>codebase-researcher, story-writer, spec-writer (reads/reasoning)</td><td class="mono">opus</td><td class="mono">high</td><td>Routine reasoning; high is the honest setting.</td></tr>
+      <tr><td>backend / frontend builder — single-component, scoped</td><td class="mono">opus</td><td class="mono">high</td><td>Solved inside the high budget; xhigh is waste.</td></tr>
+      <tr><td>builder — spec flagged multi-file / cross-cutting / migration</td><td class="mono">opus</td><td class="mono">xhigh / ultracode</td><td>The textbook overflow case (mnilax's 78→87).</td></tr>
+      <tr><td><strong>implementation-validator — security &amp; persona-visibility pass</strong></td><td class="mono">opus</td><td class="mono">xhigh</td><td>The "check-it-twice" class; a missed visibility leak is expensive.</td></tr>
+      <tr><td>test-verifier (acceptance tests)</td><td class="mono">opus</td><td class="mono">high</td><td>Scoped; high suffices.</td></tr>
+      <tr><td>Latency-bound steps (CI-blocking, user waiting)</td><td>—</td><td class="mono">+ Fast mode</td><td>Fast buys speed not quality — only when the clock is the constraint.</td></tr>
+    </tbody>
+  </table>
+
+  <p><span class="verdict adopt">Adopt + codify</span> <span class="iec"><b>I</b>:H · <b>E</b>:L · <b>C</b>:H</span> — Document this matrix in CLAUDE.md and wire effort hints into the spec ("this story is multi-file → builder uses xhigh") and the validator step. The spec-writer already lists "Files that will change"; if that list crosses N files or modules, it auto-flags the builder for xhigh/ultracode. <span class="touches">touches: <code>CLAUDE.md</code>, <code>feature-factory</code> spec contract, <code>factory-heartbeat.ps1</code></span></p>
+</section>
+
+<!-- ============ C — FACTORY ============ -->
+<section id="c-factory">
+  <h2><span class="num">C</span> Factory architecture upgrades</h2>
+  <p class="section-lede">Where the sources sharpen the machine we already run. Mostly <span class="verdict adapt">Adapt</span> — we're ahead here, and the moves are tuning, not rebuilds.</p>
+
+  <details>
+    <summary>ultracode-style background fan-out for the migration class</summary>
+    <p>mnilax: <code>ultracode</code> pins xhigh <em>and</em> lets the model fan a task into a background workflow — exactly the hold-everything-in-state case. We already fan out at the <em>issue</em> level (heartbeat → goal-sessions). The new idea is fan-out <em>within</em> a single hard step. <span class="verdict adapt">Adapt</span> — fold into the effort matrix (§B) rather than a separate mechanism. <span class="touches">touches: builder agent guidance</span></p>
+  </details>
+  <details>
+    <summary>skill-security-auditor gate (polydao)</summary>
+    <p>"Use one skill to inspect other skills before you trust them." Only matters <em>if</em> we start importing community skills from the ecosystem polydao maps. Today we author our own, so the attack surface is low. <span class="verdict adapt">Adapt — conditional</span>: add this gate the moment we pull a first third-party skill, not before. <span class="touches">touches: future skill-import workflow</span></p>
+  </details>
+  <details>
+    <summary>doc-coauthoring / app-docs (polydao, official + jezweb)</summary>
+    <p>Workflow-ize writing and documentation (fresh-session refinement; browse-the-running-app-and-screenshot docs). We have <code>plan-html</code> and <code>verify-ui</code> that overlap. <span class="verdict reject">Reject for now</span> — our equivalents are tuned to this repo; importing generic versions adds surface without clear gain. Revisit if doc quality becomes a bottleneck. <span class="touches">touches: none</span></p>
+  </details>
+
+  <details>
+    <summary>Full triage of the polydao skill suite (~32 skills) — why most were not adopted</summary>
+    <p>polydao frames its list as "THE skills that matter," but it's a heterogeneous roundup of ~32 skills across a dozen third-party repos of varying quality — my lowest-rigor source. Here is the explicit itemized verdict so nothing is silently dropped:</p>
+    <table>
+      <thead><tr><th>Bucket</th><th>Skills</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Already covered by ours</td><td>using-git-worktrees, doc-coauthoring, app-docs, frontend-design, artifacts-builder, skill-creator, mcp-server-builder</td><td><span class="verdict reject">Reject (redundant)</span> — we have out-of-repo worktrees, plan-html, verify-ui, designer + design-system-html, and author skills/MCPs directly.</td></tr>
+        <tr><td>Already in our roadmap</td><td>self-improving-agent, reflect (§E); research-skill, Skill_Seekers (§E); skill-security-auditor (§C)</td><td><span class="verdict adopt">Adopt / eval</span> — captured in the sequence.</td></tr>
+        <tr><td>Real maturity gaps, premature now</td><td>observability-designer, performance-profiler, tech-debt-tracker, release-manager, rag-architect</td><td><span class="verdict adapt">Use-case-gated</span> — legit skills we lack; build to the §A standard when the prototype has the matching surface (see §X gated table). Don't optimize ahead of the use case.</td></tr>
+        <tr><td>Operator layer</td><td>connect-apps, file-organizer, email, capture, Apollo, content-research-writer, deep-research, tapestry</td><td><span class="verdict adapt">§F exploratory</span> — beyond the dev-system core.</td></tr>
+        <tr><td>N/A or discovery-only</td><td>enhancing-authors, docx, aws-skills; wondelai / trending-skills / VoltAgent</td><td><span class="verdict reject">Skip</span> — off-stack/niche, or are <em>lists</em> not skills (keep as reference leads).</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Bottom line:</strong> of ~32, every genuinely-actionable skill was already in §A/§C/§E/§F. The one real miss was making the maturity-gap skills explicit with a trigger — now fixed in §X. Wholesale adoption would also contradict our own posture: author to standard by default, import third-party only behind <code>skill-security-auditor</code>.</p>
+  </details>
+
+  <div class="callout"><strong>Net:</strong> our factory architecture is not the weak point. The weak points are the dials (§B effort, §D scale) and the posture (§Z safety, §E continuity). Resist the urge to bolt on ecosystem skills for novelty — Boris's "don't optimize ahead of time; wait for a use case that scales" applies to us too.</p></div>
+</section>
+
+<!-- ============ D — PARALLELISM ============ -->
+<section id="d-parallel">
+  <h2><span class="num">D</span> Parallel-agent orchestration</h2>
+  <p class="section-lede">Boris runs "hundreds, sometimes thousands" of Claudes in parallel nightly. We cap at <code>MaxConcurrent = 3</code>. That gap is the difference between a prototype's throughput and a factory's.</p>
+
+  <div class="quote">"First when we released Claude Code, you ran one Claude at a time. Nowadays I run maybe five at a time. And then most nights I run hundreds of Claudes at a time all in parallel. Hundreds, sometimes thousands."<cite>Boris Cherny</cite></div>
+
+  <p>Our cap of 3 is a <strong>Pro-plan rate-limit</strong> choice, not an architectural one. The architecture — out-of-repo worktree isolation, a Linear ledger as the resume pointer, a <code>blocks</code>-relation dependency DAG, reactive collision-detection at merge — is built to scale far wider. We're throttled by billing reality and caution, not by design.</p>
+
+  <p><span class="verdict overhaul">Overhaul candidate</span> <span class="iec"><b>I</b>:H · <b>E</b>:M · <b>C</b>:M</span> — Treat <code>MaxConcurrent</code> as a deliberate, plan-aware dial rather than a hardcoded 3. Design for N-wide fan-out, then set N from the real constraint (subscription pool vs API budget), not habit. Pairs with the limit-aware self-pause we already have. <span class="touches">touches: <code>factory-heartbeat.ps1</code>, billing measurement (Phase 3)</span></p>
+  <div class="callout warn"><strong>Honest counter-point:</strong> Boris runs thousands because he has effectively unlimited capacity and a mature safety layer (auto mode). For us, scaling parallelism <em>before</em> resolving §Z's safety posture multiplies risk linearly. Sequence matters: fix safety, then scale. This is why D is a candidate, not a quick adopt.</p></div>
+</section>
+
+<!-- ============ E — SELF-IMPROVEMENT ============ -->
+<section id="e-selfimprove">
+  <h2><span class="num">E</span> Self-improving loops</h2>
+  <p class="section-lede">Three sources converge on the same frontier: systems that improve their own process, not just execute tasks. We have the repair half (<code>factory-retro</code>) but it only fires when a human remembers, and we lack a reflection half.</p>
+
+  <div class="grid-3">
+    <div class="card compact"><h4>What we have</h4><p><code>factory-retro</code> mines <code>factory-metrics.jsonl</code> for recurring failures and proposes prevention edits. Real, but manual + approval-gated.</p></div>
+    <div class="card compact"><h4>polydao adds</h4><p><code>self-improving-agent</code> + <code>reflect</code> — "good systems need reflection loops, not just execution loops." And <code>research-skill</code> / <code>Skill_Seekers</code>: docs → durable skill memory that <em>survives compaction</em>.</p></div>
+    <div class="card compact"><h4>Boris adds</h4><p>"Claude is starting to generate its own ideas for what to build next… at some point it becomes a self-reinforcing loop." Jack Clark: ~60% chance of self-improving models by 2028.</p></div>
+  </div>
+
+  <h3>Recommendations</h3>
+  <p><span class="verdict adapt">Adapt</span> <span class="iec"><b>I</b>:H · <b>E</b>:M · <b>C</b>:M</span> — <strong>Schedule <code>factory-retro</code></strong> (weekly routine) so self-healing is continuous, not remembered. Add a <strong>reflection step</strong> that, after each merged epic, asks "what assumption did we get wrong, and which skill/contract should change?" and appends to the metrics log. <span class="touches">touches: <code>factory-retro</code>, <code>schedule</code> routine</span></p>
+  <p><span class="verdict adopt">Evaluate</span> <span class="iec"><b>I</b>:M · <b>E</b>:M · <b>C</b>:M</span> — <strong>docs → durable skill memory</strong> (Skill_Seekers pattern) overlaps our memory system + graphify. The compaction-survival property is genuinely valuable for packaging domain expertise (real-estate glossary, deal lifecycle) into skills the agents auto-load. Worth a spike. <span class="touches">touches: <code>memory/</code>, <code>graphify-out/</code>, <code>docs/domain/</code></span></p>
+  <div class="callout"><strong>The shape to aim for:</strong> <code>skill-auditor</code> (§A) measures, <code>factory-retro</code> repairs, <code>reflect</code> reframes, the metrics log remembers. That quartet is a closed self-improvement loop — the thing Boris says is still human-seeded at Anthropic. We can build the scaffolding now and let the model fill more of it as it gets better.</p></div>
+</section>
+
+<!-- ============ F — OPERATOR ============ -->
+<section id="f-operator">
+  <h2><span class="num">F</span> Operator layer — beyond building software</h2>
+  <p class="section-lede">The broadest bet, and explicitly future-phase. The same factory discipline that ships features can run the <em>business</em> — research, ops, comms — once the dev-system core is tight.</p>
+
+  <p>polydao's "Jarvis stacks" (builder / operator / knowledge) and Boris's co-work examples (booking 8 flights + 5 hotels, doing QuickBooks, taxes) point at a Claude that operates, not just codes. For our real-estate ecosystem and our own ops, the operator layer could mean: deal-research automation, document triage, a connect-apps bridge (Composio) to Gmail/Slack/Notion, and a persistent research memory (research-skill) for market intel.</p>
+
+  <p><span class="verdict adapt">Exploratory</span> <span class="iec"><b>I</b>:M · <b>E</b>:H · <b>C</b>:L</span> — Sketch the <em>first</em> operator stack to stand up (my pick: a knowledge/research stack — research-skill + Skill_Seekers + content-research-writer — because it compounds with the dev work and has the lowest blast radius), but gate it behind the dev-system core. Boris's discipline applies: <em>don't optimize ahead of a use case that scales.</em> <span class="touches">touches: future — new operator skills, MCP connectors</span></p>
+  <div class="callout warn"><strong>My honest opinion:</strong> the operator layer is the most exciting and the least urgent. Standing it up before §B/§A/§Z are resolved would spread us thin. Capture the vision (done), build it later.</p></div>
+</section>
+
+<!-- ============ Z — WHERE WE MIGHT BE WRONG ============ -->
+<section id="z-wrong">
+  <h2><span class="num">Z</span> Where we might be wrong — the overhaul candidates</h2>
+  <p class="section-lede">The introspective heart you asked for, stated bluntly. Each is framed as a decision <em>we</em> make together, with my recommendation and the trade-off — not a unilateral change.</p>
+
+  <div class="card">
+    <div class="rec-head"><h3>Z1 · Autonomy-safety subsystem — universal tiered vetting + Telegram control plane</h3> <span class="verdict adopt">Resolved — design set 2026-06-01</span></div>
+    <p><strong>The worry:</strong> Boris's <em>auto mode</em> is a second Claude that vets each tool call against safety evals — <em>safer than human approval</em>, because humans fatigue-click "always allow." We achieve autonomy by removing the gate entirely with <code>--dangerously-skip-permissions</code> — blunter than both the old human gate <em>and</em> the frontier's design, and a prompt-injection blind spot.</p>
+    <div class="quote">"If there's one unsafe command buried somewhere in this big list… you might have accidentally said yes. But if you ask a second Claude using auto mode, it's not going to say yes."<cite>Boris Cherny</cite></div>
+    <p><strong>Decision (after review):</strong> <em>No location-based carve-out.</em> Trusting "the sandbox" is tech debt that breaks when we scale past sandboxes, and a blind spot exactly where injected behaviour hides (e.g., an exfiltration network call from inside the worktree). Every action is vetted; the goal is to drive <em>human</em> input to near-zero, not to exempt a zone.</p>
+    <h4>Tiered vetting (fast-pathed by risk class, not location)</h4>
+    <ul class="checklist">
+      <li class="done"><strong>Tier 0 — deterministic fast-path:</strong> provably-low-risk operation <em>classes</em> auto-allow with no model call — reads (Read/Grep/Glob) and edits <em>inside</em> the worktree. By operation type, not "it's in the sandbox." A network call from inside the sandbox is <em>not</em> fast-pathed.</li>
+      <li class="done"><strong>Tier 1 — cheap classifier (Haiku-class):</strong> runs on everything with a side effect; auto-approves the obvious-safe majority. Near-zero latency.</li>
+      <li class="done"><strong>Tier 2 — reviewer Claude (Opus/Sonnet):</strong> judges anything risky — network, secrets/credentials, destructive git (<code>push --force</code>, <code>reset --hard</code>, history rewrites), out-of-worktree paths, spending money, external comms.</li>
+      <li class="done"><strong>Tier 3 — you, via Telegram:</strong> only when the reviewer is genuinely uncertain or the action is high-blast-radius irreversible. One-tap answer on your phone.</li>
+    </ul>
+    <h4>Telegram control plane (locked-down command channel)</h4>
+    <ul class="checklist">
+      <li class="done"><strong>Authenticated:</strong> the orchestrator accepts human directives/approvals <em>only</em> from your single authorized chat ID, verified by bot token + shared secret. Any other sender is ignored — "only take direction from me, from one specific app."</li>
+      <li class="done"><strong>Data/instruction separation:</strong> everything read while working (web, repo files, Linear text, dependency code, tool outputs) is <em>untrusted data, never commands</em>. Authority flows only from the system prompt/skills and the Telegram channel.</li>
+      <li class="done"><strong>Vetting layer = defense in depth:</strong> even if an injection fools the first model into <em>attempting</em> something dangerous, the independent reviewer judges the <em>action on its merits</em> and denies/escalates regardless of the motivating story.</li>
+      <li class="done"><strong>Constrained responses:</strong> approvals are button taps; free text is allowed only as the scoped answer to a specific posed question, never re-fed as a new directive.</li>
+    </ul>
+    <div class="callout warn"><strong>Honest caveat:</strong> prompt injection is not fully solved in the field. This is genuine defense-in-depth (authenticated channel + data/instruction separation + independent action-vetting + least-privilege tools), which materially reduces risk — not a guarantee that reduces it to zero.</p></div>
+    <p><strong>New dependency:</strong> a Telegram bot (Bot API) + a thin bridge (PreToolUse hook or small MCP) that posts escalations with inline buttons and resumes the goal-session on reply. One paused session doesn't stall the others. <span class="touches">touches: <code>factory-heartbeat.ps1</code> launch (drop blanket-skip), new vetting hook in <code>.claude/hooks/</code>, new Telegram bridge, orchestrator system prompt. Deserves its own mini-plan.</span></p>
+  </div>
+
+  <div class="card">
+    <div class="rec-head"><h3>Z2 · sonnet goal-session driver + MaxConcurrent = 3</h3> <span class="verdict overhaul">Overhaul candidate</span></div>
+    <p><strong>The worry:</strong> the agent that <em>prompts the other agents</em> — our goal-session driver — runs on <code>sonnet</code>, and we cap parallelism at 3. Boris's leverage comes from a capable driver orchestrating many workers. A weak conductor caps the whole orchestra; an artificially low concurrency caps throughput. Neither is an architectural limit — both are convenience defaults.</p>
+    <p><strong>My lean:</strong> measure first (Phase 3 billing), then move the driver to Opus-high for its judgment-heavy orchestration role while keeping workers cost-tuned per §B, and make MaxConcurrent a plan-aware dial. Sequence after Z1 — don't scale an unsafe loop. <span class="touches">touches: <code>factory-heartbeat.ps1</code></span></p>
+  </div>
+
+  <div class="card">
+    <div class="rec-head"><h3>Z3 · Implicit skill quality + unmanaged effort</h3> <span class="verdict overhaul">Overhaul candidate</span></div>
+    <p><strong>The worry:</strong> two dimensions we don't systematically guard. Skill quality is assumed, never measured (aakash shows skills silently fail to fire or produce inconsistent output). Effort is uniform, never allocated (mnilax shows that costs 4x or under-thinks the hard class). Both are addressed by earlier sections (§A skill-auditor, §B effort matrix) — listed here because together they represent a <em>category</em> of thing we currently fly blind on: the <em>quality of our own tooling</em>.</p>
+    <p><strong>My lean:</strong> adopt both. These are the highest-confidence, lowest-regret moves in the whole document.</p>
+  </div>
+
+  <div class="card">
+    <div class="rec-head"><h3>Z5 · The factory's agents are welded to one stack</h3> <span class="verdict overhaul">Overhaul candidate — uncovered 2026-06-01</span></div>
+    <p><strong>The worry (surfaced by "can we send the whole plan to the factory?"):</strong> the factory <em>engine</em> (ledger, worktrees, pipeline, heartbeat, auto-merge, self-improvement) is stack-agnostic, but the prototype's stack is baked into the agents' <em>identities</em> — <code>backend-builder</code> <em>is</em> "Zod + MSW in <code>prototype/src/lib</code>," <code>frontend-builder</code> <em>is</em> React/TanStack. So the factory can't build anything that isn't this React prototype — including its own tooling. For a "build anything" north star, stack belongs in <em>injected context</em>, not agent identity.</p>
+    <p><strong>The fork:</strong> today <code>factory-init</code> specializes at <em>init time</em> (generate stack-tuned agents per repo). The alternative is <em>runtime</em> specialization: generic role agents (researcher/planner/builder/tester/validator) + a <strong>project profile</strong> + skill packs that supply the stack conventions and gate commands.</p>
+    <p><strong>What this is NOT just "agents pick skills":</strong> (1) the backend/frontend <em>lane split</em> is stack-coupled and load-bearing for parallel safety — generalizing means making <em>decomposition a planning output</em>, not a fixed agent identity; (2) tool-restriction is a <em>safety</em> guarantee — a generic agent leans much harder on the §Z1 vetting layer; (3) reliable context-driven skill selection <em>is</em> §A skill-routing — this depends on §A landing first.</p>
+    <p><strong>My lean:</strong> right-size it. Don't chase a universal "build anything" rewrite for our two project types (prototype + tooling). Decouple stack from agent identity <em>enough to cover dev-system/tooling work</em> — generic role agents + a project profile (decomposition strategy + stack skill-packs + gate commands as first-class config). Its own supervised epic; sequence after §A, with/after §Z1; <strong>not</strong> built by the factory. <span class="touches">touches: all 7 agent defs, <code>feature-factory</code>, <code>build-with-tests</code>, <code>factory-init</code>, new project-profile concept</span></p>
+  </div>
+
+  <div class="card">
+    <div class="rec-head"><h3>Z4 · The 7-agent pipeline's ceremony</h3> <span class="verdict adapt">Open question</span></div>
+    <p><strong>The worry:</strong> Boris's world is "one human + a Claude that prompts Claudes." Ours is a seven-agent, seven-step, Linear-tracked pipeline. For <em>large</em> features the ceremony buys crash-safety and independent validation — real, load-bearing value. For <em>medium</em> features it may be over-engineered: research→story→spec→build→verify→validate→PR is a lot of overhead for a two-file change. We already carve out "small changes on main," but there's a missing middle.</p>
+    <p><strong>My lean:</strong> consider an <em>express lane</em> — a lighter 3-step path (spec→build+test→validate) for medium work that doesn't need the full chain — but only if data shows medium features are being slowed by ceremony. This is the most speculative candidate; I'd hold it until §A/§B/§E land and we have throughput data. <span class="touches">touches: <code>feature-factory</code> (potential new path)</span></p>
+  </div>
+</section>
+
+<!-- ============ ROADMAP (EDITABLE) ============ -->
+<section id="roadmap">
+  <h2><span class="num">R</span> Prioritized roadmap <span class="tag new">editable</span></h2>
+  <p class="section-lede">My recommended sequencing. Uncheck anything you want to defer or kill, edit names/notes inline, then hit <em>Generate summary</em> to emit a markdown decision you can paste back to me. <strong>Nothing here is applied until you say go.</strong></p>
+
+  <div class="editable-block">
+    <h3>Moves, in recommended order</h3>
+    <p class="hint">P0 = do first / highest leverage. Each row maps to a section above.</p>
+    <div id="rec-list">
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="Effort/model policy (§B)"><input type="text" value="Codify per-step effort matrix in CLAUDE.md + spec/validator wiring. Cheapest, highest-confidence."><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="skill-auditor + 7-Laws pass (§A)"><input type="text" value="Build the 10-subagent audit harness; add read-first tables + worked examples to the 7 agents."><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="Autonomy-safety posture (§Z1)"><input type="text" value="Decide: hybrid vetting layer for risky tool calls vs accept blanket-skip in worktrees. Highest stakes."><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="Continuous self-improvement (§E)"><input type="text" value="Schedule factory-retro weekly; add a post-epic reflection step that feeds the metrics log."><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="Driver model + parallelism dial (§D, §Z2)"><input type="text" value="After billing measurement: Opus-high driver, plan-aware MaxConcurrent. Sequence after Z1."><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="docs→skill-memory spike (§E)"><input type="text" value="Evaluate Skill_Seekers-style packaging of domain expertise into auto-loaded skills (vs our memory+graphify)."><div class="priority P2">P2</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="Express-lane for medium features (§Z4)"><input type="text" value="Approved; data-gated. Build after ~3–5 features run post-effort-policy show ceremony is the bottleneck."><div class="priority P2">P2</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="First operator/Jarvis stack (§F)"><input type="text" value="Approved; gated behind dev-system core. Knowledge/research stack first."><div class="priority P2">P2</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="skill-security-auditor gate (§C)"><input type="text" value="Approved; built proactively as the precondition for the operator stack's first skill import."><div class="priority P2">P2</div></div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="generateSummary()">Generate summary →</button>
+      <button class="ghost" onclick="resetRows()">Reset</button>
+    </div>
+    <div class="output"><textarea id="summary-out" readonly placeholder="Your selected roadmap will appear here as markdown to paste back…"></textarea></div>
+  </div>
+</section>
+
+<!-- ============ SEQUENCE ============ -->
+<section id="sequence">
+  <h2><span class="num">S</span> Execution sequence — all nine, in priority order</h2>
+  <p class="section-lede">All nine moves are approved. This is the dependency-respecting order to do them in. Two are data-gated (§D needs billing numbers, §Z4 needs cycle-time data) — the measurement that feeds each is folded in as an explicit step, so "do it" never means "do it blind."</p>
+
+  <div class="callout"><strong>Delivery lane:</strong> every item here is <em>dev-system tooling</em> (skills, agents, CLAUDE.md, the heartbeat) — not prototype app code. Per our operating invariant, this work lands as <strong>direct changes on <code>main</code></strong>, not through <code>/factory plan</code> (which is for real-estate prototype features). The factory is the <em>subject</em> of this work, not the executor of it.</p></div>
+
+  <table>
+    <thead><tr><th>Wave</th><th>Move</th><th>Pri</th><th>Depends on</th><th>Lands as</th></tr></thead>
+    <tbody>
+      <tr><td><strong>0 · Foundation</strong><br><span class="tag todo">start now</span></td><td><strong>§B Effort/model policy</strong> — per-step matrix in CLAUDE.md + spec/validator wiring</td><td class="mono">P0</td><td>nothing</td><td>Edits to <code>CLAUDE.md</code>, <code>feature-factory</code>, <code>factory-heartbeat.ps1</code></td></tr>
+      <tr><td><strong>0 · Foundation</strong></td><td><strong>§A skill-auditor + 7-Laws pass</strong> — build the 10-subagent harness; add read-first tables + worked examples to the 7 agents</td><td class="mono">P0</td><td>nothing (but should precede later skill-authoring so new skills are born to standard)</td><td>New <code>skill-auditor</code> skill; edits to <code>.claude/agents/*</code></td></tr>
+      <tr><td><strong>1 · Safety gate</strong></td><td><strong>§Z1 Autonomy-safety subsystem</strong> — universal tiered vetting (Tier 0 fast-path → Haiku → Opus → human) + Telegram control plane + prompt-injection posture</td><td class="mono">P0</td><td>nothing — but BLOCKS Wave 3 scaling. Its own mini-plan.</td><td>Drop blanket-skip in <code>factory-heartbeat.ps1</code>; new vetting hook in <code>.claude/hooks/</code>; new Telegram bot + bridge; orchestrator system prompt</td></tr>
+      <tr><td><strong>2 · Continuity + measure</strong></td><td><strong>§E Continuous self-improvement</strong> — schedule <code>factory-retro</code> weekly; post-epic reflection step; fold deferred-item review into its agenda</td><td class="mono">P1</td><td>Wave 0 (so it audits to the new standard)</td><td><code>factory-retro</code> edit + <code>schedule</code> routine</td></tr>
+      <tr><td><strong>2 · Continuity + measure</strong></td><td><strong>Phase-3 billing measurement</strong> — run one real feature end-to-end, log tokens/cost (the prerequisite signal for §D)</td><td class="mono">P1</td><td>Wave 0 (effort policy in effect)</td><td>A live factory run + a metrics note</td></tr>
+      <tr><td><strong>3 · Scale</strong><br><span class="tag risk">gated</span></td><td><strong>§D / §Z2 Driver + parallelism dial</strong> — Opus-high driver, plan-aware <code>MaxConcurrent</code></td><td class="mono">P1</td><td><strong>§Z1 (safety) AND Phase-3 billing</strong> — hard gate</td><td>Edits to <code>factory-heartbeat.ps1</code></td></tr>
+      <tr><td><strong>4 · Knowledge</strong></td><td><strong>§E docs→skill-memory spike</strong> — evaluate Skill_Seekers-style packaging vs our memory+graphify</td><td class="mono">P2</td><td>Wave 0 (skill-auditor standard)</td><td>Spike report; possibly a new skill</td></tr>
+      <tr><td><strong>4 · Knowledge</strong></td><td><strong>§C skill-security-auditor</strong> — built proactively as the precondition for any third-party import</td><td class="mono">P2</td><td>Wave 0</td><td>New <code>skill-security-auditor</code> skill</td></tr>
+      <tr><td><strong>5 · Expansion</strong><br><span class="tag risk">gated</span></td><td><strong>§Z4 Express-lane for medium features</strong></td><td class="mono">P2</td><td>§B + ≥3–5 features merged → cycle-time data shows ceremony is the bottleneck</td><td><code>feature-factory</code> new lighter path</td></tr>
+      <tr><td><strong>5 · Expansion</strong></td><td><strong>§F First operator / Jarvis stack</strong> — knowledge/research stack first</td><td class="mono">P2</td><td>Dev-core stable (Waves 0–2) + §C for imports</td><td>New operator skills + MCP connectors</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout"><strong>§Z1 design is settled (see §Z for the full subsystem):</strong> universal tiered vetting — Tier 0 deterministic fast-path (reads + in-worktree edits, by risk class not location) → Tier 1 Haiku classifier → Tier 2 Opus reviewer → Tier 3 you via <strong>Telegram</strong> (one authorized chat ID, button approvals, scoped free-text for clarifications). No location-based carve-out. Prompt-injection posture = authenticated channel + data/instruction separation + independent action-vetting as defense-in-depth. Adds one dependency (a Telegram bot + bridge) and deserves its own mini-plan when we build Wave 1.</p></div>
+
+  <p>Critical path: <strong>Wave 0 (B + A) → Wave 1 (Z1) → Wave 2 (E + billing) → Wave 3 (D) → Wave 4 (docs-spike + C) → Wave 5 (express-lane + operator).</strong> Waves 0, 2, and 4 each contain two items that can proceed in parallel.</p>
+
+  <div class="callout"><strong>✅ Wave 0 landed on <code>main</code> (2026-06-01).</strong> <em>§B</em> — effort &amp; model policy added to <code>CLAUDE.md</code> (per-step matrix; effort = thinking budget, default <code>high</code>, <code>xhigh</code> for the check-it-twice class), wired into the orchestrator (<code>feature-factory</code>), the <code>spec-writer</code> change-class label, and the <code>implementation-validator</code> xhigh security pass. <em>§A</em> — read-first input tables (Law 4) + worked examples (Law 6) added to all 7 agents, and the new <code>skill-auditor</code> skill (static 7-Laws checklist + 10-subagent empirical harness, dogfooding the rubric). Verified: 7/7 agents carry both additions; every file &lt;500 lines (Law 7); no prototype code touched.</p></div>
+  <div class="callout"><strong>✅ Wave 1 (§Z1) landed + live-validated (2026-06-01)</strong> — durable Telegram-approval vetting subsystem; the heartbeat runs vetted (no blanket skip), interactive sessions unaffected. See <a href="2026-06-01-z1-safety-subsystem.html">the §Z1 mini-plan</a>. Commits 9040a4f / c3dc463 / cd138cc.</p></div>
+  <div class="callout"><strong>✅ Wave 2 (§E) built (2026-06-01)</strong> — <code>factory-retro</code> upgraded to the full self-improvement engine (failure-mining + reflection on recent merges + deferred-items review against §X triggers); the heartbeat now launches it weekly (timestamp-gated, writes proposals to <code>.claude/logs/factory-retro-&lt;date&gt;.md</code>, Telegram notice). Phase-3 billing measurement scaffolded (<code>engineering/2026-06-01-factory-billing-measurement.md</code>) — fills in on the first real feature run, which also live-validates the §Z1 cutover end-to-end. <strong>Wave 3 (§D scaling) is now safety-cleared; awaits that billing data.</strong></p></div>
+  <div class="callout"><strong>✅ Waves 3–5 built (2026-06-02).</strong> <em>§D/Z2</em> — <code>MaxConcurrent</code> + driver model are now tunable dials in the heartbeat, with per-session throughput/billing auto-capture to <code>.claude/logs/factory-billing.jsonl</code>. <em>§Z4</em> — opt-in <code>express</code>-lane (skips research/story, keeps verify+validate; promotion to default owned by <code>factory-retro</code>). <em>§F</em> — <code>deep-research</code> operator skill (compaction-surviving research memory). <em>§C</em> — <code>skill-security-auditor</code> (third-party safety gate, the counterpart to <code>skill-auditor</code>). <em>§E spike</em> — docs→skill-memory verdict = ADAPT-then-defer (we already exemplify it via <code>domain-real-estate</code>). The dial <em>values</em> + express-lane promotion stay empirical — set from the first real run. <strong>The plan is now fully built out; remaining work is the measurement run + ongoing soak-tuning.</strong></p></div>
+</section>
+
+<!-- ============ VERIFY ============ -->
+<section id="verify">
+  <h2><span class="num">V</span> Verification — how we'll know each move worked</h2>
+  <p class="section-lede">Concrete, falsifiable checks per move. No move is "done" without its signal.</p>
+  <table>
+    <thead><tr><th>Move</th><th>Verification signal</th></tr></thead>
+    <tbody>
+      <tr><td>Effort policy (§B)</td><td>A migration-class story uses xhigh and the validator's security pass uses xhigh, visible in the goal-session logs; routine stories show <code>high</code>. Spot-check one weekly bill before/after for the routine-task drop mnilax predicts.</td></tr>
+      <tr><td>skill-auditor (§A)</td><td>Run the 10-subagent harness against one existing agent; it produces a graded report with ≥1 concrete failure mode and a proposed edit. Re-run after the edit shows the failure gone.</td></tr>
+      <tr><td>Read-first tables / examples (§A)</td><td>Each of the 7 agents has a Source·Path·What-to-Extract table and ≥1 worked input/output example; re-running a previously-inconsistent agent 3x yields the same output shape.</td></tr>
+      <tr><td>Autonomy-safety (§Z1)</td><td>A scripted "risky" tool call (e.g., a destructive git command outside the worktree) is intercepted by the vetting layer in a dry run, while routine in-worktree edits pass untouched.</td></tr>
+      <tr><td>Continuous retro (§E)</td><td>The scheduled routine fires on cadence and appends a dated entry to <code>factory-metrics.jsonl</code>; a recurring root-cause's loop-count drops on the next retro.</td></tr>
+      <tr><td>Parallelism dial (§D)</td><td>MaxConcurrent reads from config; raising it launches more goal-sessions without main-tree collisions (git status on main stays clean).</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ RISKS ============ -->
+<section id="risks">
+  <h2><span class="num">R</span> Risks &amp; open questions</h2>
+  <table>
+    <thead><tr><th>Risk / question</th><th>Severity</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>Scaling parallelism (§D) before fixing safety (§Z1) multiplies blast radius.</td><td><span class="tag risk">High</span></td><td>Hard sequencing: Z1 before D/Z2. Encoded in the roadmap order.</td></tr>
+      <tr><td>A vetting layer (§Z1) re-introduces the friction we removed, slowing autonomous runs.</td><td><span class="tag risk">Med</span></td><td>Scope vetting to <em>risky</em> calls only; pure-sandbox ops stay blanket-skipped. Measure added latency.</td></tr>
+      <tr><td>Effort matrix (§B) mis-classifies a hard task as routine → silent under-thinking.</td><td><span class="tag risk">Med</span></td><td>Default to high (safe floor); validator's xhigh security pass is the backstop that catches what builders missed.</td></tr>
+      <tr><td>Importing ecosystem skills (polydao) adds unvetted attack surface / slop.</td><td><span class="tag risk">Med</span></td><td>Author our own by default; gate any import behind skill-security-auditor (§C). Treat polydao repos as leads to verify, not installs.</td></tr>
+      <tr><td>Over-reach: chasing all nine moves dilutes focus.</td><td><span class="tag risk">Med</span></td><td>Three P0s only until they land. P2s are off by default in the roadmap.</td></tr>
+      <tr><td>Sources are partly influencer content (polydao); some claims unverified.</td><td><span class="tag risk">Low</span></td><td>Weight by evidence quality (aakash/mnilax rubric-tested; Boris primary). Reject what doesn't fit us.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ DEFERRED ============ -->
+<section id="deferred">
+  <h2><span class="num">X</span> Gated items &amp; revisit triggers</h2>
+  <p class="section-lede">Update: <strong>all nine moves are approved</strong> and ordered in §S. Nothing is deferred for lack of will — but four items are <em>gated</em> on a signal or event that must exist first (billing data, cycle-time data, a third-party import). This table is the durable record of each gate's <em>trigger</em> and <em>forcing function</em>, so a gated item never silently stalls. Mirrored into project memory (<code>project-agentic-excellence-synthesis</code>) and folded into the scheduled <code>factory-retro</code> agenda once §E lands.</p>
+  <table>
+    <thead><tr><th>Deferred item</th><th>Status</th><th>Revisit trigger (the condition)</th><th>Forcing function</th></tr></thead>
+    <tbody>
+      <tr><td><strong>D1–D6 decisions</strong></td><td><span class="tag installed">Resolved</span></td><td>All resolved as "yes, do them" (2026-06-01). §Z1 design now settled too: universal tiered vetting + Telegram control plane (see §Z).</td><td>Captured in §S execution sequence; project memory holds the resolution.</td></tr>
+      <tr><td><strong>polydao maturity skills</strong> — observability-designer, performance-profiler, tech-debt-tracker, release-manager, rag-architect (§C triage)</td><td><span class="tag todo">Use-case-gated</span></td><td>The prototype grows a real surface for the skill: live perf/observability needs, a release cadence, accumulating tech debt, or a retrieval use case beyond graphify. Per Boris: don't build the skill ahead of the use case that scales.</td><td>On the scheduled <code>factory-retro</code> agenda — re-evaluate these each retro against current prototype maturity; authored to the §A 7-Laws standard when triggered.</td></tr>
+      <tr><td><strong>Driver model + parallelism dial</strong> (§D, §Z2) <span class="tag todo">P1</span></td><td><span class="tag todo">Sequenced</span></td><td>(a) Phase-3 billing numbers exist, AND (b) the §Z1 safety posture is resolved. Hard-sequenced — do not scale an unsafe loop.</td><td>Gated behind §Z1 in the roadmap order; memory notes the dependency.</td></tr>
+      <tr><td><strong>docs→skill-memory spike</strong> (§E) <span class="tag todo">P2</span></td><td><span class="tag todo">After P0/P1</span></td><td>The three P0 moves are landed and verified.</td><td>Listed as a spike in the roadmap; memory carries it as "next after dev-core."</td></tr>
+      <tr><td><strong>Express-lane for medium features</strong> (§Z4) <span class="tag todo">P2 · off</span></td><td><span class="tag todo">Data-gated</span></td><td>After the effort policy lands, ~3–5 features run through the full pipeline and median cycle-time data shows ceremony is the bottleneck for medium work.</td><td>Add the cycle-time check to the scheduled <code>factory-retro</code> agenda; until then it stays off, deliberately.</td></tr>
+      <tr><td><strong>First operator / Jarvis stack</strong> (§F) <span class="tag todo">P2 · off</span></td><td><span class="tag todo">Gated</span></td><td>Dev-system core (§A, §B, §E + §Z1) is landed and stable.</td><td>Memory holds the vision + the gate; revisit at the first retro after the dev-core ships.</td></tr>
+      <tr><td><strong>Generalize the factory</strong> — stack-agnostic role agents + project profile (§Z5) <span class="tag new">new</span></td><td><span class="tag todo">Sequenced</span></td><td>Right-sized to cover tooling work (not a universal rewrite). Trigger: §A skill-routing landed; benefits from §Z1. Its own supervised epic; NOT built by the factory.</td><td>Tracked in §Z5; on the <code>factory-retro</code> agenda; memory holds the dependency on §A.</td></tr>
+      <tr><td><strong>skill-security-auditor gate</strong> (§C) <span class="tag todo">P2 · off</span></td><td><span class="tag todo">Event-driven</span></td><td>The moment we import a first third-party / community skill from the ecosystem.</td><td>Tie to the (future) skill-import workflow — the gate is a precondition of the first import, not a calendar item.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><strong>Once we decide D1–D6,</strong> the deferred <em>buildable</em> items get Linear <code>Backlog</code> stubs (with the trigger written into the issue body) so the factory board itself carries them — the most durable home of all. I'll create those stubs at that point, not before (creating them now would pre-commit work we haven't agreed to).</p></div>
+</section>
+
+<!-- ============ DECISIONS / NEXT ============ -->
+<section id="decisions">
+  <h2><span class="num">D</span> Decisions we owe each other</h2>
+  <p class="section-lede">The agenda for our follow-up. Answer these and the roadmap becomes executable.</p>
+  <ul class="checklist">
+    <li><strong>D1 · Autonomy-safety.</strong> Accept blanket-skip in worktrees, or build the hybrid vetting layer? (§Z1)</li>
+    <li><strong>D2 · Effort policy.</strong> Approve the per-step matrix? Which steps get xhigh/ultracode? (§B)</li>
+    <li><strong>D3 · Driver + scale.</strong> Keep sonnet/3, or move driver to Opus and make MaxConcurrent a dial? (§D, §Z2)</li>
+    <li><strong>D4 · Skill quality.</strong> Make the 7-Laws audit a recurring gate and build <code>skill-auditor</code>? (§A)</li>
+    <li><strong>D5 · Pipeline shape.</strong> Is an express lane for medium work worth designing, or premature? (§Z4)</li>
+    <li><strong>D6 · Operator layer.</strong> Stand up a first Jarvis stack now, or strictly after the dev-core lands? (§F)</li>
+  </ul>
+
+  <div class="callout">
+    <strong>Next session — concrete first prompt.</strong> Once we've talked through D1–D6, the approved P0/P1 items graduate to execution. For the buildable ones, the kickoff is:
+    <pre><code>/factory plan "Codify a per-step effort/model policy and build a skill-auditor
+that runs aakash's 10-subagent audit harness + 7-Laws checklist against our
+agents and skills, adding read-first input tables and worked examples to the
+seven factory agents."</code></pre>
+    The safety-posture decision (§Z1) is infrastructure, not a feature — we'll handle it as a direct change on <code>main</code> / heartbeat config rather than through the factory, per our operating invariants.
+  </div>
+</section>
+
+<footer>
+  Synthesis of @polydao, @aakashgupta, @mnilax, and Boris Cherny (Big Technology Podcast) ·
+  Raw captures: <code>C:\AI Projects\ideas\2026-06-01-agentic-excellence\</code> ·
+  Status: Draft for collaboration · 2026-06-01
+</footer>
+
+<script>
+  function generateSummary() {
+    const rows = document.querySelectorAll('#rec-list .toggle-row');
+    let on = [], off = [];
+    rows.forEach(r => {
+      const checked = r.querySelector('input[type=checkbox]').checked;
+      const name = r.querySelectorAll('input[type=text]')[0].value.trim();
+      const note = r.querySelectorAll('input[type=text]')[1].value.trim();
+      const pri = r.querySelector('.priority').textContent.trim();
+      (checked ? on : off).push({name, note, pri});
+    });
+    const order = {P0:0, P1:1, P2:2};
+    on.sort((a,b)=> (order[a.pri]??9)-(order[b.pri]??9));
+    let md = '# Roadmap decision — agentic-excellence synthesis\\n\\n';
+    md += '_Generated ' + new Date().toISOString().slice(0,10) + ' from the plan-html roadmap._\\n\\n';
+    md += '## Approved — in priority order\\n\\n';
+    if (on.length === 0) md += '_(none selected)_\\n';
+    on.forEach(i => { md += '- **[' + i.pri + ']** ' + i.name + (i.note ? ' — ' + i.note : '') + '\\n'; });
+    md += '\\n## Deferred / declined\\n\\n';
+    if (off.length === 0) md += '_(none)_\\n';
+    off.forEach(i => { md += '- ~~[' + i.pri + '] ' + i.name + '~~' + (i.note ? ' — ' + i.note : '') + '\\n'; });
+    md += '\\n## Decisions still open (D1–D6)\\n\\n';
+    md += '- D1 autonomy-safety · D2 effort policy · D3 driver+scale · D4 skill quality · D5 pipeline shape · D6 operator layer\\n';
+    md += '\\n_Paste this back to continue. Nothing is applied until explicitly approved._\\n';
+    document.getElementById('summary-out').value = md;
+  }
+  function resetRows() {
+    document.querySelectorAll('#rec-list .toggle-row').forEach(r => {
+      const cb = r.querySelector('input[type=checkbox]');
+      cb.checked = cb.getAttribute('data-default') === 'on';
+    });
+    document.getElementById('summary-out').value = '';
+  }
+</script>
+
+</body>
+</html>

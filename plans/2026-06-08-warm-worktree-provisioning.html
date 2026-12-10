@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Warm Worktree Provisioning — Factory Plan</title>
+<style>
+  :root{
+    --bg:#1a1714; --bg2:#221d19; --panel:#26201c; --panel2:#2d2620;
+    --ink:#ece4da; --ink-dim:#b6aa9c; --ink-faint:#897e72;
+    --coral:#e0795f; --coral-dim:#b35c46; --green:#7faa6e; --amber:#d6a85b;
+    --red:#cf6b5e; --line:#3a322b; --line2:#473d35;
+    --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:linear-gradient(180deg,#17130f,#1a1714 240px);color:var(--ink);
+    font-family:var(--sans);line-height:1.62;font-size:16px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 28px}
+  a{color:var(--coral);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.88em;background:#000;color:#e8ddcf;
+    padding:.12em .42em;border-radius:5px;border:1px solid var(--line)}
+  h1,h2,h3{line-height:1.2;letter-spacing:-.01em}
+  /* hero */
+  header.hero{padding:64px 0 30px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--coral);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .hero h1{font-size:44px;margin:16px 0 10px;font-weight:740}
+  .lede{font-size:18.5px;color:var(--ink-dim);max-width:780px}
+  .meta{margin-top:24px;display:flex;gap:26px;flex-wrap:wrap;font-size:13.5px;color:var(--ink-faint)}
+  .meta b{color:var(--ink-dim);font-weight:600}
+  /* sticky toc */
+  nav.toc{position:sticky;top:0;z-index:20;background:rgba(23,19,15,.86);
+    backdrop-filter:blur(9px);border-bottom:1px solid var(--line);padding:12px 0;margin-bottom:8px}
+  nav.toc .wrap{display:flex;gap:8px;flex-wrap:wrap}
+  nav.toc a{font-family:var(--mono);font-size:12px;color:var(--ink-dim);
+    border:1px solid var(--line2);padding:5px 11px;border-radius:20px;transition:.15s}
+  nav.toc a:hover{color:var(--ink);border-color:var(--coral);text-decoration:none;background:var(--panel)}
+  section{padding:42px 0;border-bottom:1px solid var(--line)}
+  .sec-no{font-family:var(--mono);color:var(--coral);font-size:13px;letter-spacing:.1em}
+  section h2{font-size:27px;margin:6px 0 18px;font-weight:680}
+  section h3{font-size:18px;margin:26px 0 10px;color:var(--ink)}
+  p{margin:12px 0}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0}
+  .panel.tight{padding:14px 18px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:800px){.grid2{grid-template-columns:1fr}.hero h1{font-size:34px}}
+  /* tags */
+  .tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;
+    padding:2px 8px;border-radius:5px;border:1px solid;vertical-align:middle;white-space:nowrap}
+  .tag.new{color:var(--coral);border-color:var(--coral-dim);background:rgba(224,121,95,.1)}
+  .tag.todo{color:var(--ink-faint);border-color:var(--line2);background:#00000030}
+  .tag.risk{color:var(--red);border-color:#7a3b34;background:rgba(207,107,94,.1)}
+  .tag.installed{color:var(--green);border-color:#4d6640;background:rgba(127,170,110,.1)}
+  .tag.transcript{color:var(--amber);border-color:#7a6234;background:rgba(214,168,91,.1)}
+  /* callouts */
+  .call{border-left:3px solid var(--coral);background:var(--panel2);padding:14px 18px;border-radius:0 10px 10px 0;margin:18px 0}
+  .call.warn{border-left-color:var(--amber)}
+  .call.bad{border-left-color:var(--red)}
+  .call .lab{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:4px}
+  blockquote{margin:16px 0;padding:12px 20px;border-left:3px solid var(--line2);color:var(--ink-dim);font-style:italic}
+  blockquote cite{display:block;font-style:normal;font-size:12.5px;color:var(--ink-faint);margin-top:6px}
+  /* tables */
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);font-weight:600}
+  tr:hover td{background:#00000022}
+  .pri{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;display:inline-block}
+  .P0{color:#fff;background:var(--coral-dim)}
+  .P1{color:var(--coral);border:1px solid var(--coral-dim)}
+  .P2{color:var(--ink-faint);border:1px solid var(--line2)}
+  /* checklist */
+  ul.check{list-style:none;padding:0;margin:14px 0}
+  ul.check li{padding:7px 0 7px 30px;position:relative;color:var(--ink-dim)}
+  ul.check li::before{content:"";position:absolute;left:0;top:11px;width:15px;height:15px;
+    border:1.5px solid var(--coral-dim);border-radius:4px}
+  ul.check li b{color:var(--ink)}
+  /* file tree */
+  .file-tree{font-family:var(--mono);font-size:13px;background:#000;border:1px solid var(--line);
+    border-radius:10px;padding:18px 20px;color:var(--ink-dim);overflow-x:auto;white-space:pre;line-height:1.7}
+  .new-item{color:var(--coral)}
+  .dim{color:var(--ink-faint)}
+  /* phases */
+  .phase{border:1px solid var(--line);border-radius:12px;margin:16px 0;overflow:hidden;background:var(--panel)}
+  .phase>summary{cursor:pointer;padding:16px 20px;list-style:none;display:flex;gap:14px;align-items:center;font-weight:620}
+  .phase>summary::-webkit-details-marker{display:none}
+  .phase>summary::before{content:"▸";color:var(--coral);font-size:14px;transition:.15s}
+  .phase[open]>summary::before{transform:rotate(90deg)}
+  .phase .pid{font-family:var(--mono);font-size:12px;color:var(--coral);border:1px solid var(--coral-dim);padding:2px 9px;border-radius:6px}
+  .phase .body{padding:4px 22px 20px;border-top:1px solid var(--line)}
+  .checkpoint{margin-top:14px;font-size:13.5px;color:var(--green);font-family:var(--mono);
+    background:rgba(127,170,110,.08);border:1px solid #4d664055;border-radius:8px;padding:9px 13px}
+  .checkpoint b{color:#a3c995}
+  /* editable */
+  .editable-block{background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:20px 22px;margin:18px 0}
+  .hint{font-size:13px;color:var(--ink-faint);margin:2px 0 14px}
+  .toggle-row{display:grid;grid-template-columns:24px 1.1fr 2fr 54px;gap:10px;align-items:center;
+    padding:7px 0;border-bottom:1px solid var(--line)}
+  .toggle-row input[type=text]{background:#000;border:1px solid var(--line);color:var(--ink);
+    font-family:var(--mono);font-size:12.5px;padding:6px 9px;border-radius:6px;width:100%}
+  .toggle-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--coral)}
+  .priority{font-family:var(--mono);font-size:11px;text-align:center;padding:3px 0;border-radius:5px}
+  button.primary{background:var(--coral);color:#1a1714;border:none;font-weight:700;font-size:14px;
+    padding:11px 20px;border-radius:9px;cursor:pointer;margin-top:16px;font-family:var(--sans)}
+  button.primary:hover{background:#eb8970}
+  textarea{width:100%;margin-top:14px;min-height:150px;background:#000;border:1px solid var(--line);
+    color:var(--ink);font-family:var(--mono);font-size:12.5px;padding:14px;border-radius:9px;resize:vertical}
+  footer{padding:40px 0 80px;color:var(--ink-faint);font-size:13px}
+  .pill{font-family:var(--mono);font-size:11px;padding:2px 9px;border:1px solid var(--line2);border-radius:20px;color:var(--ink-dim)}
+</style>
+</head>
+<body>
+
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">
+    <span>2026-06-08</span><span>•</span><span class="tag risk">Superseded — P0 NO-GO</span>
+    <span>•</span><span>Factory infrastructure</span>
+  </div>
+  <h1>Warm Worktree Provisioning</h1>
+  <p class="lede">Adopt <i>treehouse</i>'s one good idea — don't throw away the warm environment every
+  session — natively in the factory heartbeat. Reject the binary; keep our branch→PR→CI model untouched.</p>
+  <div class="call bad" style="margin-top:22px">
+    <div class="lab">Superseded 2026-06-08 — P0 spike returned NO-GO</div>
+    The spike-first gate killed this before any code shipped. Measured: cold install is only <b>31s</b>
+    (npm's global cache already shares downloads), DS recompile <b>3s</b> — and the junction mechanism is
+    <b>dangerous</b>: <code>git worktree remove --force</code> (the heartbeat's own teardown) <b>follows the
+    junction and wipes the warm store's <code>node_modules</code></b> (measured 337→0). The safe copy-seed
+    is a wash (~119M of small files ≈ the 31s it saves). <b>Decision: accept status quo, build nothing.</b>
+    Evidence + the pnpm revisit-trigger in <code>engineering/2026-06-08-warm-worktree-provisioning-spike.md</code>.
+    The phases below are preserved as the original proposal only.
+  </div>
+  <div class="meta">
+    <span><b>Owner:</b> Donovan</span>
+    <span><b>Workspace:</b> real-estate-deal-ecosystem</span>
+    <span><b>Stack:</b> npm workspaces · PowerShell heartbeat · git worktrees</span>
+    <span><b>Trigger:</b> "we keep stepping on each other's sessions' toes"</span>
+    <span><b>Ships via:</b> branch + PR + CI (never the factory)</span>
+  </div>
+</div></header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#verdict">Verdict</a>
+  <a href="#ctx">§01 Context</a>
+  <a href="#goals">§02 Goals</a>
+  <a href="#phases">§03 Phases</a>
+  <a href="#tree">§04 File tree</a>
+  <a href="#deps">§05 Deps</a>
+  <a href="#ideas">§06 Treehouse inventory</a>
+  <a href="#edit">Editable</a>
+  <a href="#verify">Verification</a>
+  <a href="#risks">Risks</a>
+  <a href="#next">Next session</a>
+</div></nav>
+
+<div class="wrap">
+
+<!-- VERDICT -->
+<section id="verdict">
+  <div class="sec-no">VERDICT</div>
+  <h2>Don't adopt the treehouse binary. Take its one idea.</h2>
+  <p>I read the whole tool (~5k LOC Go) and our own factory worktree machinery. The recommendation:</p>
+  <div class="grid2">
+    <div class="call bad">
+      <div class="lab">Reject — the binary</div>
+      <b>Model-incompatible &amp; redundant.</b> Treehouse worktrees are <i>detached-HEAD, reset to default
+      branch</i>; <code>return</code>/<code>get</code> run <code>reset --hard</code> + <code>clean -fd</code>
+      (<code>internal/git/git.go:133</code>) — they discard uncommitted work and keep no branch. Our pipeline is
+      branch-per-issue → PR → CI → squash-merge. It also duplicates coordination we already have (Linear +
+      issue-keyed worktrees) and adds a self-updating third-party binary to the autonomous path.
+    </div>
+    <div class="call">
+      <div class="lab">Adopt — the idea (this plan)</div>
+      <b>Stop throwing away the warm environment.</b> Every fresh <code>factory/REA-N</code> worktree pays a
+      cold <code>npm install</code> whose <code>prepare → build:lib</code> (vite + tsc) recompile of the design
+      system dominates and reruns every issue. We warm-seed it natively in the heartbeat — zero third-party
+      dependency, branch→PR→CI model 100% intact, fail-open throughout.
+    </div>
+  </div>
+</section>
+
+<!-- CONTEXT -->
+<section id="ctx">
+  <div class="sec-no">§01</div>
+  <h2>Context — why this work</h2>
+
+  <h3>Today's reality</h3>
+  <p>The heartbeat creates one worktree <b>per issue</b> on a fresh <code>factory/&lt;id&gt;</code> branch
+  (<code>factory-heartbeat.ps1:875-880</code>), keyed by issue-id so two background sessions can't collide,
+  with Linear as the coordinator and heartbeat-owned teardown (<code>Prune-MergedWorktrees</code>,
+  <code>~439-471</code>). Worktrees are created <b>fresh and destroyed per issue</b> — never pooled.</p>
+  <p>The repo is an <b>npm workspace</b> (<code>design-system</code> + <code>prototype</code>). The DS package's
+  <code>prepare</code> → <code>build:lib</code> (<code>vite build</code> + <code>tsc</code> + <code>tsc-alias</code>)
+  runs on <b>every</b> <code>npm install</code> and regenerates the gitignored <code>design-system/lib-dist/</code>.
+  That recompile is the cost no npm cache can shortcut, and every fresh worktree pays it.</p>
+
+  <blockquote>
+    "Or… are you starting a new worktree for every agent session, losing all your installed dependencies and
+    build cache each time, and wondering why your agents are slow?"
+    <cite>— treehouse README (the problem statement that maps exactly onto our cold-install-per-issue)</cite>
+  </blockquote>
+
+  <h3>The gap (the "toes" you actually feel)</h3>
+  <ul class="check">
+    <li><b>Background sessions already don't collide</b> — issue-keyed out-of-repo worktrees + Linear coordination. So treehouse's headline feature buys us ~nothing here.</li>
+    <li><b>The real day-to-day toe-stepping is you (interactive, on <code>main</code>) vs. the heartbeat mutating <code>main</code></b> (auto-pull + factory PRs clobber uncommitted edits — a documented failure mode). <span class="tag todo">out of scope here</span> per your option-1 choice.</li>
+    <li><b>The chosen, highest-value win:</b> kill the cold install/recompile each fresh worktree pays, so agents start fast.</li>
+  </ul>
+</section>
+
+<!-- GOALS -->
+<section id="goals">
+  <div class="sec-no">§02</div>
+  <h2>Goals &amp; success criteria</h2>
+  <ul class="check">
+    <li><b>Common-case warm start.</b> A fresh <code>factory/REA-N</code> whose deps + DS source match <code>main</code> begins with <code>node_modules</code> + <code>design-system/lib-dist</code> already warm and <b>skips the cold install</b>.</li>
+    <li><b>Correctness over speed.</b> Any branch that changes <code>package-lock.json</code> <i>or</i> DS source transparently falls back to today's cold install — never a stale warm seed.</li>
+    <li><b>Fail-open.</b> Any warming error logs and continues; a launch is never blocked by warming.</li>
+    <li><b>Model untouched.</b> Zero change to branch→PR→CI, Linear coordination, or per-issue worktree identity.</li>
+    <li><b>No third-party dependency.</b> Pure heartbeat (PowerShell) + an optional harness <code>build-with-tests</code> awareness edit. No treehouse binary anywhere.</li>
+    <li><b>Measured.</b> Cold baseline and warm-vs-cold delta reported as VERIFIED with real numbers.</li>
+  </ul>
+</section>
+
+<!-- PHASES -->
+<section id="phases">
+  <div class="sec-no">§03</div>
+  <h2>Implementation phases</h2>
+  <p class="hint">Spike-first by design — the seeding mechanism depends on Windows + npm-workspace behavior we must validate, not assume.</p>
+
+  <details class="phase" open>
+    <summary><span class="pid">P0</span> Measure + validate the mechanism (spike — nothing shipped) <span class="tag new">spike</span></summary>
+    <div class="body">
+      <ol>
+        <li><b>Baseline the cost.</b> Time a cold <code>npm install</code> in a throwaway fresh worktree; break it into download vs link vs <code>build:lib</code>. This is the number to beat.</li>
+        <li><b>Locate the install.</b> Confirm <i>where</i> a factory worktree installs today (builder via <code>build-with-tests</code> run-before-done gate, vs CI) by reading the harness <code>build-with-tests/SKILL.md</code> and <code>.github/workflows/ci.yml</code>. Warming only helps if it removes <i>that</i> install.</li>
+        <li><b>Validate junction seeding on Windows.</b> Manually: <code>git worktree add</code> a fresh tree, directory-<b>junction</b> the warm <code>node_modules</code> (root + nested) into it, seed <code>design-system/lib-dist</code>, then run <code>typecheck</code> + <code>lint</code> + <code>test</code>. Verify the workspace symlink <code>node_modules/@rede/design-system → design-system</code> resolves to <i>this</i> tree, an <code>npm install</code> with a matching lockfile is a near-noop, and two trees sharing one junctioned store both run green.</li>
+        <li><b>Decide the fast path</b> from evidence: junction vs <code>robocopy /MIR</code>; skip-install vs reconcile-install. Default below assumes junction + skip-install on hash match.</li>
+      </ol>
+      <div class="checkpoint"><b>Checkpoint:</b> a written spike note with the cold-install breakdown number + a green gate run against a junction-seeded worktree (or a documented reason the mechanism fails → fall back to robocopy or pnpm spike).</div>
+    </div>
+  </details>
+
+  <details class="phase">
+    <summary><span class="pid">P1</span> Warm-store maintenance (heartbeat) <span class="tag new">new</span></summary>
+    <div class="body">
+      <p>Add a persistent provisioning dir <code>"$WorktreeRoot\_warm"</code> (sibling of per-issue trees, <b>never</b> a per-issue tree). On heartbeat wake: ensure it exists, is checked out at <code>origin/main</code>, and has a full install + <code>build:lib</code> done <b>once</b>.</p>
+      <ul class="check">
+        <li><b>Refresh only on change</b> — recompute when <code>package-lock.json</code> hash (and DS-source hash) differs from the last warm build; otherwise leave it untouched. Store hashes in a sentinel in <code>_warm</code>.</li>
+        <li><b>Fail-open</b> — any warm-store error logs + continues; the factory just runs cold that wake.</li>
+      </ul>
+      <div class="checkpoint"><b>Checkpoint:</b> <code>_warm</code> exists, fully built, and a second heartbeat wake with unchanged lockfile does <i>not</i> rebuild it (log shows "warm store fresh").</div>
+    </div>
+  </details>
+
+  <details class="phase">
+    <summary><span class="pid">P2</span> Seed-on-create (heartbeat worktree block ~875-898) <span class="tag new">new</span></summary>
+    <div class="body">
+      <p>After <code>git worktree add $wt …</code> succeeds, before launching the goal-session:</p>
+      <ul class="check">
+        <li>Compute the new tree's <code>package-lock.json</code> hash + DS-source hash.</li>
+        <li><b>Fast path (hashes match <code>_warm</code>):</b> junction <code>node_modules</code> (root + nested) + seed <code>design-system/lib-dist</code> from <code>_warm</code>; drop a <b>warm sentinel</b> (env flag + marker file, e.g. <code>.factory-warm</code>) so the builder skips install.</li>
+        <li><b>Slow path (any mismatch, or seeding throws):</b> do nothing — leave the tree cold; the builder installs exactly as today. <b>Correctness beats speed.</b></li>
+        <li>Strictly fail-open: a seeding exception must never <code>continue</code>-skip or abort the launch.</li>
+      </ul>
+      <div class="checkpoint"><b>Checkpoint:</b> a same-as-main issue launches with <code>.factory-warm</code> present and populated <code>node_modules</code>/<code>lib-dist</code>; a dep-bumping issue launches cold (no sentinel).</div>
+    </div>
+  </details>
+
+  <details class="phase">
+    <summary><span class="pid">P3</span> Builder awareness (harness <code>build-with-tests</code>) <span class="tag installed">harness</span></summary>
+    <div class="body">
+      <p>When the warm sentinel is present (and lockfile unchanged) the builder <b>skips <code>npm install</code></b> and goes straight to the gates; otherwise installs as today. This is the step that actually banks the time saved.</p>
+      <div class="call warn"><div class="lab">Routing</div>This is generic agent behavior → likely a <b>harness</b> edit to <code>build-with-tests/SKILL.md</code>, deployed via <code>install-harness.ps1</code> (committing ≠ deploying — see memory <code>project-harness-deploy</code>). Confirm with the three-system litmus test before editing.</div>
+      <div class="checkpoint"><b>Checkpoint:</b> a warm-sentinel worktree reaches the gates without an install step in its transcript; a cold worktree still installs.</div>
+    </div>
+  </details>
+
+  <details class="phase">
+    <summary><span class="pid">P4</span> Teardown safety (heartbeat <code>Prune-MergedWorktrees</code>) <span class="tag risk">critical</span></summary>
+    <div class="body">
+      <div class="call bad"><div class="lab">Windows data-loss hazard</div>Removing a worktree that contains a <i>junction</i> to the warm store must delete the junction <b>reparse-point</b>, not recurse into and delete <code>_warm</code>'s contents. Verify <code>git worktree remove --force</code> + any <code>Remove-Item -Recurse</code>/<code>RemoveAll</code> deletes the link, not the target. The warm store living <i>outside</i> per-issue trees is the primary defense; add an explicit guard/test as the backstop.</div>
+      <div class="checkpoint"><b>Checkpoint:</b> reap a warm worktree, then confirm <code>_warm</code> is fully intact (junction gone, target untouched) — automated assertion.</div>
+    </div>
+  </details>
+</section>
+
+<!-- FILE TREE -->
+<section id="tree">
+  <div class="sec-no">§04</div>
+  <h2>Folder structure</h2>
+  <div class="file-tree">C:\AI Projects\
+├─ real-estate-deal-ecosystem\
+│  ├─ .claude\scripts\<span class="dim">factory-heartbeat.ps1</span>   <span class="new-item">← edit: warm-store mgmt + seed-on-create + teardown guard</span>
+│  ├─ package.json                       <span class="dim">workspaces: design-system, prototype (unchanged)</span>
+│  └─ design-system\package.json         <span class="dim">prepare → build:lib (unchanged)</span>
+├─ factory-worktrees\
+│  ├─ <span class="new-item">_warm\</span>                            <span class="new-item">← NEW: persistent warm store (origin/main + full install + lib-dist)</span>
+│  │   └─ <span class="dim">.warm-hash</span>                     <span class="new-item">← sentinel: lockfile + DS-source hashes</span>
+│  ├─ REA-123\                           <span class="dim">per-issue worktree (model unchanged)</span>
+│  │   ├─ node_modules\  <span class="new-item">→ junction to _warm (fast path)</span>
+│  │   ├─ design-system\lib-dist\ <span class="new-item">← seeded from _warm</span>
+│  │   └─ <span class="new-item">.factory-warm</span>                  <span class="new-item">← sentinel: builder skips install</span>
+│  └─ REA-124\                           <span class="dim">dep-bumping branch → cold path, no sentinel</span>
+└─ claude-harness\
+   └─ .claude\skills\build-with-tests\<span class="dim">SKILL.md</span>  <span class="new-item">← edit (P3): honor warm sentinel; deploy via install-harness.ps1</span></div>
+</section>
+
+<!-- DEPS -->
+<section id="deps">
+  <div class="sec-no">§05</div>
+  <h2>Dependencies &amp; tools</h2>
+  <table>
+    <tr><th>Item</th><th>Status</th><th>Note</th></tr>
+    <tr><td>treehouse binary</td><td><span class="tag risk">rejected</span></td><td>Model-incompatible; not installed anywhere.</td></tr>
+    <tr><td>git worktrees</td><td><span class="tag installed">in use</span></td><td>Already the factory's isolation primitive.</td></tr>
+    <tr><td>Windows directory junctions</td><td><span class="tag new">new use</span></td><td><code>New-Item -ItemType Junction</code> / <code>mklink /J</code>. Validated in P0.</td></tr>
+    <tr><td><code>robocopy /MIR</code></td><td><span class="tag todo">fallback</span></td><td>If junction seeding fails P0, mirror-copy instead (slower, safer).</td></tr>
+    <tr><td>pnpm / content-addressed store</td><td><span class="tag todo">out of scope</span></td><td>Bigger toolchain change; revisit only if junction seeding proves unworkable.</td></tr>
+  </table>
+</section>
+
+<!-- TREEHOUSE INVENTORY -->
+<section id="ideas">
+  <div class="sec-no">§06</div>
+  <h2>Treehouse — what we looked at, and the call on each piece</h2>
+  <table>
+    <tr><th>Treehouse capability</th><th>Mechanism</th><th>Fit for us</th><th>Pri</th></tr>
+    <tr>
+      <td><b>Pre-warmed pool</b> (don't reinstall every session)</td>
+      <td>Reusable worktrees keep deps + build cache</td>
+      <td><span class="tag new">ADOPT (the idea)</span> — natively, this plan</td>
+      <td><span class="pri P0">P0</span></td>
+    </tr>
+    <tr>
+      <td>Anonymous pooled worktrees</td>
+      <td>Any agent grabs any free tree</td>
+      <td><span class="tag risk">reject</span> — we key by issue-id; pooling fights branch→PR model</td>
+      <td><span class="pri P2">P2</span></td>
+    </tr>
+    <tr>
+      <td>In-use detection</td>
+      <td>Process-cwd scan (<code>gopsutil</code>) + owner-PID reservations</td>
+      <td><span class="tag risk">reject</span> — Linear + issue-keying already prevent collisions</td>
+      <td><span class="pri P2">P2</span></td>
+    </tr>
+    <tr>
+      <td>Detached-HEAD reset on return</td>
+      <td><code>reset --hard</code> + <code>clean -fd</code></td>
+      <td><span class="tag risk">reject</span> — would discard branch work; incompatible with PRs</td>
+      <td><span class="pri P2">P2</span></td>
+    </tr>
+    <tr>
+      <td>Lifecycle hooks (user-level only)</td>
+      <td><code>post_create</code> / <code>pre_destroy</code> shell</td>
+      <td><span class="tag installed">already have</span> — heartbeat does this in PowerShell</td>
+      <td><span class="pri P2">P2</span></td>
+    </tr>
+    <tr>
+      <td>Self-updating binary</td>
+      <td>Background <code>--update-check</code></td>
+      <td><span class="tag risk">reject</span> — supply-chain surface in autonomous path</td>
+      <td><span class="pri P2">P2</span></td>
+    </tr>
+  </table>
+  <div class="call"><div class="lab">Deferred (your call), not dead</div>The interactive "use treehouse for my own ad-hoc side-worktrees" idea and the "in-use guard on <code>main</code>" idea both address the toe-stepping you feel daily; you scoped this plan to option 1 only. They remain available as a follow-up.</div>
+</section>
+
+<!-- EDITABLE -->
+<section id="edit">
+  <div class="sec-no">EDIT</div>
+  <h2>Tune the scope</h2>
+  <div class="editable-block">
+    <h3>Phases to keep</h3>
+    <p class="hint">Uncheck any phase to defer it, edit names/notes, then Generate summary to paste back.</p>
+    <div id="rows">
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P0 spike: measure + validate junction seeding"><input type="text" value="gate before any heartbeat code is written"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P1 warm-store maintenance (_warm, change-gated)"><input type="text" value="heartbeat keeps one fully-built store fresh"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P2 seed-on-create (hash-gated, fail-open)"><input type="text" value="junction + sentinel on match, cold otherwise"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P3 builder awareness (skip install on warm)"><input type="text" value="harness build-with-tests; deploy via install-harness"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P4 teardown safety (junction reparse-point guard)"><input type="text" value="prevent _warm data loss on reap"><div class="priority P0">P0</div></div>
+    </div>
+    <button class="primary" onclick="generateSummary()">Generate summary →</button>
+    <textarea id="out" readonly placeholder="Markdown summary appears here…"></textarea>
+  </div>
+</section>
+
+<!-- VERIFICATION -->
+<section id="verify">
+  <div class="sec-no">VERIFY</div>
+  <h2>Verification — evidence required</h2>
+  <ul class="check">
+    <li><b>Spike numbers</b> — cold-install baseline (P0.1) recorded, warm-vs-cold delta measured after P3; report VERIFIED with both numbers (<code>cursor-team-kit:verify-this</code>).</li>
+    <li><b>Correctness fallback</b> — a <code>package-lock.json</code>-editing branch <i>and</i> a DS-source-editing branch each take the cold path and produce a green build.</li>
+    <li><b>Concurrency</b> — ≥2 simultaneous warm worktrees run <code>typecheck</code> + <code>lint</code> + <code>test</code> green with a shared junctioned <code>node_modules</code> (no cross-contamination).</li>
+    <li><b>Teardown safety</b> — reap a warm worktree; assert <code>_warm</code> intact afterward (junction deleted, target untouched).</li>
+    <li><b>Gates pre-merge</b> — run <code>typecheck</code> &amp;&amp; <code>lint</code> &amp;&amp; <code>test</code> for any touched JS package + a PS 5.1 syntax check of the modified heartbeat, <b>all locally before pushing</b> (lint is a separate CI gate; never pipe a gate through <code>tail</code> before <code>&amp;&amp;</code>).</li>
+    <li><b>Ship</b> — branch + PR + CI; merge only on green. No factory, no uncommitted heartbeat edits on <code>main</code>.</li>
+  </ul>
+</section>
+
+<!-- RISKS -->
+<section id="risks">
+  <div class="sec-no">RISK</div>
+  <h2>Risks &amp; open questions</h2>
+  <table>
+    <tr><th>Risk</th><th>Severity</th><th>Mitigation</th></tr>
+    <tr><td>Junctioned <code>node_modules</code> shared across worktrees gets mutated by an install → cross-contamination</td><td><span class="tag risk">high</span></td><td>Share is read-only by construction: the fast path <b>skips install</b>. Any write path takes the cold (isolated) path. Make this invariant explicit + tested (Verify §concurrency).</td></tr>
+    <tr><td>Teardown follows a junction and deletes <code>_warm</code></td><td><span class="tag risk">high</span></td><td>P4 guard: delete reparse-point not target; warm store lives outside per-issue trees; automated post-reap assertion.</td></tr>
+    <tr><td>Branch edits DS source → warm <code>lib-dist</code> is stale</td><td><span class="tag risk">med</span></td><td>Gate on DS-source hash <i>and</i> lockfile hash; mismatch → cold rebuild.</td></tr>
+    <tr><td>npm workspace symlink doesn't resolve under a junctioned store on Windows</td><td><span class="tag risk">med</span></td><td>This is exactly what P0.3 validates before any code ships; fallback is <code>robocopy /MIR</code> seeding.</td></tr>
+    <tr><td>Heartbeat edit clobbered by the factory's own auto-pull / PRs</td><td><span class="tag risk">med</span></td><td>Land via branch+PR+CI; never leave uncommitted heartbeat edits on <code>main</code> (memory <code>feedback-no-uncommitted-edits-to-factory-files</code>).</td></tr>
+    <tr><td>Removal guard fail-closes worktree mutation under <code>C:\AI Projects</code></td><td><span class="tag todo">low</span></td><td><code>_warm</code> + per-issue trees are under <code>factory-worktrees\</code>; heartbeat runs <code>-NoProfile</code> (guard not loaded). Confirm during P1.</td></tr>
+    <tr><td>Where does install actually happen (builder vs CI)?</td><td><span class="tag todo">open</span></td><td>Resolved in P0.2 before building; if CI-only, P3 is a no-op and the win shrinks — decide then.</td></tr>
+  </table>
+</section>
+
+<!-- NEXT -->
+<section id="next">
+  <div class="sec-no">NEXT</div>
+  <h2>Next session</h2>
+  <p>This plan is <b>Draft</b> and not yet executing. To start, run the P0 spike first — it gates everything.</p>
+  <div class="panel tight">
+    <p style="margin:0"><b>First prompt:</b> <code>/execute plans/2026-06-08-warm-worktree-provisioning.html</code></p>
+    <p style="margin:8px 0 0;color:var(--ink-faint);font-size:13.5px">…which begins with P0: time a cold <code>npm install</code> in a throwaway factory worktree, break down the cost, and validate junction-seeding + the workspace-symlink resolution on Windows before writing any heartbeat code.</p>
+  </div>
+  <p style="margin-top:18px"><span class="pill">reminder</span> &nbsp;Land all changes via branch + PR + CI. The heartbeat is live-read from the working tree — syntax-check (ASCII-only, PS 5.1) before merge.</p>
+</section>
+
+</div>
+
+<footer><div class="wrap">
+  Warm Worktree Provisioning · Draft · 2026-06-08 · sourced from a full read of kunchenguid/treehouse +
+  factory-heartbeat.ps1 + the npm-workspace manifests. One self-contained file.
+</div></footer>
+
+<script>
+function generateSummary(){
+  const rows=[...document.querySelectorAll('#rows .toggle-row')];
+  let keep=[],drop=[];
+  rows.forEach(r=>{
+    const on=r.querySelector('input[type=checkbox]').checked;
+    const name=r.querySelectorAll('input[type=text]')[0].value;
+    const note=r.querySelectorAll('input[type=text]')[1].value;
+    const pri=r.querySelector('.priority').textContent.trim();
+    (on?keep:drop).push(`- [${pri}] ${name} — ${note}`);
+  });
+  let md='# Warm Worktree Provisioning — scope\n\n## Keep\n'+(keep.join('\n')||'(none)');
+  if(drop.length) md+='\n\n## Deferred\n'+drop.join('\n');
+  md+='\n\n_Verdict: reject treehouse binary; adopt warm-reuse natively in the heartbeat. Ship via branch+PR+CI._';
+  document.getElementById('out').value=md;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+# GOLDEN FIXTURE — a MEASURABLE epic DoD. dod-lint.mjs MUST exit 0 on this file.
+# Every criterion has a resolvable check: machine checks point at real tests on disk; the one
+# taste criterion (cohesion) names an evaluator rubric — the legal home for "feels cohesive".
+outcome: >
+  A GP can walk the canonical deal end-to-end and at every stage sees a coherent, role-correct
+  view that reads as one product — the portfolio, the underwriting snapshot, and the LP-gated
+  view all hold together.
+
+journeys:
+  - id: J1
+    name: "GP sees every in-flight deal at a glance"
+    spec: prototype/e2e/journeys/critical-journeys.spec.ts
+    test: "J1 (GP): the portfolio shows every in-flight deal, with a stage-scanning view"
+  - id: J2
+    name: "LP gets a correctly role-gated view"
+    spec: prototype/e2e/journeys/critical-journeys.spec.ts
+    test: "J2 (LP): the sponsor-only capital structure is gated when viewing as an LP"
+  - id: J3
+    name: "GP underwriter sees a balanced capital structure"
+    spec: prototype/e2e/journeys/critical-journeys.spec.ts
+    test: "J3 (GP underwriter): the deal snapshot shows a balanced capital structure"
+
+cohesion_bar: >
+  Across the portfolio, underwriting, and LP views the layout grid, type scale, spacing rhythm,
+  and tone are consistent; a user never feels they changed apps. Design-system tokens only.
+
+done_looks_like:
+  - "All three journeys pass; no route crashes on mount"
+  - "The LP view withholds the sponsor-only capital structure"
+
+non_goals:
+  - "Real backend persistence (MSW prototype only)"
+  - "The deal-creation/staging flow (separate epic)"
+
+criteria:
+  - id: c1
+    statement: "Every named journey passes (the behavioral spine holds)"
+    check:
+      kind: machine
+      ref: "prototype/e2e/journeys/critical-journeys.spec.ts"
+      threshold: pass
+  - id: c2
+    statement: "The route-smoke floor stays green — no route crashes on mount"
+    check:
+      kind: machine
+      ref: "prototype/e2e/smoke/routes.smoke.spec.ts"
+      threshold: pass
+  - id: c3
+    statement: "The LP role-gate withholds the sponsor-only model"
+    check:
+      kind: machine
+      ref: "journey:J2"
+      threshold: pass
+  - id: c4
+    statement: "The epic reads as one cohesive product across all stage screens"
+    check:
+      kind: evaluator
+      ref: "cohesion-bar"
+      threshold: "confidence >= 0.8 AND no Critical cohesion divergence"

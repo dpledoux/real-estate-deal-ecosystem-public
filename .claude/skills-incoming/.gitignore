@@ -1,0 +1,5 @@
+# Transient drop zone: ignore dropped skills, scans, holds, and scan logs.
+# Keep only this file and the README so the directory exists in the repo.
+*
+!.gitignore
+!README.md

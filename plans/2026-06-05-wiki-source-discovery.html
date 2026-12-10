@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan: Wiki Source Discovery + Frontier-Scan Loop (2026-06-05)</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--ink:#e6e8ec;--muted:#9aa3af;--accent:#c8956b;--line:#272b34;--ok:#5fb37a;--warn:#d9a441;--risk:#d97070;--code:#11141a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;padding:48px 20px}
+  main{max-width:900px;margin:0 auto}
+  .eyebrow{color:var(--muted);font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:28px;margin:0 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:0 0 22px}
+  h2{font-size:19px;margin:36px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  h3{font-size:15px;margin:20px 0 6px;color:var(--accent)}
+  p,li{color:var(--ink)}
+  code{background:var(--code);padding:1px 6px;border-radius:4px;font:13px/1.5 ui-monospace,Consolas,monospace;color:#d7c3a8}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:16px;overflow:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0}
+  .tag{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin-right:6px}
+  .tag.new{color:var(--accent);border-color:var(--accent)}
+  .tag.dep{color:var(--warn);border-color:var(--warn)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .risk{color:var(--risk)}
+  ul{margin:8px 0;padding-left:22px} li{margin:5px 0}
+  table{border-collapse:collapse;width:100%;margin:10px 0}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;font-size:14px;vertical-align:top}
+  th{color:var(--accent);font-weight:600}
+  nav.toc{margin:0 0 8px}
+  nav.toc a{display:inline-block;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 11px;margin:0 6px 6px 0;text-decoration:none}
+  nav.toc a:hover{color:var(--ink);border-color:var(--accent)}
+  .principle{border-left:3px solid var(--accent);padding:6px 0 6px 16px;margin:14px 0}
+  .chk{color:var(--ok);font-weight:600}
+  .new-item{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">2026-06-05 &middot; Status: Implemented 2026-06-06 (manual loop; autonomous scheduling = opt-in) &middot; frontier-tracking</p>
+  <h1>Source Discovery + the Frontier-Scan Loop</h1>
+  <p class="sub">Make the wiki <strong>know its own gaps and go fill them</strong> &mdash; the "Detect-gap + Discover" stages of the <a href="2026-06-05-wiki-frontier-brain-vision.html">frontier-brain vision</a>. A standing frontier-scan SOP plus a demand-side interrupt, discovering authoritative sources <em>beyond YouTube</em>.</p>
+  <p class="sub" style="margin-top:-12px"><span class="tag">Workspace C:\AI Projects\wiki</span><span class="tag dep">Depends on the epistemics authority model</span><span class="tag">Interactive, not factory</span></p>
+
+  <nav class="toc">
+    <a href="#ctx">01 Context</a>
+    <a href="#goals">02 Goals</a>
+    <a href="#control">03 Control structure</a>
+    <a href="#components">04 Components</a>
+    <a href="#phases">05 Phases</a>
+    <a href="#deps">06 Dependencies</a>
+    <a href="#verify">07 Verification</a>
+    <a href="#risks">08 Risks</a>
+  </nav>
+
+  <h2 id="ctx">01 &middot; Context</h2>
+  <p>Today the corpus grows only where feeders point. It has no model of its own coverage, so it can be internally tidy yet a year behind the frontier &mdash; and it's lopsided (heavy on philosophy, thin on engineering). The north star is the <strong>frontier</strong> (AI-dominant + product + design + engineering), so a "gap" is <em>where the frontier moved and we haven't caught up</em> &mdash; an external, moving denominator. This plan gives the wiki a coverage map and an active discovery loop.</p>
+  <p class="principle"><strong>The loop closes on itself:</strong> the <a href="2026-06-05-wiki-epistemics-layer.html">epistemics layer</a>'s own signals (low corroboration, unresolved conflict, staleness) <em>are</em> the weakness map. Discovery reads that dashboard and goes shopping &mdash; it isn't a separate engine.</p>
+
+  <h2 id="goals">02 &middot; Goals</h2>
+  <ul>
+    <li>&#9633; A cheap, deterministic <strong>coverage map</strong> of the corpus across the four pillars (volume &times; authority &times; recency &times; unresolved-conflict).</li>
+    <li>&#9633; A standing <strong>frontier-scan</strong> that diffs what trusted nodes publish against the corpus and enqueues gap-acquisitions, kept balanced by the coverage map.</li>
+    <li>&#9633; A <strong>demand-side interrupt</strong>: a question the wiki answers poorly fires a targeted gap-fill.</li>
+    <li>&#9633; <strong>Discover new authoritative sources beyond YouTube</strong> (blogs, papers, people) and route them into the right feeder.</li>
+    <li>&#9633; Every gap signal <strong>terminates in an action</strong> (acquire / enqueue), never a report that rots.</li>
+  </ul>
+
+  <h2 id="control">03 &middot; The control structure</h2>
+  <pre>  FRONTIER-SCAN (standing SOP / heartbeat)
+     follow AUTHORITY GRAPH (trusted nodes: Karpathy, Anthropic, top researchers)
+        -> see what they publish -> DIFF vs corpus -> enqueue acquisition
+     ^ governed by the COVERAGE MAP (keep balance: AI > product > design > eng)
+
+  DEMAND-SIDE (interrupt / event-driven)
+     a wiki query answered poorly -> enqueue a targeted gap-fill</pre>
+  <p><strong>#3 coverage-map = the steering</strong> (keeps the scan balanced); <strong>#4 authority-graph = the reach</strong> (how the scan finds what to look at, and how it bootstraps authority for brand-new sources). They are components of the one scan loop, not separate drivers. <em>(Per Donovan: "#1 is SOP and will indirectly address the rest so long as we stay balanced; #2 triggers a fill.")</em></p>
+
+  <h2 id="components">04 &middot; Components</h2>
+  <table>
+    <tr><th>Component</th><th>What it does</th><th>Cost</th></tr>
+    <tr><td><strong>Coverage map</strong></td><td>Deterministic report over <code>compiled/</code>: per-pillar volume, source-authority mix, recency, count of unresolved competing-claims. The epistemic dashboard.</td><td>Cheap / deterministic</td></tr>
+    <tr><td><strong>Frontier-scan</strong></td><td>Pull what trusted nodes recently published (their channels/blogs/X), extract concepts, diff vs corpus index &rarr; "trusted source discusses X, we have nothing" = a gap.</td><td>Detection cheap; LLM for concept-extraction</td></tr>
+    <tr><td><strong>Demand-side query log</strong></td><td>Log wiki Q&amp;A queries + a self-rated answer-quality score; weak answers become top-priority gaps.</td><td>Cheap</td></tr>
+    <tr><td><strong>Authority-graph discovery</strong></td><td>Use the <strong>X/Twitter MCP</strong> + watcher metadata to surface NEW candidate sources (who trusted people cite/follow); bootstrap their authority externally (who-cites-whom), then vet via the epistemics layer.</td><td>LLM for vetting</td></tr>
+    <tr><td><strong>Acquisition router</strong></td><td>Route an enqueued gap to the right feeder: a YouTube channel &rarr; the <a href="2026-06-05-youtube-channel-wiki-watcher.html">watcher</a> watchlist; a blog &rarr; a blog feeder; a paper/one-off &rarr; the <code>deep-research</code> skill.</td><td>Reuses existing feeders</td></tr>
+  </table>
+
+  <h2 id="phases">05 &middot; Implementation phases</h2>
+
+  <h3>P1 &middot; Coverage map (deterministic)</h3>
+  <p>A pure script over <code>compiled/</code> emitting per-pillar {volume, authority-mix, recency, unresolved-conflict count}. The self-awareness substrate; no LLM.</p>
+  <p><span class="chk">Checkpoint:</span> a coverage-map artifact shows the four-pillar balance and names the weak spots (reproduces "thin on engineering, heavy on philosophy" as data).</p>
+
+  <h3>P2 &middot; Frontier-scan heartbeat (SOP)</h3>
+  <p>A standing job: pull trusted-node recent output, extract concepts, diff vs the corpus index, enqueue ranked gap-acquisitions; the coverage map weights the ranking toward under-covered pillars. <strong>Cadence (<code>scan_cadence</code>) and a per-cycle acquisition cap are first-class config knobs</strong> &mdash; dial the speed of new-info search up for currency, down for budget. Each run appends to the shared usage ledger; an optional <strong>cost governor</strong> auto-throttles cadence if usage trends hot (sensor&rarr;actuator). See the <a href="2026-06-05-wiki-frontier-brain-vision.html#cost">vision's cost posture</a>.</p>
+  <p><span class="chk">Checkpoint:</span> the scan emits a ranked acquisition queue; a concept a trusted node is discussing that we lack appears as a top item.</p>
+
+  <h3>P3 &middot; Demand-side query capture (interrupt)</h3>
+  <p>Capture wiki queries + a self-rated answer quality; a poorly-answered query enqueues a targeted fill (highest priority &mdash; it's tied to real use).</p>
+  <p><span class="chk">Checkpoint:</span> a deliberately under-covered question, asked of the wiki, produces a logged low-quality answer and an enqueued targeted fill.</p>
+
+  <h3>P4 &middot; Authority-graph discovery (new sources beyond YouTube)</h3>
+  <p class="risk"><strong>Superseded by &sect;09 (2026-06-06):</strong> the X-MCP authority-graph crawl below is <strong>infeasible</strong> &mdash; the installed X MCP is fetch-by-URL only (no search / follow-graph / timeline). The feasible reframe is <strong>corpus-mined</strong> authority discovery; see the Addendum.</p>
+  <p>Use the X MCP + watcher metadata to surface candidate <em>new</em> sources (who the trusted nodes cite/follow); bootstrap authority via who-cites-whom (the new-source cold-start problem), then vet through the epistemics authority model before adding.</p>
+  <p><span class="chk">Checkpoint:</span> a new authoritative source (e.g. a blog or person) is proposed with an authority rationale; on approval it's added to a feeder. Low-confidence adds go through Telegram veto.</p>
+
+  <h3>P5 &middot; Acquisition router + non-YouTube feeders</h3>
+  <p>Route an enqueued gap to the right feeder; add the feeders discovery needs that don't exist yet (a generalized blog feeder; <code>deep-research</code> for papers/one-offs). Every enqueued gap ends in <code>raw/_inbox/</code> material &rarr; the existing compile pipeline takes over.</p>
+  <p><span class="chk">Checkpoint:</span> an enqueued gap of each type (channel / blog / paper) results in raw material landing in <code>_inbox</code> and compiling.</p>
+
+  <h2 id="deps">06 &middot; Dependencies &amp; sequencing</h2>
+  <ul>
+    <li><span class="tag dep">hard dep</span> <strong>P4 needs the epistemics authority model</strong> (<a href="2026-06-05-wiki-epistemics-layer.html">plan 2</a>, P2) &mdash; "is this candidate source authoritative?" is an epistemics question. P1&ndash;P3 can start earlier (they read corpus stats + queries).</li>
+    <li><span class="tag dep">soft dep</span> Acquisition (P5) reuses the <a href="2026-06-05-youtube-channel-wiki-watcher.html">watcher</a> (channels) and wants a blog feeder (the watcher plan's Part 2 deterministic blog refactor is the seed).</li>
+    <li><strong>Order overall:</strong> watcher &rarr; epistemics &rarr; discovery. This plan is <strong>3rd</strong>.</li>
+  </ul>
+
+  <h2 id="verify">07 &middot; Verification</h2>
+  <ul>
+    <li><span class="ok">Coverage map</span> reproduces a known imbalance as data; deterministic + cheap (no LLM).</li>
+    <li><span class="ok">Frontier-scan</span> surfaces a real gap (a trusted-node concept absent from the corpus) into the queue.</li>
+    <li><span class="ok">Demand-side</span> turns a poorly-answered query into an enqueued fill.</li>
+    <li><span class="ok">Discovery</span> proposes a genuinely new authoritative source with rationale; vetting rejects a low-authority/echo candidate.</li>
+    <li><span class="ok">No dead-ends</span> &mdash; every gap signal terminates in an enqueued acquisition, not a report.</li>
+    <li><span class="ok">Cost</span> &mdash; detection deterministic; LLM only for concept-extraction + vetting.</li>
+  </ul>
+
+  <h2 id="risks">08 &middot; Risks &amp; mitigations</h2>
+  <table>
+    <tr><th>Risk</th><th>Mitigation</th></tr>
+    <tr><td>Discovery sprawls the corpus (chases everything)</td><td>The coverage map's four-pillar balance is the governor; frontier north-star bounds it; acquisitions are ranked, capped per cycle.</td></tr>
+    <tr><td>New-source authority cold-start (no corpus history)</td><td>External signal (who-cites-whom among trusted nodes) + provisional incubation in the epistemics layer; never trust a new source by default.</td></tr>
+    <tr><td>Self-rated answer quality is unreliable (demand-side)</td><td>Start coarse (binary "answered well / poorly"); refine later; it's a priority hint, not a gate.</td></tr>
+    <tr><td>X MCP / scan cost &amp; rate limits</td><td>Cheap deterministic detection; LLM only on candidates; heartbeat cadence tuned; reuse the watcher's zero-token-fetch discipline.</td></tr>
+    <tr><td>Auto-adding a bad source</td><td>Telegram veto for low-confidence adds (auto-heal + human-in-loop for the uncertain residue).</td></tr>
+  </table>
+
+  <h2 id="p4-addendum">09 &middot; Addendum (2026-06-06): the feasible P4 &mdash; corpus-mined authority discovery</h2>
+  <p><strong>Why this addendum:</strong> the original P4 assumed an X authority-graph crawl. The installed X MCP is <strong>read-only, fetch-by-URL</strong> (<code>get_tweet</code> / <code>get_thread</code> / <code>get_media</code>) &mdash; no search, no follow-graph, no timeline traversal &mdash; so it can only fetch URLs you <em>already have</em>, which is the opposite of discovery. X-graph traversal is therefore infeasible with current tooling. But the authority graph we need is already in our possession: <strong>our trusted sources constantly name other sources inside the content we ingest.</strong> Mine that.</p>
+  <p class="principle"><strong>The reframe:</strong> a guest, an interview, a citation, a "go follow X" inside content from a trusted node is a <em>stronger</em> endorsement than a follow &mdash; and it costs no API. <strong>The corpus IS the authority graph.</strong></p>
+
+  <h3>Mechanism</h3>
+  <ul>
+    <li><strong>1. Extract mentions.</strong> Over ingested raw/compiled content, pull the entities our sources name: <code>@handles</code>, URLs (YouTube / Substack / blog / arXiv), and guest names (the <code>"&hellip; | Name"</code> title pattern &mdash; e.g. the Josh Pigford interview). Deterministic for handles/URLs/titles; an LLM pass later for names in prose.</li>
+    <li><strong>2. Build the mention graph.</strong> Edge = <em>mentioner</em> (a source whose authority tier we know, from <code>config/source-authority.yaml</code>) &rarr; <em>mentioned entity</em>. Weight each mention by the mentioner's authority (a mention by Karpathy &gt; by an unknown).</li>
+    <li><strong>3. Rank candidates (independence-weighted).</strong> <code>score = sum(mentioner_authority) &times; distinct_independent_mentioners</code>, scoped to the pillar of the mentioning context. <strong>Distinct mentioners is the load-bearing bit</strong> &mdash; named by 3 different trusted sources &gt; 3&times; by one (the same de-echoed independence rule as the epistemics layer). Drop entities already followed / in-corpus (not <em>new</em>).</li>
+    <li><strong>4. Resolve to a feed.</strong> Map a top candidate to an actual feed &mdash; a YouTube handle via <code>yt-dlp --print channel_id</code>, a blog/Substack URL, an arXiv author. <em>(The X MCP CAN help here: once discovery has produced a candidate's profile/post URL, <code>get_tweet</code>/<code>get_thread</code> enriches them &mdash; fetch-by-URL is fine once you already have the URL.)</em></li>
+    <li><strong>5. Vet + acquire.</strong> Run the candidate through the epistemics authority model (mentioned-by-trusted is a real prior; still enters <em>provisional</em>). Surface the top few for approval (Telegram veto / a report); on approval add to <code>youtube-channels.yaml</code> or a blog feed &mdash; the watcher then auto-ingests them. <strong>Loop closed.</strong></li>
+  </ul>
+
+  <h3>Why it beats the X-graph version</h3>
+  <ul>
+    <li><strong>Feasible now</strong> &mdash; uses content we already own; no X API, paid tier, or rate limits.</li>
+    <li><strong>Stronger signal</strong> &mdash; an interview/citation is skin-in-the-game endorsement, not a cheap follow.</li>
+    <li><strong>Independence built in</strong> &mdash; distinct-mentioner counting is the same anti-rabble rule as the epistemics layer.</li>
+    <li><strong>Mostly deterministic</strong> &mdash; handles/URLs/titles are regex; LLM only for prose-name extraction + final vetting.</li>
+  </ul>
+
+  <h3>Phasing &amp; checkpoints</h3>
+  <ul>
+    <li><strong>P4a (deterministic) &mdash; BUILT 2026-06-07 (<code>6a42ae0</code>):</strong> extract handles/URLs/title-guests across the corpus, weight by mentioner authority &times; distinct mentioners, rank, drop already-followed &rarr; <code>compiled/.discovery-candidates.md</code> (26 candidates; Josh Pigford / Ryan Carson / Alex Albert surfaced). <span class="chk">Checkpoint:</span> a known case surfaces &mdash; e.g. Josh Pigford / Ryan Carson (named in the Peter Yang interviews) appear as product/engineering candidates. Zero/low token.</li>
+    <li><strong>P4b (LLM enrichment):</strong> an LLM pass extracts named people/sources from prose (higher recall) + vets candidates via the epistemics model. Opt-in cost.</li>
+    <li><strong>P4c (acquire):</strong> resolve top candidate &rarr; feed; veto; on approval add to a feed (= P5 router). The watcher ingests it; coverage rises next cycle.</li>
+  </ul>
+
+  <h3>Risks</h3>
+  <table>
+    <tr><th>Risk</th><th>Mitigation</th></tr>
+    <tr><td>Name disambiguation (same name, different people)</td><td>Prefer handles/URLs (unique); use the mentioning context; surface ambiguous ones for human resolution.</td></tr>
+    <tr><td>Mention &ne; endorsement (could be criticism)</td><td>Start with frequency &times; authority; add light sentiment later; provisional incubation guards a bad add.</td></tr>
+    <tr><td>Self-promotion / the mentioner's own handles</td><td>Exclude a mentioner's own entities from its outgoing edges.</td></tr>
+    <tr><td>Name &rarr; feed resolution fails (no channel / ambiguous)</td><td>Surface for human resolution; deep-research can find the right feed; skip cleanly if none.</td></tr>
+  </table>
+
+  <h2>Build &amp; next</h2>
+  <p>Built <strong>in the wiki</strong>, interactive. Sequence <strong>after</strong> the epistemics layer (P4 needs its authority model). P1&ndash;P3 (coverage map, scan, demand-side) are the cheap, high-value start; P4&ndash;P5 (discovery + new feeders) follow. To execute later: <code>/execute plans\2026-06-05-wiki-source-discovery.html</code>.</p>
+</main>
+</body>
+</html>

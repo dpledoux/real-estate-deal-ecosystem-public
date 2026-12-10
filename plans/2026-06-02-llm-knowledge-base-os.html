@@ -1,0 +1,2359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM Knowledge Base OS — Adoption Plan</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f0e;
+    --surface: #1a1a18;
+    --surface2: #222220;
+    --surface3: #2a2a28;
+    --border: #333330;
+    --border2: #3e3e3a;
+    --text: #e8e6e0;
+    --muted: #888880;
+    --dim: #555550;
+    --coral: #e8714a;
+    --coral-dim: #c45d38;
+    --coral-bg: rgba(232,113,74,0.12);
+    --coral-border: rgba(232,113,74,0.3);
+    --green: #5a9e6f;
+    --green-bg: rgba(90,158,111,0.12);
+    --green-border: rgba(90,158,111,0.3);
+    --amber: #c4903e;
+    --amber-bg: rgba(196,144,62,0.12);
+    --amber-border: rgba(196,144,62,0.3);
+    --red: #c45050;
+    --red-bg: rgba(196,80,80,0.12);
+    --red-border: rgba(196,80,80,0.3);
+    --blue: #5a8fb0;
+    --blue-bg: rgba(90,143,176,0.12);
+    --blue-border: rgba(90,143,176,0.3);
+    --purple: #8b72b8;
+    --purple-bg: rgba(139,114,184,0.12);
+    --purple-border: rgba(139,114,184,0.3);
+    --font: system-ui, -apple-system, 'Inter', sans-serif;
+    --mono: ui-monospace, 'Cascadia Code', 'JetBrains Mono', monospace;
+    --radius: 8px;
+    --radius-sm: 4px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    font-size: 15px;
+  }
+
+  /* ── Layout ── */
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+  /* ── Hero ── */
+  .hero {
+    background: linear-gradient(135deg, #141412 0%, #1e1c18 50%, #16140f 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 64px 0 56px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(232,113,74,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: 30%;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(90,143,176,0.05) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 20px;
+    font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .status-badge {
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .status-draft { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .status-approved { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .hero h1 {
+    font-size: clamp(28px, 4vw, 48px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #e8e6e0 0%, #c4b89a 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-lede {
+    font-size: 17px;
+    color: #b8b4a8;
+    max-width: 680px;
+    line-height: 1.6;
+    margin-bottom: 28px;
+  }
+  .meta-strip {
+    display: flex; flex-wrap: wrap; gap: 20px;
+    font-size: 13px; color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 20px;
+    margin-top: 4px;
+  }
+  .meta-strip span strong { color: var(--text); }
+
+  /* ── Nav ── */
+  .sticky-nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(15,15,14,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 0;
+  }
+  .nav-inner {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    max-width: 1100px; margin: 0 auto; padding: 0 24px;
+  }
+  .nav-chip {
+    padding: 4px 12px; border-radius: 20px;
+    font-size: 12px; font-weight: 500;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .nav-chip:hover { color: var(--text); border-color: var(--border2); background: var(--surface); }
+  .nav-chip.active { color: var(--coral); border-color: var(--coral-border); background: var(--coral-bg); }
+
+  /* ── Sections ── */
+  section {
+    padding: 56px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  section:last-child { border-bottom: none; }
+  .section-eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--coral);
+    margin-bottom: 8px;
+  }
+  h2 {
+    font-size: 26px; font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 24px;
+    color: var(--text);
+  }
+  h3 {
+    font-size: 17px; font-weight: 600;
+    color: var(--text);
+    margin-bottom: 12px; margin-top: 28px;
+  }
+  h3:first-child { margin-top: 0; }
+  p { color: #c8c4b8; margin-bottom: 14px; }
+  p:last-child { margin-bottom: 0; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px;
+    margin-bottom: 16px;
+  }
+  .card-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px; margin-top: 8px;
+  }
+  .card-sm { padding: 18px; }
+
+  /* ── Quotes ── */
+  .quote-block {
+    background: var(--surface2);
+    border-left: 3px solid var(--coral);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 20px 24px;
+    margin: 20px 0;
+    position: relative;
+  }
+  .quote-block blockquote {
+    font-style: italic; color: #d0ccc0;
+    font-size: 15px; line-height: 1.7;
+    margin-bottom: 10px;
+  }
+  .quote-cite {
+    font-size: 12px; color: var(--muted);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .quote-cite .handle { color: var(--coral); font-weight: 600; }
+  .quote-cite .metrics { color: var(--dim); }
+
+  /* ── Tags ── */
+  .tag {
+    display: inline-block;
+    padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .tag.new { background: var(--coral-bg); color: var(--coral); border: 1px solid var(--coral-border); }
+  .tag.installed { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .tag.risk { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .tag.amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .tag.blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
+  .tag.purple { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
+  .tag.todo { background: var(--surface3); color: var(--muted); border: 1px solid var(--border); }
+
+  /* ── Tables ── */
+  .table-wrap { overflow-x: auto; margin-top: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th {
+    text-align: left; padding: 10px 14px;
+    background: var(--surface2); color: var(--muted);
+    font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 11px 14px; border-bottom: 1px solid var(--border);
+    color: #c8c4b8; vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  td strong { color: var(--text); }
+  td code {
+    font-family: var(--mono); font-size: 12px;
+    background: var(--surface3); padding: 2px 6px;
+    border-radius: var(--radius-sm); color: #c8c4b8;
+  }
+
+  /* ── Phases ── */
+  .phase-list { margin-top: 8px; }
+  .phase {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px;
+    margin-bottom: 16px;
+    position: relative; overflow: hidden;
+  }
+  .phase::before {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 3px; height: 100%;
+  }
+  .phase.p0::before { background: var(--blue); }
+  .phase.p1::before { background: var(--coral); }
+  .phase.p2::before { background: var(--amber); }
+  .phase.p3::before { background: var(--green); }
+  .phase.p4::before { background: var(--purple); }
+  .phase-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .phase-badge {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    padding: 4px 10px; border-radius: 20px;
+    flex-shrink: 0;
+  }
+  .phase.p0 .phase-badge { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
+  .phase.p1 .phase-badge { background: var(--coral-bg); color: var(--coral); border: 1px solid var(--coral-border); }
+  .phase.p2 .phase-badge { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .phase.p3 .phase-badge { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .phase.p4 .phase-badge { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
+  .phase-title { font-size: 17px; font-weight: 600; color: var(--text); }
+  .phase-meta { font-size: 13px; color: var(--muted); margin-left: auto; flex-shrink: 0; }
+  .phase ul { list-style: none; margin: 8px 0; }
+  .phase li {
+    padding: 4px 0 4px 20px;
+    position: relative; color: #c8c4b8; font-size: 14px;
+  }
+  .phase li::before {
+    content: '→';
+    position: absolute; left: 0;
+    color: var(--dim);
+  }
+  .checkpoint {
+    margin-top: 14px; padding: 10px 14px;
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    font-size: 13px; color: var(--green);
+    border-left: 2px solid var(--green);
+  }
+  .checkpoint strong { color: var(--green); }
+
+  /* ── File tree ── */
+  .file-tree {
+    font-family: var(--mono); font-size: 13px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 24px;
+    line-height: 2;
+    overflow-x: auto;
+  }
+  .file-tree .dir { color: var(--blue); font-weight: 600; }
+  .file-tree .file { color: #c8c4b8; }
+  .file-tree .new-item { color: var(--coral); font-weight: 600; }
+  .file-tree .comment { color: var(--dim); font-style: italic; font-family: var(--font); font-size: 12px; }
+  .file-tree .existing { color: var(--green); }
+
+  /* ── Callout ── */
+  .callout {
+    padding: 16px 20px; border-radius: var(--radius);
+    margin: 16px 0; font-size: 14px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .callout.info { background: var(--blue-bg); border: 1px solid var(--blue-border); color: #b8d4e8; }
+  .callout.warn { background: var(--amber-bg); border: 1px solid var(--amber-border); color: #e8d0a8; }
+  .callout.danger { background: var(--red-bg); border: 1px solid var(--red-border); color: #e8b8b8; }
+  .callout.success { background: var(--green-bg); border: 1px solid var(--green-border); color: #b8e0c8; }
+  .callout-icon { font-size: 16px; flex-shrink: 0; line-height: 1.5; }
+
+  /* ── Source comparison ── */
+  .source-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 16px; margin-top: 16px;
+  }
+  @media (max-width: 700px) { .source-grid { grid-template-columns: 1fr; } }
+  .source-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .source-card.karpathy { border-color: var(--coral-border); }
+  .source-card.monokern { border-color: var(--blue-border); }
+  .source-header {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 14px;
+  }
+  .source-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px; flex-shrink: 0;
+  }
+  .karpathy .source-avatar { background: var(--coral-bg); color: var(--coral); border: 1px solid var(--coral-border); }
+  .monokern .source-avatar { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
+  .source-name { font-weight: 600; font-size: 15px; }
+  .source-handle { font-size: 12px; color: var(--muted); }
+  .source-stat {
+    font-size: 11px; color: var(--muted); margin-left: auto; text-align: right;
+  }
+  .source-stat .big { display: block; font-size: 16px; font-weight: 700; color: var(--text); }
+  .source-points { list-style: none; }
+  .source-points li {
+    padding: 6px 0 6px 18px; position: relative;
+    font-size: 13px; color: #c8c4b8;
+    border-bottom: 1px solid var(--border);
+  }
+  .source-points li:last-child { border-bottom: none; }
+  .source-points li::before { content: '•'; position: absolute; left: 0; color: var(--dim); }
+  .source-points li strong { color: var(--text); }
+
+  /* ── Architecture diagram ── */
+  .arch-diagram {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 32px;
+    margin: 20px 0;
+    overflow-x: auto;
+  }
+  .arch-flow {
+    display: flex; align-items: center; gap: 0;
+    justify-content: center; flex-wrap: nowrap;
+    min-width: 600px;
+  }
+  .arch-node {
+    background: var(--surface3); border: 1px solid var(--border2);
+    border-radius: var(--radius); padding: 14px 18px;
+    text-align: center; flex-shrink: 0;
+    min-width: 110px;
+  }
+  .arch-node .node-icon { font-size: 20px; margin-bottom: 4px; }
+  .arch-node .node-label { font-size: 12px; font-weight: 600; color: var(--text); }
+  .arch-node .node-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .arch-node.highlight { border-color: var(--coral-border); background: var(--coral-bg); }
+  .arch-node.highlight .node-label { color: var(--coral); }
+  .arch-arrow {
+    font-size: 18px; color: var(--dim); padding: 0 8px;
+    flex-shrink: 0;
+  }
+  .arch-arrow.feedback { color: var(--green); }
+  .arch-loop {
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px; margin-top: 20px;
+    font-size: 13px; color: var(--green);
+    border-top: 1px dashed var(--border);
+    padding-top: 16px;
+  }
+
+  /* ── Pros/Cons ── */
+  .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  @media (max-width: 700px) { .pros-cons { grid-template-columns: 1fr; } }
+  .pros-block, .cons-block {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .pros-block { border-top: 3px solid var(--green); }
+  .cons-block { border-top: 3px solid var(--red); }
+  .block-header {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; margin-bottom: 14px;
+  }
+  .pros-block .block-header { color: var(--green); }
+  .cons-block .block-header { color: var(--red); }
+  .pc-list { list-style: none; }
+  .pc-list li {
+    padding: 8px 0 8px 24px; position: relative;
+    font-size: 13px; color: #c8c4b8;
+    border-bottom: 1px solid var(--border);
+    line-height: 1.5;
+  }
+  .pc-list li:last-child { border-bottom: none; }
+  .pc-list li::before {
+    position: absolute; left: 0; top: 8px;
+    font-size: 14px; font-weight: 700;
+  }
+  .pros-block .pc-list li::before { content: '+'; color: var(--green); }
+  .cons-block .pc-list li::before { content: '−'; color: var(--red); }
+  .pc-list li strong { color: var(--text); display: block; margin-bottom: 2px; }
+  .pc-list .severity {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; margin-left: 6px;
+    padding: 1px 5px; border-radius: 3px;
+  }
+  .severity.high { background: var(--red-bg); color: var(--red); }
+  .severity.med { background: var(--amber-bg); color: var(--amber); }
+  .severity.low { background: var(--green-bg); color: var(--green); }
+
+  /* ── Editable section ── */
+  .editable-block {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; margin-top: 20px;
+  }
+  .editable-block h3 { margin-top: 0; }
+  .hint { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .toggle-row {
+    display: grid;
+    grid-template-columns: 24px 1fr 2fr 60px;
+    gap: 10px; align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-row input[type="checkbox"] {
+    width: 16px; height: 16px; accent-color: var(--coral); cursor: pointer;
+  }
+  .toggle-row input[type="text"] {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 6px 10px;
+    color: var(--text); font-size: 13px; font-family: var(--font);
+    width: 100%;
+  }
+  .toggle-row input[type="text"]:focus { outline: 1px solid var(--coral); border-color: var(--coral); }
+  .priority { font-size: 11px; font-weight: 700; text-align: center; padding: 3px 6px; border-radius: 4px; }
+  .priority.P0 { background: var(--red-bg); color: var(--red); }
+  .priority.P1 { background: var(--coral-bg); color: var(--coral); }
+  .priority.P2 { background: var(--amber-bg); color: var(--amber); }
+  .priority.P3 { background: var(--blue-bg); color: var(--blue); }
+  .summary-out {
+    width: 100%; height: 160px; margin-top: 16px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px;
+    color: var(--text); font-family: var(--mono); font-size: 12px;
+    resize: vertical;
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    padding: 10px 20px; border-radius: var(--radius-sm);
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    border: none; transition: all 0.15s;
+  }
+  .btn-primary {
+    background: var(--coral); color: white;
+  }
+  .btn-primary:hover { background: var(--coral-dim); }
+  .btn-ghost {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border2); }
+
+  /* ── Verification ── */
+  .check-list { list-style: none; margin-top: 12px; }
+  .check-list li {
+    padding: 8px 0 8px 28px; position: relative;
+    font-size: 14px; color: #c8c4b8;
+    border-bottom: 1px solid var(--border);
+  }
+  .check-list li:last-child { border-bottom: none; }
+  .check-list li::before {
+    content: '○';
+    position: absolute; left: 0; color: var(--dim); font-size: 14px;
+  }
+  .check-list li code {
+    font-family: var(--mono); font-size: 12px;
+    background: var(--surface3); padding: 2px 6px; border-radius: 3px;
+  }
+
+  /* ── Next session ── */
+  .next-session {
+    background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%);
+    border: 1px solid var(--coral-border);
+    border-radius: var(--radius); padding: 28px;
+  }
+  .first-prompt {
+    margin-top: 16px;
+    background: var(--surface3); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 14px 18px;
+    font-family: var(--mono); font-size: 13px; color: var(--coral);
+    line-height: 1.6;
+  }
+
+  /* ── Utility ── */
+  code {
+    font-family: var(--mono); font-size: 12px;
+    background: var(--surface3); padding: 2px 6px;
+    border-radius: var(--radius-sm); color: #c8c4b8;
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+  details { margin: 12px 0; }
+  summary {
+    cursor: pointer; font-weight: 600; font-size: 14px;
+    padding: 10px 14px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    color: var(--text); list-style: none;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  summary::after { content: '▸'; color: var(--muted); transition: transform 0.2s; }
+  details[open] summary::after { transform: rotate(90deg); }
+  details[open] summary { border-bottom-radius: 0; }
+  .details-body {
+    border: 1px solid var(--border); border-top: none;
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    padding: 16px;
+    background: var(--surface);
+  }
+  /* ── Workflows ── */
+  .wf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 8px; }
+  @media (max-width: 800px) { .wf-grid { grid-template-columns: 1fr; } }
+  .wf-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+  }
+  .wf-header {
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .wf-icon { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+  .wf-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .wf-subtitle { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .wf-steps { padding: 0; }
+  .wf-step {
+    display: grid;
+    grid-template-columns: 22px 72px 1fr auto;
+    gap: 10px; align-items: start;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .wf-step:last-child { border-bottom: none; }
+  .wf-step:nth-child(odd) { background: rgba(255,255,255,0.012); }
+  .wf-num {
+    font-size: 10px; font-weight: 700; color: var(--dim);
+    padding-top: 2px; font-family: var(--mono);
+  }
+  .wf-actor {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; padding: 3px 7px; border-radius: 4px;
+    text-align: center; flex-shrink: 0; align-self: flex-start;
+    white-space: nowrap;
+  }
+  .wf-actor.human { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
+  .wf-actor.ai { background: var(--coral-bg); color: var(--coral); border: 1px solid var(--coral-border); }
+  .wf-actor.both { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .wf-action { color: #c8c4b8; line-height: 1.5; padding-top: 1px; }
+  .wf-action strong { color: var(--text); display: block; margin-bottom: 1px; }
+  .wf-tool {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.04em;
+    padding: 3px 7px; border-radius: 4px;
+    background: var(--surface3); color: var(--muted);
+    border: 1px solid var(--border); white-space: nowrap;
+    align-self: flex-start; flex-shrink: 0;
+  }
+  .wf-note {
+    margin: 0 16px 12px; padding: 8px 12px;
+    background: var(--surface2); border-radius: var(--radius-sm);
+    font-size: 12px; color: var(--muted);
+    border-left: 2px solid var(--border2);
+  }
+  .wf-full { grid-template-columns: 1fr 1fr; }
+  /* ── Auto badge on workflow steps ── */
+  .wf-step.auto-step { background: rgba(90,158,111,0.05); }
+  .wf-step.auto-step .wf-num::after {
+    content: '⚡'; display: block; font-size: 9px; color: var(--green); margin-top: 1px;
+  }
+  .auto-badge {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.06em;
+    padding: 2px 5px; border-radius: 3px;
+    background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border);
+    text-transform: uppercase; display: inline-block; margin-left: 4px; vertical-align: middle;
+  }
+  /* ── Workflow topology ── */
+  .topo-wrap {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px 24px; margin-top: 24px;
+    overflow-x: auto;
+  }
+  .topo-diagram {
+    display: grid;
+    grid-template-columns: 200px 1fr 180px 1fr 200px;
+    gap: 0; align-items: center;
+    min-width: 700px;
+  }
+  .topo-ingest-col { display: flex; flex-direction: column; gap: 8px; }
+  .topo-wf-pill {
+    background: var(--surface3); border: 1px solid var(--border2);
+    border-radius: var(--radius); padding: 9px 14px;
+    font-size: 12px; font-weight: 600; color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .topo-wf-pill .wf-label { color: var(--muted); font-weight: 400; font-size: 11px; display: block; }
+  .topo-wf-pill.wf1 { border-left: 3px solid var(--blue); }
+  .topo-wf-pill.wf2 { border-left: 3px solid var(--coral); }
+  .topo-wf-pill.wf3 { border-left: 3px solid var(--amber); }
+  .topo-wf-pill.wf6 { border-left: 3px solid var(--green); }
+  .topo-wf-pill.wf5 { border-left: 3px solid var(--purple); min-height: 100px; align-items: flex-start; }
+  .topo-arrows-col {
+    display: flex; flex-direction: column; gap: 8px;
+    align-items: center; padding: 0 12px;
+  }
+  .topo-arrow-row {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 10px; color: var(--dim); white-space: nowrap; width: 100%;
+  }
+  .topo-arrow-line {
+    flex: 1; height: 1px; background: var(--border2);
+    position: relative;
+  }
+  .topo-arrow-line::after {
+    content: '▶'; position: absolute; right: -6px; top: -7px;
+    font-size: 10px; color: var(--border2);
+  }
+  .topo-arrow-label { font-size: 10px; color: var(--dim); font-family: var(--mono); }
+  .topo-hub-col { display: flex; justify-content: center; }
+  .topo-hub-box {
+    background: linear-gradient(135deg, var(--coral-bg), rgba(232,113,74,0.2));
+    border: 2px solid var(--coral-border);
+    border-radius: var(--radius); padding: 20px 16px;
+    text-align: center; min-width: 140px;
+  }
+  .topo-hub-box .hub-icon { font-size: 24px; margin-bottom: 6px; }
+  .topo-hub-box .hub-label { font-size: 13px; font-weight: 700; color: var(--coral); }
+  .topo-hub-box .hub-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .topo-hub-box .hub-tag { margin-top: 8px; }
+  .topo-query-col { display: flex; flex-direction: column; gap: 10px; }
+  .topo-feedback-note {
+    font-size: 11px; color: var(--purple);
+    background: var(--purple-bg); border: 1px solid var(--purple-border);
+    border-radius: var(--radius-sm); padding: 8px 12px; line-height: 1.5;
+  }
+  .topo-feedback-note strong { color: var(--purple); display: block; margin-bottom: 2px; }
+  .topo-loop-note {
+    font-size: 11px; color: var(--green);
+    background: var(--green-bg); border: 1px solid var(--green-border);
+    border-radius: var(--radius-sm); padding: 8px 12px; line-height: 1.5;
+    margin-top: 4px;
+  }
+  .topo-loop-note strong { color: var(--green); display: block; margin-bottom: 2px; }
+  .right-arrows-col { padding: 0 12px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .right-arrow-row { display: flex; align-items: center; gap: 6px; width: 100%; }
+  .right-arrow-feedback { color: var(--purple); font-size: 10px; white-space: nowrap; }
+  .right-arrow-line-feedback {
+    flex: 1; height: 1px; background: var(--purple-border);
+    position: relative;
+  }
+  .right-arrow-line-feedback::after {
+    content: '▶'; position: absolute; right: -6px; top: -7px;
+    font-size: 10px; color: var(--purple);
+  }
+  .right-arrow-line-out {
+    flex: 1; height: 1px; background: var(--green-border);
+    position: relative;
+  }
+  .right-arrow-line-out::after {
+    content: '▶'; position: absolute; right: -6px; top: -7px;
+    font-size: 10px; color: var(--green);
+  }
+
+  /* ── WF deep dive ── */
+  .wf-deepdive {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); margin-top: 24px; overflow: hidden;
+  }
+  .wf-deepdive-header {
+    background: linear-gradient(135deg, var(--surface2), var(--surface3));
+    padding: 20px 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; gap: 14px;
+  }
+  .deepdive-icon { font-size: 28px; flex-shrink: 0; }
+  .deepdive-title { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .deepdive-sub { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .wf-deepdive-body { padding: 24px; }
+  .approved-yaml {
+    font-family: var(--mono); font-size: 12px; line-height: 1.8;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 16px 20px;
+    margin: 14px 0; overflow-x: auto;
+    color: #c8c4b8;
+  }
+  .yaml-key { color: var(--coral); }
+  .yaml-val { color: var(--green); }
+  .yaml-comment { color: var(--dim); font-style: italic; }
+  .yaml-str { color: var(--blue); }
+  .flow-steps {
+    display: flex; gap: 0; flex-wrap: nowrap; overflow-x: auto;
+    align-items: stretch; margin: 16px 0;
+  }
+  .flow-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px;
+    min-width: 140px; flex-shrink: 0; text-align: center;
+    font-size: 12px;
+  }
+  .flow-box .fb-icon { font-size: 18px; margin-bottom: 4px; }
+  .flow-box .fb-label { font-weight: 600; color: var(--text); font-size: 12px; margin-bottom: 2px; }
+  .flow-box .fb-sub { color: var(--muted); font-size: 11px; }
+  .flow-box.auto { border-color: var(--green-border); background: var(--green-bg); }
+  .flow-box.auto .fb-label { color: var(--green); }
+  .flow-box.human { border-color: var(--blue-border); background: var(--blue-bg); }
+  .flow-box.human .fb-label { color: var(--blue); }
+  .flow-arrow-v { display: flex; align-items: center; padding: 0 6px; color: var(--dim); font-size: 16px; flex-shrink: 0; }
+
+  /* ── Resolved decisions ── */
+  .decision-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  @media (max-width: 700px) { .decision-grid { grid-template-columns: 1fr; } }
+  .decision-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px;
+    border-left: 3px solid var(--green);
+  }
+  .decision-q { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .decision-a { font-size: 14px; font-weight: 600; color: var(--green); margin-bottom: 4px; }
+  .decision-why { font-size: 12px; color: #c8c4b8; line-height: 1.5; }
+
+  .callout-youtube {
+    background: linear-gradient(135deg, var(--blue-bg), var(--coral-bg));
+    border: 1px solid var(--blue-border);
+    border-radius: var(--radius); padding: 20px 24px; margin: 20px 0;
+  }
+
+  .karpathy-rule {
+    background: linear-gradient(135deg, var(--coral-bg), transparent);
+    border: 1px solid var(--coral-border);
+    border-radius: var(--radius);
+    padding: 20px 24px; margin: 20px 0;
+  }
+  .karpathy-rule-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--coral); margin-bottom: 8px;
+  }
+  .karpathy-rule-text {
+    font-size: 16px; font-weight: 600; color: var(--text);
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Hero ── -->
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-eyebrow">
+      <span>2026-06-02</span>
+      <span class="status-badge status-draft">Draft</span>
+      <span>Working OS Layer</span>
+    </div>
+    <h1>LLM Knowledge Base OS</h1>
+    <p class="hero-lede">
+      Adopting Karpathy's compounding wiki architecture across all projects — a personal cognition amplifier that gets smarter every session, not just a note-taking add-on.
+    </p>
+    <div class="meta-strip">
+      <span><strong>Owner:</strong> Donovan Pledoux</span>
+      <span><strong>Workspace:</strong> C:\AI Projects\wiki\</span>
+      <span><strong>Stack:</strong> Claude Code · Obsidian · Markdown wiki · CLI tools</span>
+      <span><strong>Sources:</strong> @karpathy (21M views) · @monokern (349K views)</span>
+      <span><strong>Scope:</strong> Above all projects — OS-level</span>
+    </div>
+  </div>
+</header>
+
+<!-- ── Sticky Nav ── -->
+<nav class="sticky-nav">
+  <div class="nav-inner">
+    <a href="#s01" class="nav-chip">§01 Context</a>
+    <a href="#s02" class="nav-chip">§02 Goals</a>
+    <a href="#s03" class="nav-chip">§03 Architecture</a>
+    <a href="#s03b" class="nav-chip">§03b Workflows</a>
+    <a href="#s04" class="nav-chip">§04 Phases</a>
+    <a href="#s05" class="nav-chip">§05 File Tree</a>
+    <a href="#s06" class="nav-chip">§06 Pros & Cons</a>
+    <a href="#s07" class="nav-chip">§07 Monokern Stack</a>
+    <a href="#s08" class="nav-chip">§08 Editable</a>
+    <a href="#s09" class="nav-chip">§09 Verification</a>
+    <a href="#s10" class="nav-chip">§10 Risks</a>
+    <a href="#s11" class="nav-chip">§11 Next Session</a>
+  </div>
+</nav>
+
+<!-- ── §01 Context ── -->
+<section id="s01">
+  <div class="wrap">
+    <div class="section-eyebrow">§01</div>
+    <h2>Context — Why This Matters</h2>
+
+    <div class="source-grid">
+      <div class="source-card karpathy">
+        <div class="source-header">
+          <div class="source-avatar">AK</div>
+          <div>
+            <div class="source-name">Andrej Karpathy</div>
+            <div class="source-handle">@karpathy · 2026-04-02</div>
+          </div>
+          <div class="source-stat">
+            <span class="big">21M</span>views
+          </div>
+        </div>
+        <ul class="source-points">
+          <li><strong>Core thesis:</strong> Use LLMs to build personal knowledge bases stored as compiled .md wikis, operated via CLI, viewed in Obsidian</li>
+          <li><strong>LLM writes the wiki.</strong> You rarely touch it directly. LLM does the filing, linking, categorizing, linting.</li>
+          <li><strong>Outputs file back in.</strong> Every query enhances the KB. Nothing is thrown away.</li>
+          <li><strong>No fancy RAG at small scale</strong> — LLM auto-maintains index files and navigates naturally. Wiki structure IS the retrieval layer.</li>
+          <li><strong>Finetuning is the endpoint:</strong> "think about synthetic data generation + finetuning to have your LLM know the data in its weights"</li>
+          <li><strong>Closing line:</strong> "I think there is room here for an incredible new product instead of a hacky collection of scripts."</li>
+        </ul>
+      </div>
+      <div class="source-card monokern">
+        <div class="source-header">
+          <div class="source-avatar">MK</div>
+          <div>
+            <div class="source-name">monokern</div>
+            <div class="source-handle">@monokern · 2026-05-31</div>
+          </div>
+          <div class="source-stat">
+            <span class="big">349K</span>views
+          </div>
+        </div>
+        <ul class="source-points">
+          <li><strong>Practical implementation</strong> guide: Claude Code + Skill Creator + NotebookLM + Obsidian, buildable in 30 min</li>
+          <li><strong>Skill Creator plugin:</strong> Build reusable Claude Code skills from natural language — no programming. The customization layer.</li>
+          <li><strong>NotebookLM via notebooklm-py:</strong> Offloads heavy analysis (infographics, slides, audio) to Google's compute, not your tokens</li>
+          <li><strong>The pipeline is the point</strong> — not the data source. Swap YouTube → PDFs → web → Linear tickets. Same structure, modular source.</li>
+          <li><strong>CLAUDE.md inside vault</strong> = LLM configuration that evolves. Run a weekly "what did I prefer this session?" update. After a month it knows how you think.</li>
+          <li><strong>"After a year… a research system that has absorbed hundreds of sessions, understands your thinking style, and operates as a trained assistant rather than a blank tool."</strong></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="quote-block">
+      <blockquote>"TLDR: raw data from a given number of sources is collected, then compiled by an LLM into a .md wiki, then operated on by various CLIs by the LLM to do Q&amp;A and to incrementally enhance the wiki, and all of it viewable in Obsidian. You rarely ever write or edit the wiki manually, it's the domain of the LLM."</blockquote>
+      <div class="quote-cite"><span class="handle">@karpathy</span> · April 2026 <span class="metrics">· 21M views · 106K bookmarks · 7.2K RTs</span></div>
+    </div>
+
+    <div class="quote-block" style="border-left-color: var(--blue);">
+      <blockquote>"Do this once a week. After a month the workflow knows you well enough that outputs start matching what you actually want without extensive prompting. After a year — if you're doing this consistently — you have a research system that has absorbed hundreds of sessions, understands your thinking style, and operates as a trained assistant rather than a blank tool."</blockquote>
+      <div class="quote-cite"><span class="handle" style="color: var(--blue);">@monokern</span> · May 2026 <span class="metrics">· 349K views · 1967 bookmarks</span></div>
+    </div>
+
+    <h3>Today's reality — what we already have (fragmented)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Fragment</th><th>Location</th><th>What it is</th><th>Gap</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>memory/</code></td><td>Per-project</td><td>Auto-memory: user, feedback, project notes</td><td>Siloed per project, not cross-domain</td></tr>
+          <tr><td><code>research/</code></td><td>Per-project</td><td>deep-research findings saved durably</td><td>Not compiled into a wiki with backlinks</td></tr>
+          <tr><td><code>graphify-out/</code></td><td>Per-project</td><td>AST code knowledge graph</td><td>Code-only, not connected to broader knowledge</td></tr>
+          <tr><td><code>docs/domain/</code></td><td>Real estate project</td><td>Real estate glossary + lifecycle</td><td>Manually maintained, not LLM-compiled</td></tr>
+          <tr><td><code>plans/</code></td><td>Per-project</td><td>Dated HTML plans (outputs)</td><td>Not filed back into a searchable knowledge base</td></tr>
+          <tr><td><code>CLAUDE.md</code></td><td>Per-project</td><td>LLM config + conventions</td><td>Project-scoped, not a global learning system</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout info" style="margin-top: 20px;">
+      <span class="callout-icon">💡</span>
+      <div>We already have every fragment Karpathy describes. The gap is an aggregation layer — a global wiki at <code>C:\AI Projects\wiki\</code> that compounds these fragments across all projects, all domains, all sessions.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── §02 Goals ── -->
+<section id="s02">
+  <div class="wrap">
+    <div class="section-eyebrow">§02</div>
+    <h2>Goals &amp; Success Criteria</h2>
+
+    <div class="card-grid">
+      <div class="card card-sm">
+        <div class="section-eyebrow" style="margin-bottom: 8px;">Primary Goal</div>
+        <p style="font-size: 15px; color: var(--text);">A compounding personal knowledge OS — every session makes every future session smarter. Not a project add-on: the <strong>OS layer above all projects.</strong></p>
+      </div>
+      <div class="card card-sm">
+        <div class="section-eyebrow" style="margin-bottom: 8px;">Karpathy's Endpoint</div>
+        <p style="font-size: 15px; color: var(--text);">Synthetic data + finetuning so the LLM carries Donovan's domain knowledge <strong>in its weights</strong>, not just in context. The wiki becomes training data.</p>
+      </div>
+      <div class="card card-sm">
+        <div class="section-eyebrow" style="margin-bottom: 8px;">Monokern's Insight</div>
+        <p style="font-size: 15px; color: var(--text);">The pipeline is modular. The data source doesn't matter. Build the loop once; swap sources indefinitely. <strong>One skill per source. One loop forever.</strong></p>
+      </div>
+    </div>
+
+    <h3 style="margin-top: 28px;">Done looks like:</h3>
+    <ul class="check-list">
+      <li>Global Obsidian vault at <code>C:\AI Projects\wiki\</code> opens and shows a connected graph of all knowledge domains</li>
+      <li>Claude Code sessions anywhere can ask "what do I know about X?" and get a synthesis from the wiki — without web search</li>
+      <li>Ingesting a new article into <code>raw/</code> and running compile-wiki produces a new article in <code>compiled/</code> with backlinks to related concepts</li>
+      <li>Every <code>deep-research</code> run, every plan, every Linear resolution files back into <code>raw/</code> automatically</li>
+      <li>Weekly CLAUDE.md update in the vault means outputs increasingly match preferences without prompting</li>
+      <li>After 6 months: wiki has 100+ articles; the LLM can synthesize cross-domain questions (real estate + agent architecture + Donovan's research history)</li>
+      <li>After 12 months: wiki corpus is ready to export as training data for finetuning</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ── §03 Architecture ── -->
+<section id="s03">
+  <div class="wrap">
+    <div class="section-eyebrow">§03</div>
+    <h2>The Architecture — How Karpathy's Loop Works</h2>
+
+    <div class="arch-diagram">
+      <div class="arch-flow">
+        <div class="arch-node">
+          <div class="node-icon">📥</div>
+          <div class="node-label">raw/</div>
+          <div class="node-sub">articles, papers<br>repos, images</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node highlight">
+          <div class="node-icon">🤖</div>
+          <div class="node-label">compile-wiki</div>
+          <div class="node-sub">LLM synthesizes<br>backlinks, categories</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <div class="node-icon">📚</div>
+          <div class="node-label">compiled/</div>
+          <div class="node-sub">.md articles<br>concept graph</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node highlight">
+          <div class="node-icon">💬</div>
+          <div class="node-label">Q&amp;A + tools</div>
+          <div class="node-sub">CLI search<br>complex queries</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <div class="node-icon">📊</div>
+          <div class="node-label">outputs/</div>
+          <div class="node-sub">plans, slides<br>analyses</div>
+        </div>
+      </div>
+      <div class="arch-loop">
+        <span>↩</span>
+        <span>Outputs file back into raw/ — every query enhances the knowledge base</span>
+      </div>
+      <div class="arch-loop" style="margin-top: 10px; color: var(--blue);">
+        <span>⟳</span>
+        <span>Weekly linting pass — LLM fixes inconsistencies, imputes gaps, suggests new articles</span>
+      </div>
+      <div class="arch-loop" style="margin-top: 10px; color: var(--purple);">
+        <span>→</span>
+        <span>6-12 months: wiki corpus → synthetic data → finetuning → LLM knows your domain in its weights</span>
+      </div>
+    </div>
+
+    <div class="karpathy-rule">
+      <div class="karpathy-rule-label">Karpathy's #1 Rule</div>
+      <div class="karpathy-rule-text">The LLM owns the write path. You rarely ever write or edit the wiki manually — it's the LLM's domain. You feed raw input. The LLM files, links, lints, and maintains.</div>
+    </div>
+
+    <p>Break this rule and you re-introduce the human bottleneck. A manually-maintained wiki plateaus at a few hundred notes before maintenance debt overwhelms it. An LLM-compiled wiki scales indefinitely because the LLM absorbs the curation work.</p>
+
+    <div class="two-col" style="margin-top: 24px;">
+      <div>
+        <h3>Karpathy's five layers</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Layer</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Data ingest</strong></td><td>Index source docs into <code>raw/</code>; LLM incrementally compiles to wiki</td></tr>
+              <tr><td><strong>IDE</strong></td><td>Obsidian as the frontend — view raw, compiled, visualizations</td></tr>
+              <tr><td><strong>Q&amp;A</strong></td><td>LLM agent queries the wiki; auto-maintained index files for retrieval</td></tr>
+              <tr><td><strong>Output</strong></td><td>Markdown, slides (Marp), images — all filed back in</td></tr>
+              <tr><td><strong>Linting</strong></td><td>Health checks: inconsistencies, missing data, new article candidates</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3>Monokern's additions</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Addition</th><th>What it enables</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Skill Creator</strong></td><td>Build pipeline skills in plain language — no code required</td></tr>
+              <tr><td><strong>NotebookLM</strong></td><td>Offload heavy synthesis to Google's compute (not your tokens)</td></tr>
+              <tr><td><strong>Pipeline skill</strong></td><td>One command runs the full source→analysis→file loop</td></tr>
+              <tr><td><strong>CLAUDE.md in vault</strong></td><td>LLM learns your preferences weekly; compounds over months</td></tr>
+              <tr><td><strong>Source modularity</strong></td><td>YouTube → PDFs → web → Linear — same loop, any source</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── §03b Workflows ── -->
+<section id="s03b">
+  <div class="wrap">
+    <div class="section-eyebrow">§03b</div>
+    <h2>Expected Workflows — Human vs AI at Every Step</h2>
+
+    <p>Six workflows covering the full daily surface. <span class="tag blue">HUMAN</span> = you act. <span class="tag new">AI</span> = Claude/LLM acts. <span class="tag amber">BOTH</span> = collaborative. Tool badge shows what's active.</p>
+
+    <div class="callout-youtube">
+      <strong style="color: var(--text); display: block; margin-bottom: 8px;">Two YouTube paths — both belong in Phase 2</strong>
+      <p style="font-size: 13px; color: #b8d4e8; margin: 0;">Your Chrome extension (YouTube → NotebookLM directly) is the <strong>human-curated path</strong> — you pick exactly what content goes in. The yt-search skill is the <strong>AI-automated discovery path</strong> — Claude finds relevant videos based on a research query. They're complementary, not duplicates. Chrome extension path is simpler (no notebooklm-py needed), works now, and should be P1. yt-search path is P2 (requires unofficial notebooklm-py library). Both close the loop into wiki/raw/.</p>
+    </div>
+
+    <div class="wf-grid">
+
+      <!-- WF-1 -->
+      <div class="wf-card">
+        <div class="wf-header">
+          <div class="wf-icon">🔍</div>
+          <div>
+            <div class="wf-title">WF-1: Deep Research Session</div>
+            <div class="wf-subtitle">Research any topic — wiki first, web as fallback, everything filed back in</div>
+          </div>
+        </div>
+        <div class="wf-steps">
+          <div class="wf-step">
+            <div class="wf-num">01</div>
+            <div class="wf-actor human">Human</div>
+            <div class="wf-action"><strong>Ask research question</strong> "Deep research X topic for me"</div>
+            <div class="wf-tool">Claude Code</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">02</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Check existing wiki first</strong> Calls wiki-search before touching the web</div>
+            <div class="wf-tool">wiki-search CLI</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">03</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Fill the gaps with web</strong> WebSearch + WebFetch for what wiki doesn't have</div>
+            <div class="wf-tool">WebSearch</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">04</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Synthesize findings</strong> Structured answer with sources, confidence, open threads</div>
+            <div class="wf-tool">deep-research skill</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">05</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>File to wiki/raw/research/</strong> Durable .md with all sources — survives session end</div>
+            <div class="wf-tool">Write tool</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">06</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>compile-wiki picks up</strong> Next weekly cycle synthesizes into compiled/ with backlinks</div>
+            <div class="wf-tool">compile-wiki skill</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WF-2 -->
+      <div class="wf-card">
+        <div class="wf-header">
+          <div class="wf-icon">▶️</div>
+          <div>
+            <div class="wf-title">WF-2: YouTube → NotebookLM (Chrome Extension + Auto-Sync)</div>
+            <div class="wf-subtitle">You add the source; poll-notebooklm detects it within 30 min and pulls the analysis automatically</div>
+          </div>
+        </div>
+        <div class="wf-steps">
+          <div class="wf-step">
+            <div class="wf-num">01</div>
+            <div class="wf-actor human">Human</div>
+            <div class="wf-action"><strong>Find relevant channel or video</strong> Browse YouTube — editorial judgment on what's worth ingesting</div>
+            <div class="wf-tool">YouTube</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">02</div>
+            <div class="wf-actor human">Human</div>
+            <div class="wf-action"><strong>Trigger Chrome extension</strong> Sends video(s) or full channel into a pre-approved NotebookLM notebook</div>
+            <div class="wf-tool">Chrome Extension</div>
+          </div>
+          <div class="wf-step auto-step">
+            <div class="wf-num">03</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>NotebookLM processes <span class="auto-badge">auto</span></strong> Transcribes, indexes, builds source graph — Google's compute, not your tokens</div>
+            <div class="wf-tool">NotebookLM</div>
+          </div>
+          <div class="wf-step auto-step">
+            <div class="wf-num">04</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>poll-notebooklm detects new source <span class="auto-badge">~30 min cron</span></strong> Source count increased → requests configured analysis types (summary, key_insights) via notebooklm-py</div>
+            <div class="wf-tool">poll-notebooklm cron</div>
+          </div>
+          <div class="wf-step auto-step">
+            <div class="wf-num">05</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Export to raw/_inbox/ <span class="auto-badge">auto</span></strong> Structured .md with frontmatter (notebook name, target_folder) — no manual download</div>
+            <div class="wf-tool">notebooklm-py</div>
+          </div>
+          <div class="wf-step auto-step">
+            <div class="wf-num">06</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>wiki-cron routes + compiles <span class="auto-badge">auto</span></strong> Routes to target_folder from yaml, compile-wiki synthesizes article, git commits</div>
+            <div class="wf-tool">wiki-cron + compile-wiki</div>
+          </div>
+        </div>
+        <div class="wf-note">Only 2 irreducibly human steps: find the content (01) and click the extension (02). Everything from NotebookLM processing onward is automatic. See WF-2 Deep Dive below for full architecture.</div>
+      </div>
+
+      <!-- WF-3 -->
+      <div class="wf-card">
+        <div class="wf-header">
+          <div class="wf-icon">🤖</div>
+          <div>
+            <div class="wf-title">WF-3: YouTube Research (AI-Automated Discovery)</div>
+            <div class="wf-subtitle">AI discovers relevant content on a topic — no human browsing required</div>
+          </div>
+        </div>
+        <div class="wf-steps">
+          <div class="wf-step">
+            <div class="wf-num">01</div>
+            <div class="wf-actor human">Human</div>
+            <div class="wf-action"><strong>Assign research topic</strong> "Find top YouTube content on AI agent frameworks"</div>
+            <div class="wf-tool">Claude Code</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">02</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Search YouTube</strong> yt-search skill pulls titles, views, channels, engagement ratios via yt-dlp</div>
+            <div class="wf-tool">yt-search skill</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">03</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Filter + rank results</strong> Selects top 10 by relevance + engagement, discards low-signal</div>
+            <div class="wf-tool">Claude Code</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">04</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Send to NotebookLM</strong> notebooklm-py creates notebook, adds video URLs as sources</div>
+            <div class="wf-tool">notebooklm-py</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">05</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Request analysis</strong> Summary, framework landscape map, what's rising vs plateauing</div>
+            <div class="wf-tool">NotebookLM</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">06</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>File to wiki/raw/videos/</strong> Structured .md with analysis + sources → compile-wiki next cycle</div>
+            <div class="wf-tool">Write + compile-wiki</div>
+          </div>
+        </div>
+        <div class="wf-note">Requires notebooklm-py (unofficial). If it breaks, fall back to WF-2 manually. Total time: ~6 minutes, most of it Google's compute.</div>
+      </div>
+
+      <!-- WF-4 -->
+      <div class="wf-card">
+        <div class="wf-header">
+          <div class="wf-icon">⟳</div>
+          <div>
+            <div class="wf-title">WF-4: Weekly Maintenance Ritual</div>
+            <div class="wf-subtitle">The compounding engine — turns accumulated raw/ into a smarter wiki every week</div>
+          </div>
+        </div>
+        <div class="wf-steps">
+          <div class="wf-step auto-step">
+            <div class="wf-num">01</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Heartbeat triggers compile <span class="auto-badge">auto</span></strong> File watcher detects new raw/ file OR heartbeat cron fires. No human trigger needed.</div>
+            <div class="wf-tool">heartbeat cron</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">02</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Scan raw/ for new files</strong> Finds everything added since last compile run</div>
+            <div class="wf-tool">compile-wiki skill</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">03</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Synthesize new articles</strong> Writes compiled/ entries with backlinks, categories, cross-refs, confidence field</div>
+            <div class="wf-tool">Claude Code</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">04</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Linting pass</strong> Flags inconsistencies, imputes missing data, suggests new article candidates</div>
+            <div class="wf-tool">compile-wiki skill</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">05</div>
+            <div class="wf-actor human">Human</div>
+            <div class="wf-action"><strong>Review suggestions</strong> Glance at Obsidian graph — new nodes? Unexpected connections? Add raw/ if inspired.</div>
+            <div class="wf-tool">Obsidian</div>
+          </div>
+          <div class="wf-step auto-step">
+            <div class="wf-num">06</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Update .claude.md <span class="auto-badge">auto</span></strong> compile-wiki's final step: reads recent outputs, appends preference patterns. Git commits the update. No manual ritual.</div>
+            <div class="wf-tool">compile-wiki skill</div>
+          </div>
+        </div>
+        <div class="wf-note">Only irreducibly human step: reviewing Obsidian graph (step 05) — editorial judgment. Everything else is automated via heartbeat + compile-wiki.</div>
+      </div>
+
+      <!-- WF-5 -->
+      <div class="wf-card">
+        <div class="wf-header">
+          <div class="wf-icon">💬</div>
+          <div>
+            <div class="wf-title">WF-5: Cross-Domain Q&amp;A</div>
+            <div class="wf-subtitle">Ask complex questions that span multiple domains — answers that no single source has</div>
+          </div>
+        </div>
+        <div class="wf-steps">
+          <div class="wf-step">
+            <div class="wf-num">01</div>
+            <div class="wf-actor human">Human</div>
+            <div class="wf-action"><strong>Ask synthesis question</strong> "How does our agent factory pattern relate to what Karpathy's wiki does?"</div>
+            <div class="wf-tool">Claude Code</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">02</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Query wiki-search</strong> Finds relevant articles across compiled/domains/ai-agents/ and compiled/projects/</div>
+            <div class="wf-tool">wiki-search CLI</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">03</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Read compiled/ articles</strong> Loads the 3-5 most relevant — not the full wiki, just the scoped slice</div>
+            <div class="wf-tool">Read tool</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">04</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Synthesize across domains</strong> Answer draws connections the human might not have seen</div>
+            <div class="wf-tool">Claude Code</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">05</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>File output to wiki/outputs/</strong> The answer itself becomes new knowledge — raw material for next compile</div>
+            <div class="wf-tool">Write tool</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">06</div>
+            <div class="wf-actor human">Human</div>
+            <div class="wf-action"><strong>Act on the answer or dig deeper</strong> Follow-up queries add to outputs/ — everything compounds</div>
+            <div class="wf-tool">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WF-6 -->
+      <div class="wf-card">
+        <div class="wf-header">
+          <div class="wf-icon">📄</div>
+          <div>
+            <div class="wf-title">WF-6: Article / PDF / Document Ingestion</div>
+            <div class="wf-subtitle">Feed any written source into the wiki — articles, papers, reports, transcripts</div>
+          </div>
+        </div>
+        <div class="wf-steps">
+          <div class="wf-step">
+            <div class="wf-num">01</div>
+            <div class="wf-actor human">Human</div>
+            <div class="wf-action"><strong>Find source worth keeping</strong> Article, paper, whitepaper, transcript, industry report</div>
+            <div class="wf-tool">Browser / Files</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">02</div>
+            <div class="wf-actor human">Human</div>
+            <div class="wf-action"><strong>Clip to wiki/raw/</strong> Web Clipper → .md with images local; or drop PDF into wiki/raw/papers/</div>
+            <div class="wf-tool">Obsidian Web Clipper</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">03</div>
+            <div class="wf-actor human">Human</div>
+            <div class="wf-action"><strong>(Optional) Send to NotebookLM</strong> For deep synthesis: infographic, key-claim extraction, audio briefing</div>
+            <div class="wf-tool">Chrome Extension / notebooklm-py</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">04</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>compile-wiki picks it up</strong> Next cycle: reads raw file, writes compiled/ article with backlinks</div>
+            <div class="wf-tool">compile-wiki skill</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">05</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>Linting flags connections</strong> "This paper contradicts article X" or "Candidate for new concept article"</div>
+            <div class="wf-tool">compile-wiki skill</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">06</div>
+            <div class="wf-actor ai">AI</div>
+            <div class="wf-action"><strong>index.md updated</strong> New article is now findable by wiki-search and future Q&amp;A queries</div>
+            <div class="wf-tool">compile-wiki skill</div>
+          </div>
+        </div>
+        <div class="wf-note">Lowest friction ingest path. Obsidian Web Clipper is one browser click. The rest is automatic. No Claude Code session needed for step 01–02.</div>
+      </div>
+
+    </div><!-- /wf-grid -->
+
+    <!-- WF-2 Deep Dive -->
+    <div class="wf-deepdive">
+      <div class="wf-deepdive-header">
+        <div class="deepdive-icon">▶️ →🤖</div>
+        <div>
+          <div class="deepdive-title">WF-2 Deep Dive: NotebookLM Auto-Sync — Pre-Approved Notebooks</div>
+          <div class="deepdive-sub">The goal: any source you add to a pre-approved NotebookLM notebook automatically flows into the wiki KB — no manual export, no drag-and-drop. You add the source; the system takes it from there.</div>
+        </div>
+      </div>
+      <div class="wf-deepdive-body">
+
+        <h3 style="margin-top:0;">The mechanism: approved-notebooks.yaml</h3>
+        <p>A single config file in the wiki registers which NotebookLM notebooks feed the wiki and what to do with their outputs. You add a notebook to this list once — from that point on, any source you add to it (via Chrome extension, manual upload, or any other way) automatically gets analyzed and routed to the right wiki folder.</p>
+
+        <div class="approved-yaml"><span class="yaml-comment"># wiki/config/approved-notebooks.yaml</span>
+<span class="yaml-key">notebooks</span>:
+  - <span class="yaml-key">id</span>: <span class="yaml-str">"abc123..."</span>          <span class="yaml-comment"># NotebookLM notebook ID from URL</span>
+    <span class="yaml-key">name</span>: <span class="yaml-str">"AI Agents Research"</span>
+    <span class="yaml-key">target_folder</span>: <span class="yaml-str">"raw/research/ai-agents"</span>
+    <span class="yaml-key">analysis_types</span>: [<span class="yaml-str">"summary"</span>, <span class="yaml-str">"key_insights"</span>]
+    <span class="yaml-key">auto_poll</span>: <span class="yaml-val">true</span>
+
+  - <span class="yaml-key">id</span>: <span class="yaml-str">"def456..."</span>
+    <span class="yaml-key">name</span>: <span class="yaml-str">"Real Estate Market"</span>
+    <span class="yaml-key">target_folder</span>: <span class="yaml-str">"raw/research/real-estate"</span>
+    <span class="yaml-key">analysis_types</span>: [<span class="yaml-str">"summary"</span>, <span class="yaml-str">"infographic"</span>]
+    <span class="yaml-key">auto_poll</span>: <span class="yaml-val">true</span>
+
+  - <span class="yaml-key">id</span>: <span class="yaml-str">"ghi789..."</span>
+    <span class="yaml-key">name</span>: <span class="yaml-str">"YouTube: Tech Channels"</span>
+    <span class="yaml-key">target_folder</span>: <span class="yaml-str">"raw/videos"</span>
+    <span class="yaml-key">analysis_types</span>: [<span class="yaml-str">"summary"</span>]
+    <span class="yaml-key">auto_poll</span>: <span class="yaml-val">true</span>
+    <span class="yaml-key">last_seen_sources</span>: <span class="yaml-val">12</span>   <span class="yaml-comment"># poll-notebooklm updates this after each check</span></div>
+
+        <h3>Full automated flow (once notebooks are approved)</h3>
+        <div class="flow-steps">
+          <div class="flow-box human">
+            <div class="fb-icon">▶️</div>
+            <div class="fb-label">Human adds source</div>
+            <div class="fb-sub">Chrome ext sends channel/video to NotebookLM</div>
+          </div>
+          <div class="flow-arrow-v">→</div>
+          <div class="flow-box auto">
+            <div class="fb-icon">⏱️</div>
+            <div class="fb-label">poll-notebooklm</div>
+            <div class="fb-sub">Cron checks approved notebooks for new source count</div>
+          </div>
+          <div class="flow-arrow-v">→</div>
+          <div class="flow-box auto">
+            <div class="fb-icon">🔬</div>
+            <div class="fb-label">Request analysis</div>
+            <div class="fb-sub">notebooklm-py requests summary + key_insights for new sources</div>
+          </div>
+          <div class="flow-arrow-v">→</div>
+          <div class="flow-box auto">
+            <div class="fb-icon">📥</div>
+            <div class="fb-label">Export to _inbox/</div>
+            <div class="fb-sub">Structured .md with metadata lands in raw/_inbox/</div>
+          </div>
+          <div class="flow-arrow-v">→</div>
+          <div class="flow-box auto">
+            <div class="fb-icon">📂</div>
+            <div class="fb-label">Wiki-cron routes</div>
+            <div class="fb-sub">Reads metadata → moves to target_folder from yaml</div>
+          </div>
+          <div class="flow-arrow-v">→</div>
+          <div class="flow-box auto">
+            <div class="fb-icon">📚</div>
+            <div class="fb-label">compile-wiki</div>
+            <div class="fb-sub">New compiled/ article with backlinks, git commit</div>
+          </div>
+        </div>
+
+        <div class="two-col" style="margin-top: 20px;">
+          <div>
+            <h3>What poll-notebooklm does</h3>
+            <ul style="list-style: none; padding: 0;">
+              <li style="padding: 6px 0 6px 20px; position: relative; font-size: 13px; color: #c8c4b8; border-bottom: 1px solid var(--border);">
+                <span style="position: absolute; left: 0; color: var(--dim);">→</span>
+                Reads <code>approved-notebooks.yaml</code> for active notebooks
+              </li>
+              <li style="padding: 6px 0 6px 20px; position: relative; font-size: 13px; color: #c8c4b8; border-bottom: 1px solid var(--border);">
+                <span style="position: absolute; left: 0; color: var(--dim);">→</span>
+                Checks each notebook's current source count vs <code>last_seen_sources</code>
+              </li>
+              <li style="padding: 6px 0 6px 20px; position: relative; font-size: 13px; color: #c8c4b8; border-bottom: 1px solid var(--border);">
+                <span style="position: absolute; left: 0; color: var(--dim);">→</span>
+                If new sources detected: requests configured <code>analysis_types</code> via notebooklm-py
+              </li>
+              <li style="padding: 6px 0 6px 20px; position: relative; font-size: 13px; color: #c8c4b8; border-bottom: 1px solid var(--border);">
+                <span style="position: absolute; left: 0; color: var(--dim);">→</span>
+                Exports result as structured <code>.md</code> to <code>raw/_inbox/</code> with YAML frontmatter (notebook name, target_folder, timestamp)
+              </li>
+              <li style="padding: 6px 0 6px 20px; position: relative; font-size: 13px; color: #c8c4b8;">
+                <span style="position: absolute; left: 0; color: var(--dim);">→</span>
+                Updates <code>last_seen_sources</code> in yaml so next run only catches NEW additions
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Cron cadence &amp; fallback</h3>
+            <div class="card card-sm" style="margin-bottom: 12px;">
+              <div style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">poll-notebooklm cron</div>
+              <div style="font-size: 15px; font-weight: 600; color: var(--text);">Every 30 minutes</div>
+              <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">Fast enough to feel real-time; won't hammer Google's unofficial interface</div>
+            </div>
+            <div class="card card-sm">
+              <div style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">If notebooklm-py breaks</div>
+              <div style="font-size: 14px; color: var(--amber);">Playwright fallback</div>
+              <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">Browser automation to export from NotebookLM UI. Same _inbox/ deposit. notebooklm-py is preferred but not load-bearing.</div>
+            </div>
+            <div class="callout warn" style="margin-top: 12px;">
+              <span class="callout-icon">⚠️</span>
+              <div style="font-size: 12px;">Add notebooks to approved list deliberately. The config is your editorial gate — not every notebook should feed the wiki automatically.</div>
+            </div>
+          </div>
+        </div>
+
+        <h3>What you do vs what the system does</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Action</th><th>Who</th><th>When</th></tr></thead>
+            <tbody>
+              <tr><td>Find YouTube channel / video / article worth researching</td><td><span class="tag blue">Human</span></td><td>Whenever</td></tr>
+              <tr><td>Click Chrome extension to send to NotebookLM</td><td><span class="tag blue">Human</span></td><td>Whenever</td></tr>
+              <tr><td>Add a new notebook to approved-notebooks.yaml (one time per notebook)</td><td><span class="tag blue">Human</span></td><td>One-time setup per notebook</td></tr>
+              <tr><td>Detect new source, request analysis, export to _inbox/</td><td><span class="tag new">Auto</span></td><td>Every 30 min (poll cron)</td></tr>
+              <tr><td>Route _inbox/ file to correct target_folder</td><td><span class="tag new">Auto</span></td><td>On _inbox/ change (wiki-cron)</td></tr>
+              <tr><td>Compile into wiki, write compiled/ article, git commit</td><td><span class="tag new">Auto</span></td><td>On ingest (wiki-cron)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div><!-- /wf-deepdive -->
+
+    <!-- WF-4 Cron clarification -->
+    <div class="callout success" style="margin-top: 20px;">
+      <span class="callout-icon">⚡</span>
+      <div><strong>WF-4 is fully cron-driven.</strong> A <code>wiki-cron</code> runs on Windows Task Scheduler (~every 15 min, separate from the factory heartbeat which runs every ~5 min). It checks raw/_inbox/ for new files, routes them, triggers compile-wiki, runs linting, updates .claude.md, and git-commits — all without any human trigger. The only human step in WF-4 is the optional Obsidian graph review.</div>
+    </div>
+
+    <!-- Workflow Topology -->
+    <h3 style="margin-top: 36px; margin-bottom: 6px;">How Workflows Feed Into Each Other</h3>
+    <p style="font-size: 13px; color: var(--muted); margin-bottom: 0;">WF-4 is the hub everything flows through. WF-5 is the consumer — and the only workflow that generates new triggers.</p>
+
+    <div class="topo-wrap">
+      <div class="topo-diagram">
+
+        <!-- Left: Ingest workflows -->
+        <div class="topo-ingest-col">
+          <div class="topo-wf-pill wf1">
+            <div>
+              <strong>WF-1</strong>
+              <span class="wf-label">Deep Research</span>
+            </div>
+          </div>
+          <div class="topo-wf-pill wf2">
+            <div>
+              <strong>WF-2</strong>
+              <span class="wf-label">YouTube / Chrome Ext</span>
+            </div>
+          </div>
+          <div class="topo-wf-pill wf3">
+            <div>
+              <strong>WF-3</strong>
+              <span class="wf-label">YouTube / AI-auto</span>
+            </div>
+          </div>
+          <div class="topo-wf-pill wf6">
+            <div>
+              <strong>WF-6</strong>
+              <span class="wf-label">Article / PDF</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Left arrows with path labels -->
+        <div class="topo-arrows-col">
+          <div class="topo-arrow-row">
+            <div class="topo-arrow-line"></div>
+            <span class="topo-arrow-label">raw/research/</span>
+          </div>
+          <div class="topo-arrow-row">
+            <div class="topo-arrow-line"></div>
+            <span class="topo-arrow-label">raw/_inbox/</span>
+          </div>
+          <div class="topo-arrow-row">
+            <div class="topo-arrow-line"></div>
+            <span class="topo-arrow-label">raw/videos/</span>
+          </div>
+          <div class="topo-arrow-row">
+            <div class="topo-arrow-line"></div>
+            <span class="topo-arrow-label">raw/articles/</span>
+          </div>
+        </div>
+
+        <!-- Center: compile hub -->
+        <div class="topo-hub-col">
+          <div class="topo-hub-box">
+            <div class="hub-icon">⟳</div>
+            <div class="hub-label">WF-4</div>
+            <div class="hub-sub">compile-wiki</div>
+            <div class="hub-sub" style="margin-top:4px; font-size:10px;">wiki-cron · 15 min</div>
+            <div class="hub-tag"><span class="tag new" style="font-size:9px;">HUB</span></div>
+          </div>
+        </div>
+
+        <!-- Right arrows -->
+        <div class="right-arrows-col">
+          <div class="right-arrow-row">
+            <div class="right-arrow-line-out"></div>
+            <span class="topo-arrow-label" style="color:var(--green);">compiled/</span>
+          </div>
+          <div class="right-arrow-row" style="margin-top: 8px;">
+            <span class="topo-arrow-label" style="color:var(--green);">outputs/ →</span>
+            <div class="right-arrow-line-out" style="transform: scaleX(-1);"></div>
+          </div>
+        </div>
+
+        <!-- Right: Query + feedback -->
+        <div class="topo-query-col">
+          <div class="topo-wf-pill wf5" style="min-height: auto;">
+            <div>
+              <strong>WF-5</strong>
+              <span class="wf-label">Cross-Domain Q&amp;A</span>
+            </div>
+          </div>
+          <div class="topo-feedback-note">
+            <strong>↙ Triggers WF-1</strong>
+            Wiki gap found → "deep research this topic"
+          </div>
+          <div class="topo-feedback-note">
+            <strong>↙ Triggers WF-3</strong>
+            Visual/video gap → "find YouTube content on this"
+          </div>
+          <div class="topo-loop-note">
+            <strong>↩ Loop to WF-4</strong>
+            Q&amp;A outputs file to outputs/ → wiki-cron picks up → compiled/ grows
+          </div>
+        </div>
+
+      </div><!-- /topo-diagram -->
+    </div><!-- /topo-wrap -->
+
+    <!-- Cross-trigger table -->
+    <div class="table-wrap" style="margin-top: 16px;">
+      <table>
+        <thead>
+          <tr>
+            <th>When you're in…</th>
+            <th>It can trigger…</th>
+            <th>Why / signal</th>
+            <th>Flow path</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>WF-5</strong> Cross-Domain Q&amp;A</td>
+            <td><strong>WF-1</strong> Deep Research</td>
+            <td>Answer was thin — wiki-search returned low confidence or sparse articles</td>
+            <td>Q&amp;A → "deep research this gap" → raw/research/ → WF-4</td>
+          </tr>
+          <tr>
+            <td><strong>WF-5</strong> Cross-Domain Q&amp;A</td>
+            <td><strong>WF-3</strong> YouTube AI-auto</td>
+            <td>Topic is visual / tutorial-heavy — YouTube content would fill the gap better than text</td>
+            <td>Q&amp;A → yt-search → NotebookLM → raw/videos/ → WF-4</td>
+          </tr>
+          <tr>
+            <td><strong>WF-1</strong> Deep Research</td>
+            <td><strong>WF-6</strong> Article / PDF ingest</td>
+            <td>Research surfaces a paper or report worth keeping long-term</td>
+            <td>Clip via Web Clipper → raw/articles/ → WF-4</td>
+          </tr>
+          <tr>
+            <td><strong>WF-2 or WF-3</strong> YouTube</td>
+            <td><strong>WF-5</strong> Cross-Domain Q&amp;A</td>
+            <td>New compiled/ article lands → surfaces a cross-domain connection worth querying</td>
+            <td>compile-wiki creates article → wiki-search finds it → Q&amp;A uses it</td>
+          </tr>
+          <tr>
+            <td><strong>WF-4</strong> compile-wiki (linting)</td>
+            <td><strong>WF-1</strong> Deep Research</td>
+            <td>Linting pass suggests a new article candidate or flags an inconsistency that needs sourcing</td>
+            <td>Lint output → open thread → WF-1 queued for next session</td>
+          </tr>
+          <tr>
+            <td><strong>WF-5</strong> Q&amp;A output</td>
+            <td><strong>WF-4</strong> compile-wiki (loop)</td>
+            <td>Every Q&amp;A output is filed to outputs/ → wiki-cron picks it up as new raw material</td>
+            <td>outputs/ → wiki-cron routes → compile-wiki → compiled/ gets denser</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── §04 Phases ── -->
+<section id="s04">
+  <div class="wrap">
+    <div class="section-eyebrow">§04</div>
+    <h2>Implementation Phases</h2>
+
+    <div class="phase-list">
+
+      <div class="phase p0">
+        <div class="phase-header">
+          <div class="phase-badge">PHASE 0</div>
+          <div class="phase-title">Global vault scaffold</div>
+          <div class="phase-meta">~1 session · Do this first</div>
+        </div>
+        <ul>
+          <li>Create <code>C:\AI Projects\wiki\</code> and open in Obsidian as a new vault</li>
+          <li>Create <code>raw/</code>, <code>compiled/</code>, <code>memory/</code>, <code>research/</code>, <code>outputs/</code>, <code>tools/</code> directory structure</li>
+          <li>Write <code>wiki\.claude.md</code> — global LLM config: conventions, output preferences, thinking style (seed from existing <code>memory/</code> files)</li>
+          <li>Add pointer in <code>~/.claude/CLAUDE.md</code> so every Claude Code session anywhere reads <code>wiki\.claude.md</code></li>
+          <li>Migrate existing <code>memory/</code> content into <code>wiki\memory\</code> as a starting seed</li>
+          <li>Migrate existing <code>research/*.md</code> files into <code>wiki\raw\research\</code></li>
+          <li>Install Obsidian plugins: Dataview, Marp (slides), Graph Analysis</li>
+          <li><strong>Git init the vault</strong> — <code>git init C:\AI Projects\wiki</code>, create private remote, push. Heartbeat will auto-commit post-compile.</li>
+          <li>Create <code>wiki\raw\_inbox\</code> — the drop zone for any exported content (NotebookLM exports, PDFs, articles). compile-wiki auto-processes on next trigger.</li>
+        </ul>
+        <div class="checkpoint"><strong>Checkpoint:</strong> Obsidian opens the vault and shows graph view with connected memory and research nodes. <code>wiki\.claude.md</code> loads in every new Claude Code session. <code>git log</code> inside wiki/ shows initial commit.</div>
+      </div>
+
+      <div class="phase p1">
+        <div class="phase-header">
+          <div class="phase-badge">PHASE 1</div>
+          <div class="phase-title">compile-wiki skill — LLM builds and maintains the wiki</div>
+          <div class="phase-meta">~1-2 sessions</div>
+        </div>
+        <ul>
+          <li>Build <code>compile-wiki</code> skill that reads <code>raw/</code> for new/changed files</li>
+          <li>LLM synthesizes each into <code>compiled/</code> articles: summary, backlinks, concept categories, cross-references</li>
+          <li>Updates <code>compiled/index.md</code> — the navigation layer / LLM's entry point for Q&amp;A</li>
+          <li>Runs a linting pass after each compile: flag inconsistencies, impute missing data, suggest new article candidates</li>
+          <li><strong>Trigger on every raw/ ingest</strong> — file watcher (PowerShell FileSystemWatcher) or heartbeat hook fires compile-wiki whenever a new file lands in raw/ or raw/_inbox/. Weekly run is a fallback safety net.</li>
+          <li><strong>Write as SKILL.md directly</strong> — Skill Creator is not a public plugin; we write the skill file as we do for all skills in this repo. More transparent, version-controlled.</li>
+          <li><strong>compile-wiki includes .claude.md update</strong> — at the end of every compile run, AI reads recent outputs and appends preference patterns to wiki\.claude.md. Fully automated, no weekly ritual required.</li>
+          <li><strong>Heartbeat auto-commits</strong> — after each compile run, heartbeat runs <code>git add . &amp;&amp; git commit -m "auto: compile-wiki YYYY-MM-DD"</code> inside wiki/</li>
+        </ul>
+        <div class="checkpoint"><strong>Checkpoint:</strong> Ingest one article into <code>raw/</code>, run compile-wiki, observe a new <code>compiled/</code> article with backlinks to related concepts. Linting pass surfaces at least one open question.</div>
+      </div>
+
+      <div class="phase p2">
+        <div class="phase-header">
+          <div class="phase-badge">PHASE 2</div>
+          <div class="phase-title">Ingestion hooks — all outputs enter raw/ automatically</div>
+          <div class="phase-meta">Ongoing · Wire one source at a time</div>
+        </div>
+        <ul>
+          <li><strong>deep-research skill:</strong> write findings to <code>wiki\raw\research\</code> (not just project <code>research/</code>)</li>
+          <li><strong>plan-html skill:</strong> file plans to <code>wiki\outputs\plans\</code> after saving to <code>plans/</code></li>
+          <li><strong>Memory replication hook (user + feedback types only):</strong> when auto-memory writes a <code>user</code> or <code>feedback</code> type memory, hook also writes it to <code>wiki\memory\</code>. <code>project</code>-type memories stay per-project only — short TTL, not cross-project relevant.</li>
+          <li><strong>graphify:</strong> export code-graph summaries to <code>wiki\raw\code-graphs\&lt;project&gt;\</code> after each update</li>
+          <li><strong>Linear resolutions:</strong> when factory closes an issue, file a summary to <code>wiki\raw\engineering\</code></li>
+          <li><strong>YouTube — Chrome Extension path (P1):</strong> Human sends channel/video to NotebookLM via Chrome extension. poll-notebooklm detects the new source within 30 min, auto-requests analysis, exports to raw/_inbox/, wiki-cron routes + triggers compile. No manual export step.</li>
+          <li><strong>poll-notebooklm skill + approved-notebooks.yaml:</strong> Cron-driven (every 30 min) skill that checks each approved notebook for new sources since last poll. Requests analysis outputs, exports to raw/_inbox/ with routing metadata. The config file is the editorial gate — add notebooks deliberately.</li>
+          <li><strong>wiki-cron (Windows Task Scheduler, ~15 min cadence):</strong> Separate from factory heartbeat. Checks raw/_inbox/, routes files, triggers compile-wiki, lints, updates .claude.md, git-commits. Fully unattended.</li>
+          <li><strong>YouTube — AI-automated path (P2):</strong> yt-search skill discovers videos via yt-dlp → notebooklm-py sends to NotebookLM → analysis filed via _inbox/ → auto-compiled. Requires notebooklm-py (unofficial).</li>
+          <li><strong>Other sources:</strong> PDFs, web articles (Obsidian Web Clipper → _inbox/), transcripts — same routing pipeline</li>
+        </ul>
+        <div class="checkpoint"><strong>Checkpoint:</strong> Run a deep-research session. Open Obsidian. The findings appear in <code>wiki\raw\research\</code> without manual copying. Run compile-wiki. A new article appears in <code>compiled/</code>.</div>
+      </div>
+
+      <div class="phase p3">
+        <div class="phase-header">
+          <div class="phase-badge">PHASE 3</div>
+          <div class="phase-title">wiki-search CLI tool — LLM queries the full knowledge base</div>
+          <div class="phase-meta">~1 session</div>
+        </div>
+        <ul>
+          <li>Build <code>wiki-search</code> CLI: naive first pass = grep + index.md read + top-5 relevant articles</li>
+          <li>Register as a Claude Code tool: <code>wiki-search "&lt;query&gt;"</code> → scoped results without loading full context</li>
+          <li>Update <code>deep-research</code> skill: query <code>wiki-search</code> BEFORE web-searching. Wiki is first source, web is fallback.</li>
+          <li>Update all research-adjacent skills to be wiki-first</li>
+          <li>Karpathy note: "I vibe coded a small and naive search engine over the wiki, which I both use directly (in a web UI), but more often I want to hand it off to an LLM via CLI as a tool for larger queries."</li>
+        </ul>
+        <div class="checkpoint"><strong>Checkpoint:</strong> Ask Claude Code "what do I know about cap-rate analysis?" — it calls wiki-search, returns 3-5 relevant compiled articles, synthesizes without hitting the web.</div>
+      </div>
+
+      <div class="phase p4">
+        <div class="phase-header">
+          <div class="phase-badge">PHASE 4</div>
+          <div class="phase-title">Finetuning path — the wiki becomes training data</div>
+          <div class="phase-meta">6-12 months out · North star</div>
+        </div>
+        <ul>
+          <li>When wiki reaches ~200+ articles and represents a real corpus of Donovan's thinking + domain knowledge</li>
+          <li>Export wiki as structured training data (instruction-following format: query + compiled-article answer pairs)</li>
+          <li>Fine-tune a base model (Haiku-class for speed, Sonnet-class for quality) on the corpus</li>
+          <li>The model "knows" Donovan's domain, reasoning style, and priors in its weights — not just context</li>
+          <li>Karpathy: "the natural desire is to also think about synthetic data generation + finetuning to have your LLM know the data in its weights instead of just context windows"</li>
+        </ul>
+        <div class="checkpoint"><strong>Checkpoint:</strong> A finetuned model answers "what is Donovan's view on agent factory parallelism?" correctly from weights, without reading any context.</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── §05 File Tree ── -->
+<section id="s05">
+  <div class="wrap">
+    <div class="section-eyebrow">§05</div>
+    <h2>Folder Structure</h2>
+
+    <div class="file-tree">
+<span class="new-item">C:\AI Projects\wiki\</span>          <span class="comment">← Global Obsidian vault (NEW)</span>
+├── <span class="new-item">raw\</span>                           <span class="comment">← Source material ingested here</span>
+│   ├── <span class="new-item">_inbox\</span>                    <span class="comment">← ⚡ Drop zone: NotebookLM exports, PDFs, anything. Heartbeat auto-files + triggers compile.</span>
+│   ├── <span class="new-item">research\</span>                  <span class="comment">← From deep-research skill runs</span>
+│   ├── <span class="new-item">articles\</span>                  <span class="comment">← Web clips, Obsidian Web Clipper</span>
+│   ├── <span class="new-item">papers\</span>                    <span class="comment">← PDFs converted to .md</span>
+│   ├── <span class="new-item">videos\</span>                    <span class="comment">← YouTube: Chrome ext→NotebookLM (P1) or yt-search→notebooklm-py (P2)</span>
+│   ├── <span class="new-item">code-graphs\</span>               <span class="comment">← graphify exports per project</span>
+│   │   ├── real-estate-ecosystem\
+│   │   └── team-os\
+│   ├── <span class="new-item">engineering\</span>               <span class="comment">← Linear issue resolutions</span>
+│   └── <span class="new-item">transcripts\</span>               <span class="comment">← Calls, recordings</span>
+│
+├── <span class="new-item">compiled\</span>                      <span class="comment">← LLM-maintained wiki articles (LLM owns this)</span>
+│   ├── <span class="new-item">index.md</span>                   <span class="comment">← LLM navigation layer (entry point for Q&A)</span>
+│   ├── <span class="new-item">concepts\</span>                  <span class="comment">← Cross-domain concept articles</span>
+│   ├── <span class="new-item">people\</span>                    <span class="comment">← Notable thinkers, their frameworks</span>
+│   ├── <span class="new-item">domains\</span>
+│   │   ├── <span class="new-item">real-estate\</span>           <span class="comment">← Synthesized from docs/domain/ + research</span>
+│   │   ├── <span class="new-item">ai-agents\</span>             <span class="comment">← Factory patterns, agent architecture</span>
+│   │   └── <span class="new-item">engineering\</span>           <span class="comment">← Technical decisions, RFCs</span>
+│   └── <span class="new-item">projects\</span>
+│       ├── <span class="new-item">real-estate-ecosystem\</span>
+│       └── <span class="new-item">team-os\</span>
+│
+├── <span class="existing">memory\</span>                        <span class="comment">← Aggregated from all project memory/ dirs</span>
+├── <span class="existing">research\</span>                      <span class="comment">← Aggregated from all project research/ dirs</span>
+│
+├── <span class="new-item">outputs\</span>                       <span class="comment">← Plans, analyses, slides — filed back in</span>
+│   ├── plans\
+│   ├── analyses\
+│   └── slides\
+│
+├── <span class="new-item">tools\</span>                         <span class="comment">← CLI tools the LLM can call</span>
+│   └── <span class="new-item">wiki-search\</span>               <span class="comment">← grep + index read → top-5 results</span>
+│
+├── <span class="new-item">config\</span>                        <span class="comment">← System config (not wiki content)</span>
+│   └── <span class="new-item">approved-notebooks.yaml</span>    <span class="comment">← NotebookLM notebook registry: ID → target_folder + analysis_types</span>
+│
+└── <span class="new-item">.claude.md</span>                    <span class="comment">← Global LLM config: conventions, output prefs, thinking style</span>
+                                   <span class="comment">   Updated weekly via "what did I prefer this session?"</span>
+    </div>
+
+    <div class="callout warn" style="margin-top: 20px;">
+      <span class="callout-icon">⚠️</span>
+      <div><strong>LLM owns compiled\</strong> — never edit files in <code>compiled\</code> manually. You feed <code>raw\</code>, the LLM files the rest. This is the discipline that makes the system scale past human curation limits.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── §06 Pros & Cons ── -->
+<section id="s06">
+  <div class="wrap">
+    <div class="section-eyebrow">§06</div>
+    <h2>Pros &amp; Cons of Full Adoption</h2>
+
+    <div class="pros-cons">
+      <div class="pros-block">
+        <div class="block-header">Pros</div>
+        <ul class="pc-list">
+          <li>
+            <strong>Compounding returns — the core insight</strong>
+            Every session makes every future session smarter. Token spend today = free context tomorrow. The system gets smarter with use, not just bigger.
+          </li>
+          <li>
+            <strong>Token efficiency at scale</strong>
+            A compiled wiki pre-synthesizes knowledge. At 400K words Karpathy finds no RAG needed — the LLM reads index files and navigates naturally. Session startup cost drops continuously.
+          </li>
+          <li>
+            <strong>Obsidian as the universal IDE for your mind</strong>
+            All domains — real estate, engineering, research, personal — in one graph. Graph view surfaces connections the LLM hasn't explicitly made.
+          </li>
+          <li>
+            <strong>LLM-maintained scales beyond human curation</strong>
+            No maintenance debt plateau. Feed raw input; the wiki grows without you babysitting it.
+          </li>
+          <li>
+            <strong>Fully local, portable, vendor-agnostic</strong>
+            Markdown on disk. Works with any LLM, any IDE, any future tool. No lock-in.
+          </li>
+          <li>
+            <strong>Finetuning path is real (Karpathy's endpoint)</strong>
+            The wiki becomes training data. A personal model that carries your domain, reasoning style, and priors in its weights.
+          </li>
+          <li>
+            <strong>Modular pipeline (monokern's insight)</strong>
+            One new skill per new data source. Same compile loop forever. Source-agnostic from day one.
+          </li>
+          <li>
+            <strong>NotebookLM offloads heavy analysis</strong>
+            Infographics, slides, audio summaries — Google's compute, not your tokens. Changes the economics of deep research work.
+          </li>
+          <li>
+            <strong>Natural extension of what we already do</strong>
+            memory/, research/, graphify-out/ are already the seeds. Not starting over — integrating fragments into one coherent system.
+          </li>
+          <li>
+            <strong>The timing is right</strong>
+            Karpathy published this because it works now. Claude Sonnet 4+, Obsidian, local tooling — the ecosystem crossed the threshold.
+          </li>
+        </ul>
+      </div>
+      <div class="cons-block">
+        <div class="block-header">Cons &amp; Risks</div>
+        <ul class="pc-list">
+          <li>
+            <strong>Hallucination propagation <span class="severity high">HIGH</span></strong>
+            LLM compiles the wiki. Bad run introduces errors that get backlinked. Wrong facts become load-bearing. Weekly linting passes mitigate — don't eliminate.
+          </li>
+          <li>
+            <strong>Discipline requirement <span class="severity med">MED</span></strong>
+            "Do this once a week" (monokern). The system compounds only if fed consistently. A 2-month gap creates stale entries. This is a lifestyle change.
+          </li>
+          <li>
+            <strong>Karpathy calls it "hacky" <span class="severity med">MED</span></strong>
+            His own closing line acknowledges this is a collection of scripts, not a product. Real reliability requires investing in tooling robustness.
+          </li>
+          <li>
+            <strong>notebooklm-py is unofficial <span class="severity med">MED</span></strong>
+            No public NotebookLM API. notebooklm-py scrapes sessions — can break on Google UI changes. Treat as optional enhancement, not core dependency.
+          </li>
+          <li>
+            <strong>Setup + migration cost <span class="severity low">LOW</span></strong>
+            Centralizing fragments, building compile skill, wiring hooks — real work upfront. Estimated 1-2 focused sessions.
+          </li>
+          <li>
+            <strong>Wiki as single point of failure <span class="severity low">LOW</span></strong>
+            Everything in one place = wider blast radius on corruption/deletion. Needs backup strategy (git repo or cloud sync).
+          </li>
+          <li>
+            <strong>Fragmentation during transition <span class="severity low">LOW</span></strong>
+            Two systems (per-project memory + global wiki) running simultaneously until migration is complete. Inconsistency risk.
+          </li>
+          <li>
+            <strong>Privacy surface is larger <span class="severity low">LOW</span></strong>
+            Global vault = everything exposed in one breach. Local storage mitigates this substantially.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── §07 Monokern Stack ── -->
+<section id="s07">
+  <div class="wrap">
+    <div class="section-eyebrow">§07</div>
+    <h2>The Monokern Stack — Practical Implementation</h2>
+
+    <p>While Karpathy describes the architecture and endpoint, monokern provides the 30-minute buildable implementation. This section covers what monokern adds that the architecture section doesn't.</p>
+
+    <h3>The Skill Creator Plugin — the customization layer</h3>
+    <div class="card">
+      <p>This is the most underrated piece. Skill Creator is a Claude Code plugin that lets you build any new pipeline skill in plain language — <strong>no programming required</strong>. You describe what you want; it generates and installs the skill. New data source? Describe the ingestion in natural language. Done in minutes.</p>
+      <p>This means the modular pipeline isn't theoretical — it's literally just: describe what you want → Skill Creator generates it → install → done. The barrier to adding a new source is writing a sentence, not a skill file.</p>
+    </div>
+
+    <h3>NotebookLM — the analysis engine</h3>
+    <div class="card">
+      <p>Google's AI research tool reads your sources and generates deep analysis, summaries, infographics, flashcards, podcast scripts, and more. The key insight: <strong>NotebookLM uses Google's compute, not your Claude tokens.</strong> When you offload heavy synthesis work there, the economics change dramatically.</p>
+      <p>Connection: <code>notebooklm-py</code> (github.com/teng-lin/notebooklm-py) — unofficial library using browser automation. Authenticate once with <code>notebooklm-py auth</code> → browser login → done. Treat as optional enhancement. The compile-wiki pattern works without it; NotebookLM adds the heavy-synthesis / presentation layer on top.</p>
+    </div>
+
+    <h3>The Pipeline Skill — one command runs everything</h3>
+    <div class="card">
+      <p>Instead of manually: search → collect → send to NotebookLM → request analysis → save, a single pipeline skill chains all of it. One command, 6 minutes, full research output including an infographic + Obsidian markdown file.</p>
+      <p><strong>The pipeline structure is source-agnostic.</strong> Monokern's words: "The YouTube source is not the point. The pipeline structure is the point." Every new data source is just a new ingest skill at the front of the same pipeline.</p>
+    </div>
+
+    <h3>The CLAUDE.md inside the vault — LLM configuration that evolves</h3>
+    <div class="card">
+      <p>This is Karpathy's intent at the personal level. The <code>.claude.md</code> file inside the vault tells Claude how to work with Donovan specifically — output conventions, format preferences, reasoning style, what to include vs skip.</p>
+      <p><strong>The weekly update ritual:</strong> After each session, tell Claude: "Read this session's outputs. What patterns did I respond well to? Update .claude.md to reflect them." Do this for a month. Outputs start matching what you actually want without prompting.</p>
+      <p>After a year: the file is a dense specification of Donovan's thinking style, accumulated from hundreds of sessions. It's not static config — it's a living model of your preferences.</p>
+    </div>
+
+    <h3>What to install (setup sequence)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Step</th><th>Tool</th><th>How</th><th>Priority</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><strong>Obsidian</strong></td><td>obsidian.md — point at <code>C:\AI Projects\wiki\</code></td><td><span class="tag new">P0</span></td></tr>
+          <tr><td>2</td><td><strong>Obsidian Web Clipper</strong></td><td>Browser extension — converts web articles to .md, downloads images locally</td><td><span class="tag new">P0</span></td></tr>
+          <tr><td>3</td><td><strong>Obsidian Dataview</strong></td><td>Plugin — query your vault like a database</td><td><span class="tag new">P0</span></td></tr>
+          <tr><td>4</td><td><strong>Obsidian Marp</strong></td><td>Plugin — render slide shows from .md (Karpathy's output format)</td><td><span class="tag amber">P1</span></td></tr>
+          <tr><td>5</td><td><strong>yt-dlp</strong></td><td><code>winget install yt-dlp</code> — required for YouTube ingestion skill</td><td><span class="tag amber">P1</span></td></tr>
+          <tr><td>6</td><td><strong>notebooklm-py</strong></td><td><code>pip install notebooklm-py</code> → <code>notebooklm-py auth</code></td><td><span class="tag todo">P2 optional</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ── §08 Editable ── -->
+<section id="s08">
+  <div class="wrap">
+    <div class="section-eyebrow">§08</div>
+    <h2>Editable Roadmap</h2>
+
+    <div class="editable-block">
+      <h3>Phase 0 — Global vault scaffold</h3>
+      <p class="hint">Uncheck items to defer. Edit names/descriptions. Generate summary when done.</p>
+      <div id="p0-list">
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P0">
+          <input type="text" value="Create wiki vault">
+          <input type="text" value="mkdir C:\AI Projects\wiki\, open in Obsidian">
+          <div class="priority P0">P0</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P0">
+          <input type="text" value="Directory structure">
+          <input type="text" value="raw/, compiled/, memory/, research/, outputs/, tools/">
+          <div class="priority P0">P0</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P0">
+          <input type="text" value="wiki\.claude.md">
+          <input type="text" value="Global LLM config seeded from existing memory/ files">
+          <div class="priority P0">P0</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P0">
+          <input type="text" value="~/.claude/CLAUDE.md pointer">
+          <input type="text" value="Point global Claude config at wiki\.claude.md">
+          <div class="priority P0">P0</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P0">
+          <input type="text" value="Migrate memory/">
+          <input type="text" value="Copy all project memory/ content into wiki\memory\ as seed">
+          <div class="priority P0">P0</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P0">
+          <input type="text" value="Migrate research/">
+          <input type="text" value="Copy all research/*.md into wiki\raw\research\">
+          <div class="priority P0">P0</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P0">
+          <input type="text" value="Obsidian plugins">
+          <input type="text" value="Install Web Clipper, Dataview, Marp, Graph Analysis">
+          <div class="priority P0">P0</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P0">
+          <input type="text" value="Git init wiki vault">
+          <input type="text" value="git init, create private remote, push. Heartbeat auto-commits post-compile.">
+          <div class="priority P0">P0</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P0">
+          <input type="text" value="raw/_inbox/ drop zone">
+          <input type="text" value="Create wiki\raw\_inbox\ — heartbeat auto-routes + triggers compile on any dropped file">
+          <div class="priority P0">P0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="editable-block">
+      <h3>Phase 1 — compile-wiki skill</h3>
+      <div id="p1-list">
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P1">
+          <input type="text" value="compile-wiki SKILL.md">
+          <input type="text" value="Reads raw/, synthesizes compiled/ articles with backlinks">
+          <div class="priority P1">P1</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P1">
+          <input type="text" value="index.md maintenance">
+          <input type="text" value="Auto-updated navigation layer after each compile run">
+          <div class="priority P1">P1</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P1">
+          <input type="text" value="Linting pass">
+          <input type="text" value="Find inconsistencies, suggest new articles, impute missing data">
+          <div class="priority P1">P1</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P1">
+          <input type="text" value="Weekly ritual">
+          <input type="text" value="Compile + lint + update .claude.md with session preference patterns">
+          <div class="priority P1">P1</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="editable-block">
+      <h3>Phase 2 — Ingestion hooks</h3>
+      <div id="p2-list">
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P2">
+          <input type="text" value="deep-research hook">
+          <input type="text" value="Write findings to wiki\raw\research\ automatically">
+          <div class="priority P1">P1</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P2">
+          <input type="text" value="plan-html hook">
+          <input type="text" value="File plans to wiki\outputs\plans\ after workspace save">
+          <div class="priority P1">P1</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P2">
+          <input type="text" value="Memory replication hook">
+          <input type="text" value="user + feedback type memories auto-copy to wiki\memory\; project type stays per-project only">
+          <div class="priority P1">P1</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P2">
+          <input type="text" value="graphify hook">
+          <input type="text" value="Export code-graph summaries to wiki\raw\code-graphs\ after graphify update">
+          <div class="priority P2">P2</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P2">
+          <input type="text" value="Linear hook">
+          <input type="text" value="File issue resolution summaries to wiki\raw\engineering\">
+          <div class="priority P1">P1</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P2">
+          <input type="text" value="approved-notebooks.yaml">
+          <input type="text" value="Config file in wiki/config/ — registers notebook IDs, target folders, analysis types. Editorial gate.">
+          <div class="priority P1">P1</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P2">
+          <input type="text" value="poll-notebooklm SKILL.md">
+          <input type="text" value="Cron skill: checks approved notebooks for new sources, requests analysis via notebooklm-py, exports to raw/_inbox/">
+          <div class="priority P1">P1</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P2">
+          <input type="text" value="wiki-cron (Task Scheduler)">
+          <input type="text" value="~15 min cadence: route _inbox/, compile-wiki, lint, update .claude.md, git commit. Separate from factory heartbeat.">
+          <div class="priority P1">P1</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P2">
+          <input type="text" value="YouTube (yt-search AI path)">
+          <input type="text" value="yt-search discovers videos via yt-dlp → notebooklm-py → _inbox/ → auto-compiled (requires notebooklm-py)">
+          <div class="priority P2">P2</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="editable-block">
+      <h3>Phase 3 — wiki-search CLI tool</h3>
+      <div id="p3-list">
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P3">
+          <input type="text" value="wiki-search CLI">
+          <input type="text" value="grep + index.md read → top-5 relevant articles">
+          <div class="priority P2">P2</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P3">
+          <input type="text" value="Register as Claude tool">
+          <input type="text" value="wiki-search available as a callable tool in Claude Code sessions">
+          <div class="priority P2">P2</div>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" checked data-phase="P3">
+          <input type="text" value="Update deep-research skill">
+          <input type="text" value="Query wiki-search FIRST, web-search as fallback">
+          <div class="priority P2">P2</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top: 20px; display: flex; gap: 12px; align-items: center;">
+      <button class="btn btn-primary" onclick="generateSummary()">Generate summary →</button>
+      <button class="btn btn-ghost" onclick="checkAll()">Check all</button>
+      <button class="btn btn-ghost" onclick="uncheckOptional()">Uncheck P2+</button>
+    </div>
+    <textarea id="summary-out" class="summary-out" readonly placeholder="Click 'Generate summary' to produce a markdown checklist of selected items you can paste back into Claude Code..."></textarea>
+  </div>
+</section>
+
+<!-- ── §09 Verification ── -->
+<section id="s09">
+  <div class="wrap">
+    <div class="section-eyebrow">§09</div>
+    <h2>Verification Checks</h2>
+
+    <h3>Phase 0 — Vault is alive</h3>
+    <ul class="check-list">
+      <li>Open <code>C:\AI Projects\wiki\</code> in Obsidian → Graph View shows connected nodes (not empty)</li>
+      <li>Open a new Claude Code session in any project → confirm <code>wiki\.claude.md</code> loads in context</li>
+      <li>Confirm <code>memory/</code> content is visible in <code>wiki\memory\</code> with correct frontmatter</li>
+    </ul>
+
+    <h3>Phase 1 — compile-wiki works</h3>
+    <ul class="check-list">
+      <li>Copy one article into <code>wiki\raw\articles\</code> → run <code>/compile-wiki</code> → new file appears in <code>wiki\compiled\</code></li>
+      <li>New file has backlinks to at least 2 existing compiled articles</li>
+      <li>Linting pass produces at least one "open question" or "impute this" suggestion</li>
+      <li><code>compiled\index.md</code> updated with new article summary</li>
+    </ul>
+
+    <h3>Phase 2 — Hooks fire automatically</h3>
+    <ul class="check-list">
+      <li>Run <code>/deep-research</code> on any topic → check <code>wiki\raw\research\</code> for the output without manual copy</li>
+      <li>Save a plan with <code>/plan-html</code> → check <code>wiki\outputs\plans\</code></li>
+      <li>Run <code>graphify update .</code> in real-estate project → check <code>wiki\raw\code-graphs\real-estate-ecosystem\</code></li>
+    </ul>
+
+    <h3>Phase 3 — Q&amp;A without web search</h3>
+    <ul class="check-list">
+      <li>Ask: "What do I know about cap-rate analysis?" → Claude calls <code>wiki-search</code>, returns compiled articles, answers without hitting the web</li>
+      <li>Ask a cross-domain question: "How does the agent factory pattern relate to the real estate deal lifecycle?" → synthesis from two different <code>compiled\domains\</code> paths</li>
+      <li>Ask a question not in the wiki → Claude correctly falls back to web-search and then files the result back into <code>raw/</code></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ── §10 Risks ── -->
+<section id="s10">
+  <div class="wrap">
+    <div class="section-eyebrow">§10</div>
+    <h2>Risks &amp; Open Questions</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Risk</th><th>Severity</th><th>Likelihood</th><th>Mitigation</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Hallucination propagation</strong> — bad compile run introduces errors that get backlinked and compound</td>
+            <td><span class="tag risk">High impact</span></td>
+            <td><span class="tag amber">Med</span></td>
+            <td>Weekly linting pass is non-optional. Flag all LLM-compiled articles with a "confidence" field. Spot-check compiled/ periodically. Track source URLs in every article.</td>
+          </tr>
+          <tr>
+            <td><strong>Discipline failure</strong> — skip the weekly compile, wiki goes stale, compounds stop</td>
+            <td><span class="tag amber">Med impact</span></td>
+            <td><span class="tag amber">Med</span></td>
+            <td>Wire compile-wiki to the factory heartbeat cron. Make it a 5-min weekly automatic run, not a manual habit.</td>
+          </tr>
+          <tr>
+            <td><strong>notebooklm-py breaks</strong> — Google UI change kills the unofficial library</td>
+            <td><span class="tag amber">Med impact</span></td>
+            <td><span class="tag amber">Med</span></td>
+            <td>Treat NotebookLM as an optional enhancement layer, not core. compile-wiki works without it. Monitor the GitHub repo for issues.</td>
+          </tr>
+          <tr>
+            <td><strong>Wiki corruption / accidental deletion</strong></td>
+            <td><span class="tag risk">High impact</span></td>
+            <td><span class="tag installed">Low</span></td>
+            <td>Git init the wiki vault. Push to a private remote. Daily auto-commit via heartbeat.</td>
+          </tr>
+          <tr>
+            <td><strong>Two-system fragmentation</strong> — per-project memory and global wiki diverge during transition</td>
+            <td><span class="tag todo">Low impact</span></td>
+            <td><span class="tag amber">Med</span></td>
+            <td>Phase 0 migration is the fix. After migration, per-project memory/ writes replicate to wiki automatically (Phase 2 hook). Accept some overlap during the transition window.</td>
+          </tr>
+          <tr>
+            <td><strong>Context window growth</strong> — wiki\.claude.md grows too large to load in every session</td>
+            <td><span class="tag amber">Med impact</span></td>
+            <td><span class="tag installed">Low initially</span></td>
+            <td>Keep .claude.md as a config skeleton (< 500 lines). Deep preferences live in compiled/concepts/ and are fetched via wiki-search when needed, not bulk-loaded.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-top: 28px;">Resolved decisions</h3>
+    <div class="decision-grid">
+      <div class="decision-card">
+        <div class="decision-q">Wiki backup strategy?</div>
+        <div class="decision-a">Private git repo</div>
+        <div class="decision-why">Full history, easy restore, heartbeat auto-commits post-compile. Obsidian Sync is optional on top for real-time mobile access.</div>
+      </div>
+      <div class="decision-card">
+        <div class="decision-q">When does compile-wiki run?</div>
+        <div class="decision-a">On every raw/ ingest</div>
+        <div class="decision-why">Fast feedback beats batch silence. File watcher or heartbeat hook triggers compile whenever a new file lands in raw/. Weekly is the fallback if triggers miss anything.</div>
+      </div>
+      <div class="decision-card">
+        <div class="decision-q">Per-project memory/ vs wiki/memory/?</div>
+        <div class="decision-a">Keep both — split by TTL</div>
+        <div class="decision-why">Per-project memory/ handles operational state (active bugs, current sprint — short TTL). Wiki/memory/ holds durable identity (user + feedback type memories — cross-project). Phase 2 replication hook auto-copies user/feedback writes to wiki. Project-type stays local only.</div>
+      </div>
+      <div class="decision-card">
+        <div class="decision-q">Skill Creator plugin available?</div>
+        <div class="decision-a">Not available — write SKILL.md directly</div>
+        <div class="decision-why">Skill Creator is not a public plugin (monokern may have built it internally). We write SKILL.md directly — already the pattern for all skills in this repo. More transparent, version-controlled, and maintainable.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── §11 Next Session ── -->
+<section id="s11">
+  <div class="wrap">
+    <div class="section-eyebrow">§11</div>
+    <h2>Next Session</h2>
+
+    <div class="next-session">
+      <p>When you're ready to start, Phase 0 is one focused session — under an hour. The vault, the structure, and the global config are the foundation everything else builds on. Nothing in Phase 1-3 can start until Phase 0 is live.</p>
+
+      <p style="margin-top: 12px;">Before starting: answer the backup question (git repo vs Obsidian Sync). This affects Phase 0's last step.</p>
+
+      <div class="first-prompt">
+        /execute plans/2026-06-02-llm-knowledge-base-os.html
+        <br><br>
+        Or manually: "Let's build Phase 0 of the LLM Knowledge Base OS plan —
+        create the global wiki vault at C:\AI Projects\wiki\,
+        scaffold the directory structure, write wiki\.claude.md seeded from
+        existing memory files, and add a pointer in ~/.claude/CLAUDE.md.
+        Use git to back up the vault. Don't start Phase 1 yet."
+      </div>
+
+      <div style="margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+        <div class="card card-sm" style="text-align: center;">
+          <div style="font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;">P0 outcome</div>
+          <div style="font-size: 14px; color: var(--text);">Obsidian vault live, connected, loading global config</div>
+        </div>
+        <div class="card card-sm" style="text-align: center;">
+          <div style="font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;">P1 outcome</div>
+          <div style="font-size: 14px; color: var(--text);">LLM compiles raw/ → compiled/ with backlinks, weekly lint</div>
+        </div>
+        <div class="card card-sm" style="text-align: center;">
+          <div style="font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;">12-month outcome</div>
+          <div style="font-size: 14px; color: var(--text);">200+ article wiki ready for finetuning export</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+function generateSummary() {
+  const sections = [
+    { id: 'p0-list', label: 'Phase 0 — Global vault scaffold' },
+    { id: 'p1-list', label: 'Phase 1 — compile-wiki skill' },
+    { id: 'p2-list', label: 'Phase 2 — Ingestion hooks' },
+    { id: 'p3-list', label: 'Phase 3 — wiki-search CLI tool' },
+  ];
+  let md = '# LLM Knowledge Base OS — Selected Work Items\n\n';
+  md += `_Generated: ${new Date().toISOString().split('T')[0]}_\n\n`;
+  sections.forEach(s => {
+    const rows = document.querySelectorAll(`#${s.id} .toggle-row`);
+    const selected = [];
+    rows.forEach(row => {
+      const cb = row.querySelector('input[type="checkbox"]');
+      if (cb && cb.checked) {
+        const inputs = row.querySelectorAll('input[type="text"]');
+        const name = inputs[0]?.value || '';
+        const desc = inputs[1]?.value || '';
+        const pEl = row.querySelector('.priority');
+        const p = pEl?.textContent || '';
+        selected.push(`- [x] **${name}** (${p}) — ${desc}`);
+      } else if (cb && !cb.checked) {
+        const inputs = row.querySelectorAll('input[type="text"]');
+        const name = inputs[0]?.value || '';
+        selected.push(`- [ ] ~~${name}~~ _(deferred)_`);
+      }
+    });
+    if (selected.length) {
+      md += `## ${s.label}\n${selected.join('\n')}\n\n`;
+    }
+  });
+  md += '---\n_Paste this back into Claude Code to communicate your selections._';
+  document.getElementById('summary-out').value = md;
+}
+
+function checkAll() {
+  document.querySelectorAll('.toggle-row input[type="checkbox"]').forEach(cb => cb.checked = true);
+}
+
+function uncheckOptional() {
+  document.querySelectorAll('.toggle-row').forEach(row => {
+    const pEl = row.querySelector('.priority');
+    if (pEl && (pEl.textContent === 'P2' || pEl.textContent === 'P3')) {
+      const cb = row.querySelector('input[type="checkbox"]');
+      if (cb) cb.checked = false;
+    }
+  });
+}
+
+// Highlight active nav on scroll
+const sections = document.querySelectorAll('section[id]');
+const navChips = document.querySelectorAll('.nav-chip');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navChips.forEach(c => c.classList.remove('active'));
+      const active = document.querySelector(`.nav-chip[href="#${e.target.id}"]`);
+      if (active) active.classList.add('active');
+    }
+  });
+}, { threshold: 0.3, rootMargin: '-60px 0px -60px 0px' });
+sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>

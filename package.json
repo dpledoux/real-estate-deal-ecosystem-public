@@ -1,0 +1,17 @@
+{
+  "name": "real-estate-deal-ecosystem-monorepo",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Monorepo root. Links the design-system (single source of visual truth) and the prototype (app) as npm workspaces so the prototype consumes the DS as a real package and a DS change cascades downstream. The DS library artifact is GENERATED on install (design-system `prepare` -> build:lib), never committed.",
+  "scripts": {
+    "setup:hooks": "node scripts/install-hooks.mjs",
+    "prepare": "node scripts/install-hooks.mjs"
+  },
+  "workspaces": [
+    "design-system",
+    "prototype"
+  ],
+  "devDependencies": {
+    "typescript": "~6.0.2"
+  }
+}

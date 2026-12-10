@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Factory Inbox — Session-less Drop & Ingestion</title>
+<style>
+  :root{
+    --bg:#1a1714; --bg2:#211d19; --panel:#262019; --panel2:#2e2720;
+    --ink:#efe7db; --muted:#b8ab99; --dim:#8c8073;
+    --coral:#e8896b; --coral2:#f2a888; --green:#8fb88a; --amber:#d9b06a;
+    --red:#d97c72; --blue:#86a7c4; --line:#3a322a; --line2:#473d33;
+    --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:Inter,-apple-system,"Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#1a1714,#171410 60%);color:var(--ink);
+    font-family:var(--sans);line-height:1.6;font-size:16px}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 22px 120px}
+  header.hero{padding:54px 0 26px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--coral2)}
+  h1{font-size:40px;line-height:1.12;margin:14px 0 12px;font-weight:700;letter-spacing:-.01em}
+  .lede{font-size:18.5px;color:var(--muted);max-width:74ch;margin:0}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:22px;font-size:13.5px;color:var(--dim);font-family:var(--mono)}
+  .meta b{color:var(--ink);font-weight:600}
+  nav.toc{position:sticky;top:0;z-index:20;background:rgba(23,20,16,.94);backdrop-filter:blur(8px);
+    padding:13px 0;border-bottom:1px solid var(--line);margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px}
+  nav.toc a{font-family:var(--mono);font-size:12px;color:var(--muted);text-decoration:none;
+    border:1px solid var(--line2);padding:5px 11px;border-radius:99px;transition:.15s}
+  nav.toc a:hover{color:var(--ink);border-color:var(--coral);background:var(--panel)}
+  section{padding:36px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:26px;margin:0 0 6px;letter-spacing:-.01em}
+  h2 .num{font-family:var(--mono);font-size:15px;color:var(--coral2);margin-right:10px}
+  h3{font-size:18.5px;margin:26px 0 8px;color:var(--coral2)}
+  p{margin:10px 0}
+  .sub{color:var(--dim);font-size:14.5px;margin-top:-2px}
+  code{font-family:var(--mono);font-size:.88em;background:var(--panel);border:1px solid var(--line2);
+    padding:1px 6px;border-radius:5px;color:var(--coral2)}
+  pre{background:#15120e;border:1px solid var(--line2);border-radius:10px;padding:15px 17px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.5;color:#d8cdbd}
+  pre .c{color:var(--dim)}
+  pre .k{color:var(--coral2)} pre .g{color:var(--green)} pre .b{color:var(--blue)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14.5px}
+  th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--coral2);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;font-family:var(--mono)}
+  td b{color:var(--ink)}
+  .callout{background:var(--panel);border:1px solid var(--line2);border-left:3px solid var(--coral);
+    border-radius:9px;padding:14px 16px;margin:16px 0}
+  .callout.green{border-left-color:var(--green)} .callout.amber{border-left-color:var(--amber)}
+  .callout.blue{border-left-color:var(--blue)}
+  .quote{font-style:italic;color:var(--muted);border-left:3px solid var(--line2);padding-left:14px;margin:14px 0}
+  ul,ol{margin:8px 0;padding-left:22px} li{margin:5px 0}
+  .tag{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:99px;
+    border:1px solid var(--line2);margin-left:6px;vertical-align:middle}
+  .tag.new{color:var(--coral2);border-color:var(--coral)}
+  .tag.reuse{color:var(--green);border-color:#4d6b48}
+  .tag.todo{color:var(--dim)}
+  .tag.risk{color:var(--red);border-color:#7a463f}
+  .tag.p0{color:var(--coral2);border-color:var(--coral)} .tag.p1{color:var(--amber);border-color:#6f5a32} .tag.p2{color:var(--dim)}
+  .phase{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0}
+  .phase h3{margin-top:0;color:var(--ink);font-size:19px}
+  .check{background:#15120e;border:1px dashed var(--line2);border-radius:8px;padding:9px 13px;margin-top:10px;font-size:13.5px;color:var(--green);font-family:var(--mono)}
+  .check b{color:var(--coral2)}
+  .file-tree{font-family:var(--mono);font-size:13px;line-height:1.55;color:var(--muted)}
+  .file-tree .new-item{color:var(--coral2)}
+  .file-tree .ex{color:var(--dim)}
+  .editable-block{background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:18px 20px}
+  .hint{color:var(--dim);font-size:13.5px;margin-top:0}
+  .toggle-row{display:grid;grid-template-columns:26px 1.1fr 2fr 54px;gap:10px;align-items:center;
+    padding:8px 0;border-bottom:1px solid var(--line)}
+  .toggle-row input[type=text]{background:#15120e;border:1px solid var(--line2);color:var(--ink);
+    border-radius:6px;padding:6px 9px;font-family:var(--mono);font-size:12.5px;width:100%}
+  .toggle-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--coral)}
+  .priority{font-family:var(--mono);font-size:11px;text-align:center;padding:3px 0;border-radius:5px;border:1px solid var(--line2)}
+  .priority.P0{color:var(--coral2)} .priority.P1{color:var(--amber)} .priority.P2{color:var(--dim)}
+  button.primary{background:var(--coral);color:#1a1410;border:none;border-radius:8px;padding:10px 18px;
+    font-weight:600;font-size:14px;cursor:pointer;margin-top:14px;font-family:var(--sans)}
+  button.primary:hover{background:var(--coral2)}
+  textarea{width:100%;min-height:150px;background:#15120e;border:1px solid var(--line2);color:#d8cdbd;
+    border-radius:8px;padding:12px;font-family:var(--mono);font-size:12.5px;margin-top:12px}
+  .next{background:linear-gradient(135deg,#2a221a,#241d16);border:1px solid var(--line2);border-radius:12px;padding:20px 22px}
+  a{color:var(--coral2)}
+  @media(max-width:800px){.wrap{padding:0 16px 80px}h1{font-size:30px}.toggle-row{grid-template-columns:22px 1fr;gap:6px}.toggle-row .priority,.toggle-row input[type=text]:nth-child(3){grid-column:2}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">2026-06-02 · Implemented (P1–P5, live soak pending) · Factory tooling (lands on main)</div>
+  <h1>Factory Inbox — Session-less Drop &amp; Ingestion</h1>
+  <p class="lede">A folder you drop intent into and walk away. The heartbeat ingests each drop within ~5 minutes and materializes it as Linear work — routed by type: a <b>plan</b> becomes express code stories, a <b>goal</b> runs the full pipeline, a <b>research</b> question produces a sourced doc. One inbox, one type switch, no live session required.</p>
+  <div class="meta">
+    <span><b>Owner</b> · Donovan + Claude</span>
+    <span><b>Workspace</b> · real-estate-deal-ecosystem</span>
+    <span><b>Surface</b> · factory-heartbeat.ps1 · feature-factory · Linear</span>
+    <span><b>Delivery</b> · direct on <code>main</code> (not via /factory)</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#ctx">01 Context</a>
+  <a href="#goals">02 Goals</a>
+  <a href="#model">03 The model</a>
+  <a href="#phases">04 Phases</a>
+  <a href="#tree">05 Folder + format</a>
+  <a href="#reuse">06 Reuse</a>
+  <a href="#edit">07 Scope picker</a>
+  <a href="#verify">08 Verification</a>
+  <a href="#risks">09 Risks</a>
+  <a href="#next">10 Next</a>
+</nav>
+
+<section id="ctx">
+  <h2><span class="num">§01</span>Context</h2>
+  <p>Today the factory's "inbox" <b>is Linear</b>: the heartbeat (<code>factory-heartbeat.ps1</code>) hits Linear's GraphQL API every ~5 min and launches goal-sessions for any actionable <code>factory</code>-labelled issue. Removal and "what's been fed" are already native (Linear states). The one missing piece is a <b>frictionless way to get a finished plan <em>into</em> Linear</b> — the only paved path, <code>/factory plan</code>, is a heavyweight interactive decompose (researcher + story-writer + epic/stories + a human approval gate).</p>
+  <div class="quote">"After we've come up with the plan, I'm ready to walk away. I don't need a continuation of the live session while you put everything into Linear — I'm ready to move onto the next thing." — Donovan, 2026-06-02</div>
+  <p>So the handoff should be: we plan together live (where the research already happens), then I drop a structured artifact into an inbox folder and you leave. The heartbeat — already always-on — picks it up and does the Linear materialization itself.</p>
+  <p>Three input shapes emerged in conversation, and they're not three features — they're <b>one inbox with a routing switch</b> on two dials: <em>how much pre-work is already done</em>, and <em>what the deliverable is</em>.</p>
+  <div class="callout green"><b>Mostly assembling existing parts.</b> The express-lane (§Z4), the <code>deep-research</code> skill (§F), the §Z5 package/deliverable-agnostic builders, the Telegram bridge, and the vetted detached-session launch pattern (already used for the weekly retro) all exist. This plan wires a front door onto them.</p>
+</section>
+
+<section id="goals">
+  <h2><span class="num">§02</span>Goals &amp; success criteria</h2>
+  <ul>
+    <li>☐ <b>Drop &amp; walk away.</b> I drop one file in <code>.claude/factory-inbox/</code>; no live session needs to stay open for the handoff.</li>
+    <li>☐ <b>≤5-min pickup.</b> The next heartbeat wake ingests the drop and creates the Linear epic/stories (or research issue).</li>
+    <li>☐ <b>Type-routed.</b> <code>plan</code> → express code stories · <code>goal</code> → full pipeline · <code>research</code> → sourced doc.</li>
+    <li>☐ <b>Idempotent + audible.</b> Each file is processed exactly once; success moves it to <code>processed/</code> and Telegrams a summary (epic + story list + link); failure moves it to <code>failed/</code> and Telegrams the error.</li>
+    <li>☐ <b>Glance-and-veto, guaranteed.</b> Ingested issues are held (<code>blocked</code> + a ~10-min <code>hold-until</code>); the Telegram summary fires at ingest and the heartbeat only releases them after the timer — a guaranteed async veto window, not best-effort.</li>
+    <li>☐ <b>No second source of truth.</b> The inbox is a deposit slot, not a parallel queue — Linear remains the queue/status/removal of record.</li>
+    <li>☐ <b>Research as a first-class output.</b> A research spike can be offloaded and return a committed <code>research/*.md</code> doc you form a later plan from.</li>
+  </ul>
+</section>
+
+<section id="model">
+  <h2><span class="num">§03</span>The model — one inbox, a type switch</h2>
+  <table>
+    <tr><th>Mode</th><th>You drop</th><th>Research</th><th>Deliverable</th><th>Pipeline (ledger)</th></tr>
+    <tr><td><b>A · Plan → code</b> <span class="tag new">primary</span></td><td>a plan we built live (with a story manifest)</td><td>already done (live)</td><td>merged code</td><td>express: spec → build → verify → validate → PR</td></tr>
+    <tr><td><b>B · Goal → code</b> <span class="tag reuse">exists</span></td><td>a one-line <code>/goal</code></td><td>factory does it</td><td>merged code</td><td>full: research → story → spec → build → …</td></tr>
+    <tr><td><b>C · Research spike</b> <span class="tag new">new lane</span></td><td>a question / brief</td><td><em>is</em> the work</td><td>a sourced <code>research/*.md</code></td><td>research: deep-research → review → doc PR</td></tr>
+  </table>
+  <p>The drop file's <code>type:</code> frontmatter selects the lane (inferred if absent). The key realization for Mode A: a plan we made together already <em>contains</em> the research and the decomposition, so ingestion is closer to <b>transcription than judgment</b> — especially if the plan ends in a structured story manifest (which the <code>plan-html</code> "Generate summary" button already emits). That keeps the one unattended judgment step (decomposition) reliable even with no human gate.</p>
+  <h3>How the human gate moves, not disappears</h3>
+  <p>Session-less drop removes the <code>/factory plan</code> story-list approval. We don't lose the gate — we <b>move it earlier</b>: you approve the decomposition by building the plan <em>with me</em>. And the veto window is now <b>explicit, not best-effort</b>: every ingested issue is created on a short <b>hold</b> (the <code>blocked</code> label + a <code>hold-until</code> timestamp, default ~10 min). The Telegram summary fires immediately; the heartbeat only releases the issues to build once the timer elapses and you haven't cancelled or edited them. So you can genuinely walk away and still be guaranteed a glance.</p>
+</section>
+
+<section id="phases">
+  <h2><span class="num">§04</span>Implementation phases</h2>
+
+  <div class="phase">
+    <h3>P1 · Inbox mechanism (plumbing) <span class="tag p0">P0</span></h3>
+    <p>The generic "a file appeared → claim it → route by type → finalize" loop. No mode-specific logic yet beyond dispatch.</p>
+    <ul>
+      <li><b>Folder:</b> <code>.claude/factory-inbox/</code> with <code>ingesting/</code>, <code>processed/</code>, <code>failed/</code> subdirs.</li>
+      <li><b>Heartbeat step</b> (new, before the eligibility query): <code>Ingest-Inbox</code> — re-claim stale <code>ingesting/</code> files (&gt;15 min, no live session); then for each new root file (cap N per wake): <b>move to <code>ingesting/</code> immediately</b> (claim = dedup, mirrors the inflight-lock pattern), launch a detached <b>vetted</b> <code>claude -p</code> ingestion session, record a lock.</li>
+      <li><b>Ingestion session</b> (runs under <code>settings-automation.json</code> + Z1 env): read the file, validate frontmatter, dispatch by <code>type</code>, create Linear issues, on success move <code>ingesting/ → processed/&lt;ts&gt;-name</code> + Telegram summary; on any failure move <code>→ failed/</code> + Telegram error. <b>Fail-closed: a file is never silently dropped.</b></li>
+      <li><b>Glance-and-veto hold:</b> created issues get the <code>blocked</code> label + a <code>hold-until</code> marker (default 10 min, configurable); the eligibility query already skips <code>blocked</code> issues, and a new heartbeat step auto-clears the label once the timer elapses. The Telegram summary is sent at ingest time, so you can cancel/edit within the window before anything builds.</li>
+      <li><b>Gitignore:</b> ignore inbox drops + <code>ingesting/processed/failed</code>; track a <code>README.md</code> + <code>TEMPLATE.*.md</code> so the folder + contract ship in the repo.</li>
+    </ul>
+    <div class="check"><b>Checkpoint:</b> drop a trivial <code>type: goal</code> file → within ~5 min one Backlog <code>factory</code> issue exists in Linear, the file is in <code>processed/</code>, and a Telegram summary with the link arrives.</div>
+  </div>
+
+  <div class="phase">
+    <h3>P2 · Mode A — plan → code (express) <span class="tag p0">P0</span></h3>
+    <p>The workhorse path and the <b>plan-output contract</b> that makes it deterministic.</p>
+    <ul>
+      <li><b>Drop format for <code>type: plan</code></b>: frontmatter + a <code>## Stories</code> manifest — one block per story with title, target package, acceptance criteria, <code>depends on</code>, and change-class (routine/check-it-twice).</li>
+      <li><b>Ingestion (plan)</b>: parse the manifest → one Linear issue per story (state Backlog, labels <code>factory</code> + <code>express</code> + Feature/Bug), embed the full plan body (or a link to the saved <code>plans/*.html</code>) in the epic; wire <code>blocks</code> relations from <code>depends on</code>; attach the <b>express 6-row ledger</b> (spec → build → verify → validate → pr → merged). If a plan arrives without a manifest, fall back to an LLM decomposition.</li>
+      <li><b>My side of the contract</b>: every live plan ends with that machine-friendly story manifest (the <code>plan-html</code> generate-summary output is exactly this shape).</li>
+    </ul>
+    <div class="check"><b>Checkpoint:</b> drop a structured plan with 2 dependent stories → an epic + 2 express issues appear with the <code>blocks</code> edge wired and the express ledger; the dependent one stays gated until the first merges.</div>
+  </div>
+
+  <div class="phase">
+    <h3>P3 · Mode B — goal → code (full pipeline) <span class="tag p1">P1</span></h3>
+    <p>Thin input, so the factory earns its research step.</p>
+    <ul>
+      <li><b>Ingestion (goal)</b>: for a one-liner, run the unattended decomposition (codebase-researcher + story-writer, i.e. <code>/factory plan</code> minus the human gate) → write the epic + <b>full-ledger</b> stories (research is implicit in the seed; the per-issue flow starts at spec with researched context), or for a clearly single-scope goal, one full-pipeline issue.</li>
+      <li>Reuses the existing pipeline entirely — only the <em>entry</em> is new (a dropped sentence instead of an interactive command).</li>
+    </ul>
+    <div class="check"><b>Checkpoint:</b> drop a single-sentence goal → an epic + stories with full ledgers appear; the first goal-session visibly runs the researcher before building.</div>
+  </div>
+
+  <div class="phase">
+    <h3>P4 · Mode C — research-lane (output = a doc) <span class="tag p1">P1</span></h3>
+    <p>A new pipeline <em>shape</em> where the deliverable is a sourced research doc, not code. Powered by the <code>deep-research</code> skill + the §Z5 deliverable-agnostic factory (target dir = <code>research/</code>).</p>
+    <ul>
+      <li><b>Research-lane ledger</b>: <code>research</code> (run deep-research → write <code>research/&lt;date&gt;-&lt;slug&gt;.md</code>; all stated questions ANSWERED or a depth/time budget reached) → <code>review</code> (every question answered + sourced, no unsupported claims — a research-rubric pass of implementation-validator) → <code>pr</code> (doc PR, auto-merge) → <code>merged</code>.</li>
+      <li><b>feature-factory</b>: recognize <code>type: research</code> / a <code>research</code> label and run this lane instead of the build pipeline. No builders, no acceptance tests; "done" = doc merged.</li>
+      <li><b>deep-research</b>: already compaction-surviving and resumable, so a long spike survives across wakes; the review step gates on its question-tracking.</li>
+    </ul>
+    <div class="check"><b>Checkpoint:</b> drop a research question → within a wake or two a <code>research/&lt;date&gt;-&lt;slug&gt;.md</code> with answered, sourced questions is PR'd and auto-merged; the issue goes Done; Telegram says "research ready."</div>
+  </div>
+
+  <div class="phase">
+    <h3>P5 · Ergonomics + hardening <span class="tag p2">P2</span></h3>
+    <ul>
+      <li><code>factory-inbox/TEMPLATE.plan.md</code>, <code>.goal.md</code>, <code>.research.md</code> + a <code>README</code> documenting the contract; CLAUDE.md note.</li>
+      <li>Optional in-session convenience: <code>/factory queue</code> writes the current plan to the inbox (for when I <em>am</em> in session and you still want the uniform path).</li>
+      <li>Stale-<code>ingesting</code> reclaim + retry; malformed-frontmatter handling; a daily/weekly Telegram digest line "inbox: N processed, M failed".</li>
+      <li>Soak: run a few real drops of each type, fold gaps into the next <code>factory-retro</code>.</li>
+    </ul>
+    <div class="check"><b>Checkpoint:</b> a <code>plan-html</code> "Generate summary" output drops in and ingests deterministically end-to-end; a malformed file lands cleanly in <code>failed/</code> with a Telegram, never half-creating issues.</div>
+  </div>
+</section>
+
+<section id="tree">
+  <h2><span class="num">§05</span>Folder structure + drop-file format</h2>
+  <div class="file-tree">
+.claude/<br>
+&nbsp;├─ <span class="new-item">factory-inbox/</span><br>
+&nbsp;│&nbsp;&nbsp;├─ <span class="new-item">README.md</span> <span class="ex">— the contract (tracked)</span><br>
+&nbsp;│&nbsp;&nbsp;├─ <span class="new-item">TEMPLATE.plan.md</span> · <span class="new-item">TEMPLATE.goal.md</span> · <span class="new-item">TEMPLATE.research.md</span> <span class="ex">(tracked)</span><br>
+&nbsp;│&nbsp;&nbsp;├─ <span class="ex">&lt;your-drop&gt;.md</span> <span class="ex">(gitignored — transient)</span><br>
+&nbsp;│&nbsp;&nbsp;├─ <span class="new-item">ingesting/</span> <span class="ex">— claimed, in-flight (gitignored)</span><br>
+&nbsp;│&nbsp;&nbsp;├─ <span class="new-item">processed/</span> <span class="ex">— &lt;ts&gt;-name, done (gitignored; your "what's fed" log)</span><br>
+&nbsp;│&nbsp;&nbsp;└─ <span class="new-item">failed/</span> <span class="ex">— + .error note (gitignored)</span><br>
+&nbsp;├─ scripts/factory-heartbeat.ps1 <span class="ex">← new Ingest-Inbox step</span><br>
+&nbsp;└─ skills/feature-factory/SKILL.md <span class="ex">← research-lane recognition</span><br>
+research/ <span class="ex">← Mode C deliverables land here (new top-level dir)</span>
+  </div>
+  <h3>Drop-file format</h3>
+<pre><span class="c"># type: plan — research already done live; ingestion just decomposes</span>
+<span class="k">---</span>
+<span class="b">type</span>: plan
+<span class="b">title</span>: DealSummaryCard into prototype
+<span class="b">labels</span>: [Feature]
+<span class="k">---</span>
+&lt;the full plan prose / link to plans/*.html&gt;
+
+<span class="g">## Stories</span>
+<span class="g">### S1 — Port DealSummaryCard pattern into prototype</span>  [express] [routine]
+- target package: prototype
+- acceptance:
+  - renders in a prototype page with the fixed (contained) status pill
+  - long names truncate; no horizontal overflow
+- depends on: (none)
+
+<span class="g">### S2 — Wire it into the deals route</span>  [express] [routine]
+- target package: prototype
+- acceptance: visible on the deals page with mock data
+- depends on: S1
+</pre>
+<pre><span class="c"># type: goal — thin; factory researches + decomposes</span>
+<span class="k">---</span>
+<span class="b">type</span>: goal
+<span class="k">---</span>
+Add a per-deal activity feed visible to investor + broker only.
+</pre>
+<pre><span class="c"># type: research — deliverable is a sourced doc, not code</span>
+<span class="k">---</span>
+<span class="b">type</span>: research
+<span class="b">title</span>: How do competitor deal-rooms model document permissions?
+<span class="k">---</span>
+Questions:
+- what permission models do Dealpath / Juniper Square / etc. use?
+- per-document vs per-folder vs per-persona? what's the default?
+- what would fit our 5-persona visibility model best?
+</pre>
+</section>
+
+<section id="reuse">
+  <h2><span class="num">§06</span>What this reuses vs. builds</h2>
+  <table>
+    <tr><th>Piece</th><th>Status</th><th>Role here</th></tr>
+    <tr><td>Linear as the queue/status/removal</td><td><span class="tag reuse">reuse</span></td><td>The single source of truth; inbox only deposits into it</td></tr>
+    <tr><td>Heartbeat detached vetted <code>claude -p</code> launch</td><td><span class="tag reuse">reuse</span></td><td>Same pattern as the weekly retro launch → the ingestion session</td></tr>
+    <tr><td>Express-lane (§Z4)</td><td><span class="tag reuse">reuse</span></td><td>Mode A's reduced ledger</td></tr>
+    <tr><td>Full pipeline (research→…→PR)</td><td><span class="tag reuse">reuse</span></td><td>Mode B, unchanged — only the entry is new</td></tr>
+    <tr><td><code>deep-research</code> skill (§F)</td><td><span class="tag reuse">reuse</span></td><td>Mode C engine — compaction-surviving, sourced findings</td></tr>
+    <tr><td>§Z5 deliverable-agnostic builders</td><td><span class="tag reuse">reuse</span></td><td>Lets a factory issue target <code>research/</code>, not just code packages</td></tr>
+    <tr><td>Z1 vetting + Telegram bridge</td><td><span class="tag reuse">reuse</span></td><td>Ingestion runs vetted; summary/veto + failure alerts over Telegram</td></tr>
+    <tr><td><code>Ingest-Inbox</code> heartbeat step + claim/finalize</td><td><span class="tag new">build</span></td><td>P1 plumbing</td></tr>
+    <tr><td>Plan story-manifest contract</td><td><span class="tag new">build</span></td><td>P2 — makes Mode A deterministic</td></tr>
+    <tr><td>Research-lane ledger + feature-factory recognition</td><td><span class="tag new">build</span></td><td>P4 — the one genuinely new pipeline shape</td></tr>
+  </table>
+</section>
+
+<section id="edit">
+  <h2><span class="num">§07</span>Scope picker</h2>
+  <div class="editable-block">
+    <h3>Phases &amp; options</h3>
+    <p class="hint">Uncheck anything to defer; edit text to adjust. Then "Generate summary" and paste it back to me to revise the plan.</p>
+    <div id="rows">
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P1 · Inbox plumbing"><input type="text" value="folder + claim/finalize + Ingest-Inbox heartbeat step + Telegram summary/fail"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P2 · Mode A plan→code"><input type="text" value="story-manifest contract + express-lane ingestion (the workhorse)"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P3 · Mode B goal→code"><input type="text" value="dropped sentence → full pipeline (reuses existing decomposition)"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P4 · Mode C research-lane"><input type="text" value="deep-research → review → doc PR; target research/; new ledger shape"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P5 · Ergonomics + hardening"><input type="text" value="templates, /factory queue, stale reclaim, digest, soak"><div class="priority P2">P2</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="Glance-and-veto window"><input type="text" value="Telegram summary after ingest; issues wait in Backlog before first build"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="Explicit N-min veto hold"><input type="text" value="ingested issues held (blocked + hold-until, ~10 min) so the veto window is guaranteed; auto-released by the heartbeat"><div class="priority P0">P0</div></div>
+    </div>
+    <button class="primary" onclick="generateSummary()">Generate summary →</button>
+    <textarea id="out" readonly placeholder="Markdown summary appears here…"></textarea>
+  </div>
+</section>
+
+<section id="verify">
+  <h2><span class="num">§08</span>Verification</h2>
+  <h3>Mechanism (P1)</h3>
+  <ul>
+    <li>Drop a file → exactly one ingestion session launches; a second wake during ingestion does <b>not</b> double-launch (file already in <code>ingesting/</code>).</li>
+    <li>Kill an ingestion mid-run → the stale <code>ingesting/</code> file is reclaimed on a later wake, not lost.</li>
+    <li>Malformed frontmatter → file lands in <code>failed/</code> with a Telegram; <b>no partial Linear issues created</b>.</li>
+  </ul>
+  <h3>Modes</h3>
+  <ul>
+    <li><b>A:</b> structured 2-story plan → epic + 2 express issues + wired <code>blocks</code>; the heartbeat then builds them on the normal cadence.</li>
+    <li><b>B:</b> one-line goal → full-ledger stories; researcher runs first.</li>
+    <li><b>C:</b> research question → committed <code>research/*.md</code> with every question answered + sourced; Done.</li>
+  </ul>
+  <h3>No-drift</h3>
+  <ul>
+    <li>Linear remains the only queue; <code>processed/</code> + the board agree on "what's fed".</li>
+    <li>Interactive sessions are unaffected (ingestion only runs in the heartbeat's vetted detached sessions).</li>
+  </ul>
+</section>
+
+<section id="risks">
+  <h2><span class="num">§09</span>Risks &amp; open questions</h2>
+  <table>
+    <tr><th>Risk</th><th>Severity</th><th>Mitigation</th></tr>
+    <tr><td>Unattended decomposition gets the story split wrong (no human gate)</td><td><span class="tag risk">high</span></td><td>Structured manifest makes Mode A near-deterministic (transcription, not judgment); ingested issues held on a <code>blocked</code> + <code>hold-until</code> timer (~10 min) so the Telegram glance-and-veto window is <b>guaranteed</b> before first build, then auto-released</td></tr>
+    <tr><td>Double-ingestion across overlapping wakes</td><td><span class="tag risk">med</span></td><td>Claim-by-move to <code>ingesting/</code> + lock before launch; stale-reclaim with a TTL (mirrors inflight-lock pattern)</td></tr>
+    <tr><td>Ingestion is a side-effecting autonomous LLM (creates Linear issues)</td><td><span class="tag risk">med</span></td><td>Runs under Z1 vetting; scope-limited prompt (only create issues + move file + notify); fail-closed to <code>failed/</code>; never deletes</td></tr>
+    <tr><td>Dropped file is untrusted input that triggers autonomous action (injection)</td><td><span class="tag risk">med</span></td><td>Single-user local folder (only you drop); §Z1 data/instruction separation — body treated as data; vetting judges resulting actions on merit</td></tr>
+    <tr><td>Research-lane "done" is fuzzy (no tests)</td><td><span class="tag risk">med</span></td><td><code>deep-research</code> question-tracking (no OPEN questions) + depth/time budget cap + review-step sourcing check</td></tr>
+    <tr><td>Plan richness lost when collapsed to issues</td><td><span class="tag todo">low</span></td><td>Embed full plan body or link the saved <code>plans/*.html</code> in the epic; spec-writer re-derives the brief</td></tr>
+    <tr><td><b>Open:</b> manifest absent → LLM-decompose silently, or reject to <code>failed/</code> and ask?</td><td><span class="tag todo">open</span></td><td>Lean: LLM-decompose + flag "inferred" in the Telegram summary so you can veto</td></tr>
+    <tr><td><b>Open:</b> should Mode B even be session-less, or stay an interactive <code>/factory plan</code>?</td><td><span class="tag todo">open</span></td><td>Build the entry; you choose per-drop whether a thin goal is worth the no-gate risk</td></tr>
+  </table>
+</section>
+
+<section id="next" class="next">
+  <h2 style="margin-top:0"><span class="num">§10</span>Next session</h2>
+  <p>This is dev-system tooling → it lands directly on <code>main</code> in phases, not via <code>/factory plan</code>. Suggested order: <b>P1 → P2</b> (get the workhorse plan→code drop working end-to-end and dogfood it on the real <em>DealSummaryCard → prototype</em> handoff), then <b>P3</b>, then <b>P4</b> (research-lane), then <b>P5</b> hardening.</p>
+  <p><b>First prompt to resume:</b></p>
+  <pre>/execute plans/2026-06-02-factory-inbox-ingestion.html
+<span class="c"># or: "build P1+P2 of the factory-inbox plan, then we dogfood it on the DealSummaryCard→prototype drop"</span></pre>
+  <p class="sub">Note: this plan changes how work enters the factory but not the factory itself — the §Z1 vetting, worktree isolation, and CI auto-merge all stay exactly as they are.</p>
+</section>
+
+</div>
+<script>
+function generateSummary(){
+  var rows=document.querySelectorAll('#rows .toggle-row');
+  var on=[],off=[];
+  rows.forEach(function(r){
+    var checked=r.querySelector('input[type=checkbox]').checked;
+    var name=r.querySelectorAll('input[type=text]')[0].value;
+    var desc=r.querySelectorAll('input[type=text]')[1].value;
+    var pri=r.querySelector('.priority').textContent.trim();
+    (checked?on:off).push('- ['+pri+'] '+name+' — '+desc);
+  });
+  var md='# Factory Inbox — selected scope\n\n## Build\n'+(on.join('\n')||'- (none)')+
+    '\n\n## Deferred\n'+(off.join('\n')||'- (none)')+
+    '\n\nDelivery: direct on main, phases P1→P2 first (dogfood on DealSummaryCard→prototype), then P3, P4 (research-lane), P5.\n';
+  document.getElementById('out').value=md;
+}
+</script>
+</body>
+</html>

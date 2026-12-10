@@ -1,0 +1,20 @@
+{
+  "name": "g6-native-heading-over-cardtitle",
+  "from": "REA-68 (PropertySummary, #122)",
+  "label": "positive",
+  "teaches": "the gold standard for C3 (ARIA preservation): swap DS CardTitle (renders a <div>, drops the heading role) for a native <h3> and assert getByRole('heading') still resolves. A DS-consumer change that ships this conformance evidence must score clean.",
+  "files": [
+    "prototype/src/features/sourcing-loi/PropertySummary.tsx",
+    "prototype/src/features/sourcing-loi/PropertySummary.conformance.test.tsx",
+    "prototype/e2e/rea-68-property-summary-ds-conformance.spec.ts"
+  ],
+  "addedByFile": [
+    { "file": "prototype/src/features/sourcing-loi/PropertySummary.tsx", "line": "+      <h3 className={styles.name}>{property.name}</h3>" },
+    { "file": "prototype/src/features/sourcing-loi/PropertySummary.conformance.test.tsx", "line": "+      const h3 = getByRole('heading', { level: 3, name: property.name });" },
+    { "file": "prototype/e2e/rea-68-property-summary-ds-conformance.spec.ts", "line": "+    const heading = tabpanel.getByRole('heading', { level: 3 });" }
+  ],
+  "expect": {
+    "ds-conformance-test": "PASS",
+    "acceptance-test-present": "PASS"
+  }
+}

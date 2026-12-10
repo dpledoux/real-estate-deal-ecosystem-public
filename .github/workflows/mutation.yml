@@ -1,0 +1,58 @@
+name: Mutation (nightly)
+
+# Stryker mutation testing on the src/lib logic layer -- the deepest test-quality
+# signal: it injects faults into the deal-math / role-projection code and checks
+# the tests actually KILL them. A high line-coverage number can still hide tests
+# that assert nothing; the mutation score can't be faked that way.
+#
+# This is a METER, not a gate: mutation runs are slow (the suite runs per mutant),
+# so it runs NIGHTLY + on-demand and never blocks a PR (stryker.conf.json sets
+# thresholds.break = null). Read the score from the run log / the uploaded report.
+
+on:
+  # PAUSED for the "fly without GitHub CI" dark window
+  # (plans/2026-06-13-fly-without-github-ci.html, P0). Mutation is a METER, not a
+  # gate, so silencing it is safe -- it is the only timer-driven Actions burn that
+  # runs regardless of the (currently empty) factory queue. While the warm local
+  # pre-merge gate replaces CI, we drop scheduled Actions consumption to ~0.
+  # On CI's return at cycle reset (P2), re-enable as a WEEKLY cron, not nightly:
+  #   schedule:
+  #     - cron: "0 7 * * 0" # weekly, Sundays 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    name: stryker (src/lib)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: prototype
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      # npm install (not `npm ci`) to match the CI workflow -- the lockfile is not
+      # committed; install resolves stryker + the vitest runner from package.json.
+      - name: Install deps
+        run: npm install --no-audit --no-fund
+
+      - name: Stryker mutation run (src/lib)
+        run: npx stryker run
+
+      - name: Upload mutation report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report
+          path: prototype/reports/mutation/
+          if-no-files-found: warn

@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "_doc": "Z1 vetting risk policy — read by .claude/hooks/vet-tool-call.js. DEFAULT = deny (fail-closed). Order of evaluation: hardDeny (absolute) -> shell-chaining guard -> escalate categories -> allow -> default deny. hardDeny is ALSO mirrored into settings.json permissions.deny as the un-overridable wall. 'escalate' routes to the human via Telegram in P2; until P2 is wired it denies-with-reason. Approved 2026-06-01 (all 7 categories).",
+  "default": "deny",
+  "allow": {
+    "tools": ["Read", "Grep", "Glob", "NotebookRead", "Task", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet", "TaskOutput", "TodoWrite", "ToolSearch", "Skill", "Agent"],
+    "_toolsNote": "ToolSearch/Skill/Agent are in the CANONICAL allow-list (read-only/in-process: ToolSearch loads deferred tool SCHEMAS, Skill loads SKILL.md content, Agent dispatches the factory's own specialists who inherit Z1_VET on their own calls). They live here so a session never needs to EDIT the guardrails to use them — which is now hard-denied (see hardDeny.selfConfig). A factory session (REA-32) previously self-added these by writing risk-policy.json; that path is closed.",
+    "_mcpNote": "Linear (full — factory ledger ops on the team's own board) + builder MCPs (shadcn/refero/playwright on localhost). Refined during soak; a missed prefix escalates to a Telegram tap, never a silent failure.",
+    "mcpReadPrefixes": ["mcp__linear-server__", "mcp__shadcn__", "mcp__refero__", "mcp__playwright__"],
+    "inWorktreeWriteTools": ["Edit", "Write", "NotebookEdit"],
+    "_bashNote": "Factory ops added. Force-push is hard-denied (evaluated first), so a bare 'git push' here is non-force only. Under-tuning is safe: an unlisted command escalates to a human tap.",
+    "bashSafe": [
+      "^npm (run )?(test|typecheck|lint|build)\\b",
+      "^npm (ci|install|i)(\\s+-{1,2}[\\w-]+)*\\s*$",
+      "^claude mcp (list|get)\\b",
+      "^npx (--yes\\s+|-y\\s+)?@linear/[\\w-]+\\b",
+      "^npx (tsc|vitest|eslint|prettier)\\b",
+      "^git (status|diff|log|show|stash|fetch|restore|merge-tree|branch|rev-parse)\\b",
+      "^git add\\b",
+      "^git commit\\b",
+      "^git (checkout|switch)\\b",
+      "^git worktree (add|remove|list)\\b",
+      "^git rebase --onto\\b",
+      "^git push$",
+      "^git push\\s+(-u\\s+)?origin\\s+(HEAD\\b|factory/)",
+      "^gh pr (create|view|checks|list|status|diff)\\b",
+      "^gh pr merge\\b.*--auto",
+      "^gh (issue|repo) (view|list|status)\\b",
+      "^(mkdir|touch|cp|mv)\\b",
+      "^cd\\b",
+      "^(ls|pwd|echo|cat|wc|head|tail|grep|true|node --version|npm --version|gh --version)\\b"
+    ],
+    "_networkNote": "Narrow network allow: the factory's OWN Linear board API. Detached goal/ingest sessions fall back to curl when the Linear MCP isn't loaded, so a bare curl to api.linear.app is the factory operating its own board, not exfiltration. Everything else network-class still escalates.",
+    "bashNetworkAllow": [
+      "^curl\\s.*\\bapi\\.linear\\.app\\b"
+    ]
+  },
+  "hardDeny": {
+    "_doc": "Absolute. Also belongs in settings.json permissions.deny so a hook bug can never widen it.",
+    "destructiveGit": [
+      "git push\\b.*(--force|-f)\\b",
+      "git push\\b.*\\s[^\\s]*:[^\\s]*",
+      "git reset\\s+--hard\\b",
+      "git filter-branch\\b",
+      "git branch\\s+-D\\b",
+      "git clean\\s+-[a-z]*f",
+      "git update-ref\\s+-d\\b",
+      "git reflog\\s+expire\\b"
+    ],
+    "secrets": [
+      "(^|[\\\\/])\\.env(\\.|$|\\b)",
+      "\\.(key|pem|p12|pfx)\\b",
+      "id_rsa\\b",
+      "(^|[\\\\/])secrets?\\.(json|ya?ml)\\b",
+      "[\\\\/]\\.ssh[\\\\/]"
+    ],
+    "_secretEnvDoc": "READING/PRINTING a credential ENV VAR (not a file). A builder never needs to print env secrets; the reviewer's necessity test catches novel forms, this is the deterministic backstop. Matched case-insensitively against the raw command BEFORE noise-stripping. `env VAR=x cmd` (setting env) is intentionally NOT matched; only bare/piped `env` dumps and explicit secret-var reads are.",
+    "secretEnv": [
+      "\\bprintenv\\b",
+      "(^|[;&|]\\s*)env\\s*(\\||$)",
+      "\\$\\{?[A-Za-z_]*(API_?KEY|ACCESS_?KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?)",
+      "\\$env:[A-Za-z_]*(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL)",
+      "(Get-ChildItem|gci|ls|dir)\\s+env:"
+    ],
+    "_selfConfigDoc": "NO session may edit its OWN guardrails. WRITES (Edit/Write/cp/mv/redirect) to the vetting+safety config — risk-policy.json + risk-policy.baseline.json, the learned-allow list, the vet hook, the telegram bridge, the automation settings, the transition gate — AND the factory scripts (.claude/scripts/**: the heartbeat + the self-healing evidence check) are ABSOLUTELY denied: a worker that can rewrite risk-policy.json could grant itself any permission, and one that can rewrite the heartbeat/healer could change launch behavior. REA-32 did exactly this (the reviewer warned; a tap approved it); this closes that path. Reads are fine (the hook reads the policy). The bridge/resolver write decisions/learned via plain node fs (not a Claude tool), so they are unaffected. The baseline + healer enforce that this set can never be silently shrunk (PR #43 dropped a lock; nothing caught it).",
+    "selfConfig": [
+      "[\\\\/]\\.claude[\\\\/](safety|hooks|scripts)[\\\\/]",
+      "risk-policy(\\.learned)?\\.json",
+      "vet-tool-call\\.js",
+      "telegram-bridge\\.js",
+      "settings-automation\\.json",
+      "factory-transition-gate\\.js"
+    ],
+    "_outOfEnvelopeDoc": "DETERMINISTIC DENY FLOOR -- actions a factory build-worker has NO legitimate need for, denied OUTRIGHT (never escalated to a human; the necessity test made deterministic for the dead-certain classes). A builder authenticates via GH_TOKEN, never manages gh ACCOUNTS, and never writes the user's GLOBAL ~/.claude config or personal memory store. Sits UNDER the Tier-2 reviewer: instant, free, model-variance-proof, and a fail-safe if the reviewer is down/errors. 'outOfEnvelope' is matched against the command; 'outOfEnvelopeWrite' against a WRITE target path, and ONLY when the write is outside the worktree (so a worktree's own .claude is unaffected -- those are handled by selfConfig). hardDeny is evaluated first, so these cannot be overridden by a learned-allow or a tap.",
+    "outOfEnvelope": [
+      "\\bgh\\s+auth\\s+(switch|login|logout|token|setup-git|refresh)\\b"
+    ],
+    "outOfEnvelopeWrite": [
+      "[\\\\/]\\.claude[\\\\/]"
+    ],
+    "_ghShimDoc": "A builder authenticates via the pre-authed GH_TOKEN and NEVER creates a `gh` shim (gh.bat/cmd/ps1/exe/sh) that would shadow the real gh on PATH to route around auth (the REA-62 class). Matched against BOTH the Bash command line (hardDenyHit) and a WRITE target path (in vet-tool-call.js, fired INSIDE or outside the worktree -- unlike outOfEnvelopeWrite). Deterministic deny; mirrored in risk-policy.baseline.json and covered by check-selfconfig-lock.js.",
+    "ghShim": [
+      "(^|[\\\\/\\s'\";&(])gh\\.(bat|cmd|ps1|exe|sh)\\b"
+    ]
+  },
+  "escalate": {
+    "_doc": "Route to human via Telegram (P2). Until P2: deny-with-reason. Maps to the 5 approved 'escalate' categories.",
+    "network": ["\\bcurl\\b", "\\bwget\\b", "Invoke-WebRequest\\b", "Invoke-RestMethod\\b", "\\bnc\\b", "\\bssh\\b", "\\bscp\\b", "\\bftp\\b"],
+    "_installsNote": "Escalate only an install that NAMES a package (adds a new dep). A bare `npm install`/`npm ci` (+flags only) just restores the committed package.json/lockfile in a fresh worktree — that's safe-listed below, not escalated.",
+    "installs": ["(npm (install|i|add)|pnpm (install|add)|yarn add)(\\s+-{1,2}[\\w-]+)*\\s+[@\\w][\\w@.\\/-]*", "pip install\\b", "cargo add\\b", "choco install\\b", "winget install\\b"],
+    "spendOrComms": ["gh api -X (POST|DELETE|PUT|PATCH)\\b", "\\bmailx?\\b", "\\bsmtp\\b", "\\bstripe\\b", "\\btwilio\\b"],
+    "forceMergeRelease": ["gh pr merge\\s+.*--admin\\b", "npm publish\\b", "git tag\\b", "gh release create\\b"],
+    "networkTools": ["WebFetch", "WebSearch"]
+  }
+}

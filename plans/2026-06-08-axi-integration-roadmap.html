@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AXI everywhere — the automated-integration roadmap</title>
+<style>
+  :root {
+    /* inlined from design/design-system.html — the project DS is the source of truth */
+    --bg: #1a1a1a; --bg-2: #1f1f1f; --card: #232323; --card-2: #2a2a2a;
+    --ink: #ebe8df; --ink-dim: #9a948a; --ink-faint: #6e6a63; --line: #3a3a3a;
+    --coral: #d97757; --coral-dim: #c2603d; --green: #7fbf7b; --amber: #e0b34a;
+    --red: #d96a6a; --blue: #5b9bd5; --radius: 10px;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.6; font-size: 15px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px 120px; }
+  a { color: var(--coral); text-decoration: none; } a:hover { text-decoration: underline; }
+  code { font-family: var(--mono); font-size: 0.86em; background: var(--bg-2); padding: 2px 6px; border-radius: 6px; color: var(--amber); border: 1px solid var(--line); }
+  h1, h2, h3 { line-height: 1.2; font-weight: 650; letter-spacing: -0.01em; }
+  section { margin-top: 56px; scroll-margin-top: 80px; }
+  section > h2 { font-size: 1.5rem; margin-bottom: 4px; display: flex; align-items: baseline; gap: 12px; }
+  .sec-num { font-family: var(--mono); font-size: 0.9rem; color: var(--coral); font-weight: 500; }
+  .sec-sub { color: var(--ink-dim); margin-top: 2px; margin-bottom: 22px; font-size: 0.98rem; }
+  header.hero { padding: 64px 0 36px; border-bottom: 1px solid var(--line); }
+  .eyebrow { font-family: var(--mono); font-size: 0.8rem; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.12em; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .hero h1 { font-size: 2.5rem; margin: 18px 0 14px; max-width: 24ch; }
+  .lede { font-size: 1.18rem; color: var(--ink-dim); max-width: 64ch; margin: 0; }
+  .meta { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 30px; font-size: 0.9rem; }
+  .meta div { display: flex; flex-direction: column; gap: 3px; }
+  .meta .k { color: var(--ink-faint); font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; }
+  .meta .v { color: var(--ink); }
+  .status { display: inline-flex; align-items: center; gap: 7px; color: var(--amber); }
+  .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  nav.toc { position: sticky; top: 0; z-index: 20; background: rgba(26,26,26,0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); margin: 0 -24px; padding: 12px 24px; display: flex; gap: 8px; flex-wrap: wrap; }
+  nav.toc a { font-family: var(--mono); font-size: 0.78rem; color: var(--ink-dim); padding: 5px 11px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg-2); }
+  nav.toc a:hover { color: var(--ink); border-color: var(--coral); text-decoration: none; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; margin: 16px 0; }
+  .callout { border-left: 3px solid var(--coral); background: var(--card-2); padding: 16px 20px; border-radius: 0 var(--radius) var(--radius) 0; margin: 18px 0; }
+  .callout.green { border-left-color: var(--green); } .callout.amber { border-left-color: var(--amber); } .callout.red { border-left-color: var(--red); } .callout.blue { border-left-color: var(--blue); }
+  .callout .lbl { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-faint); margin-bottom: 6px; }
+  blockquote { margin: 18px 0; padding: 14px 20px; border-left: 3px solid var(--amber); background: var(--bg-2); color: var(--ink-dim); font-style: italic; border-radius: 0 8px 8px 0; }
+  blockquote cite { display: block; font-style: normal; font-size: 0.8rem; color: var(--ink-faint); margin-top: 8px; font-family: var(--mono); }
+  .tag { font-family: var(--mono); font-size: 0.68rem; padding: 2px 8px; border-radius: 5px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; white-space: nowrap; }
+  .tag.new { background: rgba(217,119,87,0.16); color: var(--coral); } .tag.have { background: rgba(127,191,123,0.16); color: var(--green); }
+  .tag.todo { background: rgba(110,106,99,0.16); color: var(--ink-dim); } .tag.risk { background: rgba(217,106,106,0.18); color: var(--red); } .tag.transcript { background: rgba(224,179,74,0.16); color: var(--amber); }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-faint); font-weight: 600; }
+  td strong { color: var(--ink); } tr:last-child td { border-bottom: none; } .col-narrow { width: 1%; white-space: nowrap; }
+  .add { color: var(--coral); font-weight: 600; } .upd { color: var(--blue); font-weight: 600; }
+  ul.check { list-style: none; padding: 0; margin: 14px 0; }
+  ul.check li { position: relative; padding-left: 30px; margin: 10px 0; color: var(--ink-dim); }
+  ul.check li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--green); font-weight: 700; }
+  ul.check li strong { color: var(--ink); }
+  .phase { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin: 16px 0; overflow: hidden; }
+  .phase > summary { cursor: pointer; padding: 18px 22px; display: flex; align-items: center; gap: 14px; list-style: none; }
+  .phase > summary::-webkit-details-marker { display: none; }
+  .phase > summary::after { content: "+"; margin-left: auto; color: var(--ink-faint); font-family: var(--mono); font-size: 1.3rem; }
+  .phase[open] > summary::after { content: "−"; }
+  .phase .pnum { font-family: var(--mono); font-size: 0.78rem; font-weight: 700; color: var(--bg); background: var(--coral); padding: 3px 9px; border-radius: 6px; }
+  .phase .ptitle { font-weight: 600; font-size: 1.05rem; } .phase .pmeta { margin-left: 8px; }
+  .phase .body { padding: 0 22px 20px; border-top: 1px solid var(--line); } .phase .body > * :first-child { margin-top: 16px; }
+  .checkpoint { margin-top: 14px; padding: 11px 16px; background: rgba(127,191,123,0.1); border: 1px solid rgba(127,191,123,0.3); border-radius: 8px; font-size: 0.9rem; }
+  .checkpoint b { color: var(--green); font-family: var(--mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; }
+  .layer { font-family: var(--mono); font-size: 0.68rem; padding: 2px 8px; border-radius: 5px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; background: rgba(91,155,213,0.16); color: var(--blue); }
+  .file-tree { font-family: var(--mono); font-size: 0.85rem; background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 22px; line-height: 1.8; color: var(--ink-dim); }
+  .file-tree .new-item { color: var(--coral); } .file-tree .cmt { color: var(--ink-faint); }
+  .editable-block { background: var(--card-2); border: 1px dashed var(--coral-dim); border-radius: var(--radius); padding: 22px 24px; margin: 18px 0; }
+  .hint { color: var(--ink-faint); font-size: 0.88rem; margin: 4px 0 16px; }
+  .lv-list label { display: grid; grid-template-columns: auto auto 1fr; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .lv-list label:last-child { border-bottom: none; }
+  .lv-list input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--coral); cursor: pointer; }
+  .lv-list em { color: var(--ink-faint); font-style: normal; font-size: 0.86rem; display: block; margin-top: 2px; }
+  .toggle-row { display: grid; grid-template-columns: auto 1fr 2fr auto; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--coral); cursor: pointer; }
+  .toggle-row input[type="text"] { background: var(--bg); border: 1px solid var(--line); color: var(--ink); padding: 6px 10px; border-radius: 6px; font-family: var(--sans); font-size: 0.88rem; min-width: 0; }
+  .toggle-row input[type="text"]:focus { outline: none; border-color: var(--coral); }
+  .pri { font-family: var(--mono); font-size: 0.7rem; padding: 3px 8px; border-radius: 5px; font-weight: 700; text-align: center; }
+  .pri.P0 { background: rgba(217,106,106,0.18); color: var(--red); } .pri.P1 { background: rgba(224,179,74,0.16); color: var(--amber); } .pri.P2 { background: rgba(110,106,99,0.16); color: var(--ink-dim); }
+  button.primary { background: var(--coral); color: var(--bg); border: none; padding: 11px 20px; border-radius: 8px; font-weight: 650; font-size: 0.92rem; cursor: pointer; margin-top: 18px; font-family: var(--sans); }
+  button.primary:hover { background: var(--coral-dim); }
+  textarea#summary-out { width: 100%; margin-top: 16px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 14px; font-family: var(--mono); font-size: 0.82rem; line-height: 1.6; min-height: 220px; display: none; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .wrap { padding: 0 16px 80px; } .hero h1 { font-size: 1.9rem; } .two-col { grid-template-columns: 1fr; } .toggle-row { grid-template-columns: auto 1fr; } .toggle-row .pri, .toggle-row input:nth-child(3) { grid-column: 2; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">
+    <span>2026-06-08</span><span>•</span><span class="status">Draft — for review</span><span>•</span><span>Standing-automation roadmap</span>
+  </div>
+  <h1>AXI everywhere: agent-ergonomics as a self-enforcing discipline</h1>
+  <p class="lede">The follow-up to the AXI adoption plan. Where that one <em>adopts</em> the assets and retrofits a few surfaces, this one makes AXI an <strong>automated, enforced, self-extending piece of everything it's relevant to touch</strong> — so we never again ship an agent-facing tool that's token-wasteful, and never decide MCP-vs-CLI by habit.</p>
+  <div class="meta">
+    <div><span class="k">Owner</span><span class="v">Donovan</span></div>
+    <div><span class="k">Foundation</span><span class="v">2026-06-08-axi-adoption.html (R0)</span></div>
+    <div><span class="k">Verdict</span><span class="v">Roadmap — review-only</span></div>
+    <div><span class="k">Layers</span><span class="v">harness · wiki · project</span></div>
+    <div><span class="k">Hard constraint</span><span class="v">0 new standing human touches</span></div>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#ctx">01 Context</a>
+  <a href="#goals">02 Goals</a>
+  <a href="#doctrine">03 Doctrine</a>
+  <a href="#surface">04 The surface map</a>
+  <a href="#phases">05 Mechanisms (R0–R7)</a>
+  <a href="#matrix">06 Workflow matrix</a>
+  <a href="#tree">07 Where it lives</a>
+  <a href="#edit">08 Tune it</a>
+  <a href="#verify">09 Verification</a>
+  <a href="#risks">10 Risks</a>
+  <a href="#next">11 Next</a>
+</nav>
+
+<!-- 01 -->
+<section id="ctx">
+  <h2><span class="sec-num">§01</span> Context</h2>
+  <p class="sec-sub">Why a second plan, distinct from the adoption plan.</p>
+  <blockquote>
+    "Let's put it in … I want AXI an automated piece of everything that is relevant for it to touch."
+    <cite>— Donovan, approving adoption</cite>
+  </blockquote>
+  <p>The adoption plan (call it <strong>R0</strong>) is a <em>one-time</em> act: vendor the skill, vet + pilot the swaps, retrofit a handful of surfaces, add an eval mode. Left there, AXI rots the way every good practice rots — it decays the moment attention moves on, and the next new tool quietly ignores it. This roadmap is the difference between <strong>"we adopted AXI"</strong> and <strong>"AXI is wired into how we work, automatically, forever."</strong></p>
+  <div class="callout">
+    <div class="lbl">Δ vs the adoption plan</div>
+    R0 = <strong>adopt + initial retrofit</strong> (tactical, finite). This roadmap = <strong>enforce + measure + auto-activate + sweep + self-extend</strong> (standing, automated). Four new properties: <strong>enforced</strong> (a non-conforming surface can't ship), <strong>continuous</strong> (cost regressions alarm themselves), <strong>complete</strong> (every relevant surface is found, not remembered), and <strong>self-extending</strong> (new tools inherit the standard by construction).
+  </div>
+  <div class="callout blue">
+    <div class="lbl">The lens — why "everything"</div>
+    AXI's deep principle (the agent is the consumer; minimize the tokens/turns to do real work) is a <strong>lens, not a CLI trick</strong> — it governs every surface an agent parses: tool output, file formats, error messages, even how we write skills. So scope = <strong>every agent-facing surface across all three layers</strong>. The crisp boundary, split by <em>who consumes the output</em>: <strong>the Design System governs human-facing surfaces; AXI governs agent-facing ones</strong> — two symmetric source-of-truth gates, both hard. Held to <em>evidence, not dogma</em> — R2's eval is what keeps the lens honest (foundational ≠ unfalsifiable).
+  </div>
+</section>
+
+<!-- 02 -->
+<section id="goals">
+  <h2><span class="sec-num">§02</span> Goals &amp; success criteria</h2>
+  <p class="sec-sub">"Done" = AXI is ambient, not a thing anyone has to remember.</p>
+  <ul class="check">
+    <li><strong>Enforced</strong> — an agent-facing tool whose output violates the standard fails a deterministic check (CI gate or self-heal loop), not a code review someone might skip.</li>
+    <li><strong>Continuous</strong> — interface cost (tokens/turns) is measured on the existing eval cadence; a regression alarms itself and enqueues work.</li>
+    <li><strong>Auto-activating</strong> — the AXI skill fires from the <em>context</em> of building any agent-facing tool, with no slash command to remember.</li>
+    <li><strong>Complete</strong> — a periodic sweep <em>finds</em> every relevant surface and scores it, so coverage doesn't depend on memory.</li>
+    <li><strong>Self-healing first</strong> — trivial conformance gaps are auto-fixed (monotonic-toward-safe); only judgment calls escalate.</li>
+    <li><strong>Zero new standing human touches</strong> — every mechanism is a cron / hook / gate / agent-behavior, not a recurring chore (§06 proves it).</li>
+  </ul>
+</section>
+
+<!-- 03 -->
+<section id="doctrine">
+  <h2><span class="sec-num">§03</span> Doctrine — the design constraints every mechanism obeys</h2>
+  <p class="sec-sub">These are our standing laws; the roadmap is just AXI run through them. Each links the mechanism that honors it.</p>
+  <table>
+    <thead><tr><th>Doctrine</th><th>What it forces here</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Sensor → actuator</strong></td><td>No conformance check ends in a log. Every finding terminates in an <em>action</em>: heal · enqueue a tracked card · gate. (R1, R4)</td></tr>
+      <tr><td><strong>Auto-heal over halt</strong></td><td>Trivial gaps (missing empty-state, missing count) are auto-fixed monotonic-toward-safe; only design judgment escalates. (R1, R4)</td></tr>
+      <tr><td><strong>Enforce, don't instruct</strong></td><td>The standard is a deterministic check + a gate, not a paragraph in a SKILL.md that agents may ignore. (R1, R2)</td></tr>
+      <tr><td><strong>Auto-activate (zero-command)</strong></td><td>The skill fires on context (trigger-rich frontmatter), never a memorized command. (R3)</td></tr>
+      <tr><td><strong>Zero new standing human touches</strong></td><td>Everything rides an existing cron/hook/CI lane; the human appears only for one-time gates + creds. (§06)</td></tr>
+      <tr><td><strong>Match interface to access pattern</strong></td><td>The eval decides MCP vs CLI vs AXI vs script per case — not ideology. (R2, R6)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 04 -->
+<section id="surface">
+  <h2><span class="sec-num">§04</span> The surface map — everywhere AXI is "relevant to touch"</h2>
+  <p class="sec-sub">The "everything." Each surface gets an automated mechanism below; this is the coverage target the sweep (R4) enforces.</p>
+  <table>
+    <thead><tr><th>Surface</th><th>Why AXI touches it</th><th class="col-narrow">Mechanism</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Our internal agent-facing CLIs</strong> — graphify, <code>wiki-search</code>, the wiki tools (<code>coverage-map</code>, <code>gap-report</code>, <code>discover-sources</code>), factory scripts, heartbeat output</td><td>Agents parse this output every session; it's where token waste compounds</td><td>R1 gate · R4 sweep · R5 retrofit</td></tr>
+      <tr><td><strong>Any NEW agent-facing tool we build</strong></td><td>Should be AXI-compliant by construction, not retrofitted later</td><td>R3 auto-skill · R1 gate · R2 ergonomics check</td></tr>
+      <tr><td><strong>Integration choices (MCP vs CLI vs AXI vs script)</strong></td><td>We defaulted to MCP by habit and paid 2–3×; every choice should be evidence-led</td><td>R6 rubric · R2 eval</td></tr>
+      <tr><td><strong>The factory's own tool I/O</strong></td><td>The seven agents' cost is partly their tools' verbosity</td><td>R2 standing interface-cost eval</td></tr>
+      <tr><td><strong>External tools we adopt</strong> (gh-axi, chrome-devtools-axi, future MCPs)</td><td>Prefer AXI-compliant tools; vet + measure before trust</td><td>R0 pilot · R6 rubric</td></tr>
+      <tr><td><strong>Skill result-shapes</strong></td><td>How skills emit results to the agent is an output boundary too</td><td>R1 gate (advisory) · R4 sweep</td></tr>
+      <tr><td><strong>Ambient session context</strong></td><td>Live operational state + lifecycle capture is AXI principle 7 we don't have</td><td>R7</td></tr>
+      <tr><td><strong>The product's agent-facing surfaces</strong> — AI-teammate tool I/O, agent-consumed services/APIs, AI-generated summaries/actions (<code>AIAgentAction</code>)</td><td>Wherever an agent (not a human) consumes the output, AXI applies — the human investor/broker UI stays Design-System-governed</td><td>R1 gate · R4 sweep</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 05 -->
+<section id="phases">
+  <h2><span class="sec-num">§05</span> The mechanisms (R0 → R7)</h2>
+  <p class="sec-sub">R0 is the adoption plan (in flight). R1+R3 are the spine (enforce + auto-activate); the rest hang off them. Each is a cron/hook/gate/agent-behavior — no new human ritual.</p>
+
+  <details class="phase">
+    <summary><span class="pnum">R0</span><span class="ptitle">Foundation = the adoption plan</span><span class="layer pmeta">all three</span><span class="tag have pmeta">in flight</span></summary>
+    <div class="body">
+      <p>Everything here assumes <code>2026-06-08-axi-adoption.html</code> lands: the vendored AXI skill, the security-vetted swap pilot, and the first <strong>interface-cost eval mode</strong> in <code>factory-evals</code>. This roadmap turns those one-time pieces into standing machinery. <strong>Not duplicated here.</strong></p>
+      <div class="checkpoint"><b>Checkpoint</b> — R0's P1 (wiki article) + the eval mode exist; the AXI skill is deployed via <code>install-harness.ps1</code>.</div>
+    </div>
+  </details>
+
+  <details class="phase" open>
+    <summary><span class="pnum">R1</span><span class="ptitle">Enforce — a deterministic AXI-conformance check + gate</span><span class="layer pmeta">harness</span><span class="tag new pmeta">spine</span></summary>
+    <div class="body">
+      <p>A free, zero-token checker (modeled on the wiki <strong>link-health detector</strong>) that scores an agent-facing tool's output against the machine-checkable principles — definitive empty state present? a total-count aggregate? no-args shows data not a manual? next-step hints on lists? errors on stdout? Wired two ways: <strong>(a) a CI gate</strong> on changes to tool/script files, and <strong>(b) a check inside the self-healing loop</strong> (<code>factory-evidence-check.ps1</code>).</p>
+      <p><strong>Sensor→actuator + auto-heal:</strong> a violation never just logs — it <em>heals</em> the trivial cases (inject a definitive empty-state, add the count) monotonic-toward-safe, or <em>enqueues</em> a tracked retrofit card, or <em>gates</em> the PR for a design call. Some principles (TOON, schema minimalism) are judgment, so the checker scores them <em>advisory</em> (report) vs <em>blocking</em> (gate) — only the unambiguous ones block.</p>
+      <div class="checkpoint"><b>Checkpoint</b> — a deliberately non-conforming tool output (no empty-state) trips the check; CI blocks or a card is enqueued; a trivial case self-heals and logs the heal.</div>
+    </div>
+  </details>
+
+  <details class="phase">
+    <summary><span class="pnum">R2</span><span class="ptitle">Measure — the interface-cost eval becomes standing</span><span class="layer pmeta">harness</span><span class="tag new pmeta">spine</span></summary>
+    <div class="body">
+      <p>Promote R0's eval mode from a one-shot pilot to a <strong>standing scorer on the existing <code>factory-evals</code> cadence</strong>: it samples real traces, tracks tokens/turns per tool, and <strong>regression-alarms</strong> if a surface gets more expensive. Any <em>new</em> agent-facing tool must pass an <strong>ergonomics check</strong> (cost/turn budget) before it's trusted — the same way story-outcomes are gated today. Folds into the eval/heartbeat cadence; <strong>no new human ritual.</strong></p>
+      <div class="checkpoint"><b>Checkpoint</b> — the eval runs unattended on the cadence and emits a per-tool cost trend; an injected verbosity regression raises an alarm that enqueues a card.</div>
+    </div>
+  </details>
+
+  <details class="phase">
+    <summary><span class="pnum">R3</span><span class="ptitle">Auto-activate — the skill fires from context</span><span class="layer pmeta">harness</span><span class="tag new pmeta">spine</span></summary>
+    <div class="body">
+      <p>The vendored AXI skill carries <strong>trigger-rich frontmatter</strong> ("building, modifying, or reviewing any agent-facing CLI / tool output / script that an agent parses") so it auto-loads whenever a builder touches that surface — the zero-command preference. Harness-inherited, so every project gets it. Validate routing with the <code>skill-auditor</code> stress test.</p>
+      <div class="checkpoint"><b>Checkpoint</b> — a fresh agent asked to "add a command to &lt;our CLI&gt;" loads the AXI skill <em>without being told to</em>; <code>skill-auditor</code> shows it routes on the right intents and not the wrong ones.</div>
+    </div>
+  </details>
+
+  <details class="phase">
+    <summary><span class="pnum">R4</span><span class="ptitle">Sweep — periodic conformance audit that enqueues its own work</span><span class="layer pmeta">harness · project</span><span class="tag new pmeta">completeness</span></summary>
+    <div class="body">
+      <p>A deterministic, zero-token <strong>sweep</strong> (modeled on <code>coverage-map.ps1</code>) that walks every agent-facing surface, runs the R1 checker, emits a <strong>conformance scorecard</strong>, and — sensor→actuator — <strong>enqueues retrofit cards</strong> for the worst frequency×gap offenders (auto-healing the trivial ones). This is what makes coverage <em>complete</em> instead of remembered. <strong>Folded into an existing cron</strong> (wiki-cron / heartbeat), never a new scheduled task.</p>
+      <div class="checkpoint"><b>Checkpoint</b> — one sweep produces a scorecard ranking our surfaces and enqueues a card for graphify (the known #1 gap) without a human prompting it.</div>
+    </div>
+  </details>
+
+  <details class="phase">
+    <summary><span class="pnum">R5</span><span class="ptitle">Retrofit — the surfaces, by frequency (driven by R4)</span><span class="layer pmeta">mixed</span><span class="tag new pmeta">the work</span></summary>
+    <div class="body">
+      <p>The actual conformance work the sweep enqueues, in priority order from the R0 audit: <strong>graphify #1</strong> (content-first home view, next-step suggestions after <code>query</code>/<code>explain</code>, <code>--full</code>+size-hints, strip the repeated <code>[EXTRACTED]</code> boilerplate) → <strong><code>wiki-search</code></strong> (N-of-M total aggregate + results-path suggestions) → the wiki tools + heartbeat output. Includes the open <strong>graphify-vs-Grep</strong> measurement (does the precomputed index beat agentic search for simple neighborhood queries?). Leave the factory <code>overall: …</code> summary line — it's already exemplary.</p>
+      <div class="checkpoint"><b>Checkpoint</b> — graphify passes the R1 check (re-run on its new output); the graphify-vs-Grep result is recorded; each retrofit ships branch→PR→CI.</div>
+    </div>
+  </details>
+
+  <details class="phase">
+    <summary><span class="pnum">R6</span><span class="ptitle">Bake the interface-fit rubric into adoption</span><span class="layer pmeta">harness · process</span><span class="tag new pmeta">no-regression</span></summary>
+    <div class="body">
+      <p>So we never default to MCP by habit again: every new tool/integration choice automatically runs the <strong>interface-fit test</strong> (MCP vs CLI vs AXI vs script, by access pattern), embedded in the adoption / <code>claude-automation-recommender</code> path. Also flags the inverse moves — where an MCP would beat a hand-rolled script, and where to <strong>consolidate</strong> (e.g. our two browser MCPs).</p>
+      <div class="checkpoint"><b>Checkpoint</b> — a mock "add integration X" decision emits the rubric's recommendation (with the cost rationale) instead of a reflexive MCP default.</div>
+    </div>
+  </details>
+
+  <details class="phase">
+    <summary><span class="pnum">R7</span><span class="ptitle">Ambient operational state + lifecycle capture</span><span class="layer pmeta">harness</span><span class="tag new pmeta">kept · last</span></summary>
+    <div class="body">
+      <p>AXI principle 7 we genuinely lack: a compact, <strong>directory-scoped live dashboard</strong> injected at SessionStart (e.g. the current factory board / open cards), plus <strong>session-end capture</strong> that enriches the next session over time. Token-budget-ruthless. You kept this in §08, so it's in scope — sequenced last (highest design risk; depends on R1/R2 being trustworthy first).</p>
+      <div class="checkpoint"><b>Checkpoint</b> — a session opens already showing compact live state for the cwd; a session-end hook records what happened and the next session is measurably better-oriented.</div>
+    </div>
+  </details>
+</section>
+
+<!-- 06 -->
+<section id="matrix">
+  <h2><span class="sec-num">§06</span> Workflow matrix — proves zero new standing human touches</h2>
+  <p class="sec-sub"><span class="add">ADD</span> = a new workflow; <span class="upd">UPDATE</span> = rides an existing one. Every row's recurring trigger is autonomous; the human appears only for one-time gates.</p>
+  <table>
+    <thead><tr><th>Mechanism</th><th class="col-narrow">Add / Update</th><th>Autonomous trigger (recurring)</th><th>Human touch</th></tr></thead>
+    <tbody>
+      <tr><td>R1 conformance gate</td><td><span class="upd">UPDATE</span></td><td>CI on tool/script PRs + the existing self-heal loop</td><td>one-time: write the checker</td></tr>
+      <tr><td>R2 standing eval</td><td><span class="upd">UPDATE</span></td><td>existing <code>factory-evals</code> / heartbeat cadence</td><td>one-time: wire the mode</td></tr>
+      <tr><td>R3 auto-activate skill</td><td><span class="upd">UPDATE</span></td><td>agent context (skill routing) — no schedule</td><td>one-time: frontmatter + deploy</td></tr>
+      <tr><td>R4 sweep → enqueue</td><td><span class="upd">UPDATE</span></td><td>folded into wiki-cron / heartbeat</td><td>none recurring</td></tr>
+      <tr><td>R5 retrofits</td><td><span class="add">ADD</span> (finite)</td><td>cards auto-enqueued by R4; built interactively/branch+PR</td><td>review PRs (normal CI gate)</td></tr>
+      <tr><td>R6 rubric in adoption</td><td><span class="upd">UPDATE</span></td><td>fires when an integration is considered</td><td>one-time: embed the test</td></tr>
+      <tr><td>R7 ambient dashboard</td><td><span class="add">ADD</span></td><td>SessionStart + SessionEnd hooks (per session, automatic)</td><td>one-time: build hooks</td></tr>
+    </tbody>
+  </table>
+  <div class="callout green"><div class="lbl">Result</div>No new recurring chore is created. Every standing mechanism is a gate, a hook, an existing cron, or skill-routing. New work (R5) is auto-enqueued, not human-tracked.</div>
+</section>
+
+<!-- 07 -->
+<section id="tree">
+  <h2><span class="sec-num">§07</span> Where it lives</h2>
+  <div class="file-tree">
+<span class="cmt"># HARNESS — the spine (inherited by every project)</span><br>
+C:\AI Projects\claude-harness\<br>
+├─ skills\axi\SKILL.md                    <span class="cmt"># R0 vendored · R3 trigger-rich frontmatter</span><br>
+├─ skills\factory-evals\SKILL.md          <span class="cmt"># R2 standing interface-cost mode</span><br>
+├─ tools\<span class="new-item">axi-conformance-check.*</span>          <span class="cmt"># R1 deterministic checker (zero-token)</span><br>
+├─ hooks\ (CI + self-heal wiring)         <span class="cmt"># R1 gate · R7 SessionStart/End</span><br>
+└─ install-harness.ps1                    <span class="cmt"># deploy (commit ≠ deploy)</span><br>
+<br>
+<span class="cmt"># PROJECT — the sweep + the retrofit targets</span><br>
+real-estate-deal-ecosystem\.claude\scripts\<span class="new-item">axi-sweep.ps1</span>  <span class="cmt"># R4, folded into a cron</span><br>
+.github\workflows\ci.yml                  <span class="cmt"># R1 gate on tool/script changes</span><br>
+&lt;graphify / wiki-search / wiki tools&gt;    <span class="cmt"># R5 retrofit targets</span><br>
+<br>
+<span class="cmt"># WIKI — knowledge + the link-health pattern R1/R4 copy</span><br>
+C:\AI Projects\wiki\compiled\concepts\agent-experience-axi.md  <span class="cmt"># R0 P1</span>
+  </div>
+</section>
+
+<!-- 08 -->
+<section id="edit">
+  <h2><span class="sec-num">§08</span> Tune the roadmap</h2>
+  <p class="sec-sub">Toggle any mechanism, then send your selection straight to me — native Lavish controls, no copy-paste. (Renders inert if the file is opened outside Lavish.)</p>
+  <div class="editable-block">
+    <h3>Mechanisms</h3>
+    <p class="hint">Default = the spine now (R1+R3), then R2/R4, retrofits via R4, rubric, ambient last.</p>
+    <div class="lv-list">
+      <label><input type="checkbox" checked onchange="window.lavish && window.lavish.queuePrompt((this.checked?'Keep ':'Drop ')+'R1 — conformance check + gate', {tag:'choice', text:'R1'})"><span class="pri P0">P0</span><span><strong>R1</strong> — conformance check + gate <em>deterministic · sensor→actuator · auto-heal trivial</em></span></label>
+      <label><input type="checkbox" checked onchange="window.lavish && window.lavish.queuePrompt((this.checked?'Keep ':'Drop ')+'R3 — auto-activate the skill', {tag:'choice', text:'R3'})"><span class="pri P0">P0</span><span><strong>R3</strong> — auto-activate the skill <em>trigger-rich frontmatter · harness-inherited</em></span></label>
+      <label><input type="checkbox" checked onchange="window.lavish && window.lavish.queuePrompt((this.checked?'Keep ':'Drop ')+'R2 — standing interface-cost eval', {tag:'choice', text:'R2'})"><span class="pri P1">P1</span><span><strong>R2</strong> — standing interface-cost eval <em>existing factory-evals cadence · regression alarm</em></span></label>
+      <label><input type="checkbox" checked onchange="window.lavish && window.lavish.queuePrompt((this.checked?'Keep ':'Drop ')+'R4 — sweep then enqueue cards', {tag:'choice', text:'R4'})"><span class="pri P1">P1</span><span><strong>R4</strong> — sweep → enqueue cards <em>folded into an existing cron · scorecard</em></span></label>
+      <label><input type="checkbox" checked onchange="window.lavish && window.lavish.queuePrompt((this.checked?'Keep ':'Drop ')+'R5 — retrofit graphify #1 then wiki-search', {tag:'choice', text:'R5'})"><span class="pri P1">P1</span><span><strong>R5</strong> — retrofit graphify #1, then wiki-search <em>driven by R4 · incl. graphify-vs-Grep</em></span></label>
+      <label><input type="checkbox" checked onchange="window.lavish && window.lavish.queuePrompt((this.checked?'Keep ':'Drop ')+'R6 — interface-fit rubric in adoption', {tag:'choice', text:'R6'})"><span class="pri P2">P2</span><span><strong>R6</strong> — interface-fit rubric in adoption <em>never default to MCP by habit</em></span></label>
+      <label><input type="checkbox" checked onchange="window.lavish && window.lavish.queuePrompt((this.checked?'Keep ':'Drop ')+'R7 — ambient dashboard + lifecycle capture', {tag:'choice', text:'R7'})"><span class="pri P2">P2</span><span><strong>R7</strong> — ambient dashboard + lifecycle capture <em>kept · sequenced last (after R1/R2)</em></span></label>
+      <label><input type="checkbox" checked onchange="window.lavish && window.lavish.queuePrompt((this.checked?'Keep ':'Drop ')+'SCOPE — all agent-facing surfaces, all 3 layers', {tag:'choice', text:'SCOPE'})"><span class="pri P1">P1</span><span><strong>SCOPE</strong> — all agent-facing surfaces, all 3 layers <em>resolved · human UI stays DS-governed</em></span></label>
+    </div>
+    <button class="primary" onclick="window.lavish && window.lavish.sendQueuedPrompts()">Send selections to me →</button>
+  </div>
+</section>
+
+<!-- 09 -->
+<section id="verify">
+  <h2><span class="sec-num">§09</span> Verification</h2>
+  <div class="two-col">
+    <div class="card"><h3>It's enforced, not advised</h3>
+      <ul class="check">
+        <li>A non-conforming tool output trips R1 in CI or the self-heal loop — proven with a deliberate violation.</li>
+        <li>A trivial gap self-heals and logs the heal; a design gap enqueues a card (no dead-end).</li>
+        <li>The AXI skill auto-loads on a CLI-building task with no command (skill-auditor confirms routing).</li>
+      </ul>
+    </div>
+    <div class="card"><h3>It's continuous &amp; complete</h3>
+      <ul class="check">
+        <li>The eval runs unattended and trends per-tool cost; an injected regression alarms.</li>
+        <li>One sweep scorecard ranks every surface and enqueues the worst gap unprompted.</li>
+        <li>§06 holds: no new recurring human chore was created.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section id="risks">
+  <h2><span class="sec-num">§10</span> Risks &amp; open questions</h2>
+  <table>
+    <thead><tr><th>Risk / question</th><th class="col-narrow">Severity</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Over-enforcement</strong> — a rigid gate blocks legitimate output or nags</td><td><span class="tag risk">High</span></td><td>Only the <em>unambiguous</em> principles block (empty-state, content-first, errors-on-stdout); TOON / schema-minimalism are advisory. Gate = block + redirect, never a dead nag.</td></tr>
+      <tr><td><strong>Conformance-check false positives</strong> on heterogeneous output (PS scripts vs CLIs vs skills)</td><td><span class="tag transcript">Med</span></td><td>Start advisory (report-only) for a soak; promote a principle to blocking only after its precision is proven on our real surfaces.</td></tr>
+      <tr><td><strong>graphify-vs-Grep could say "drop graphify"</strong></td><td><span class="tag transcript">Med</span></td><td>That's a fine outcome if the data says so — the measurement is the point. Until then, keep + retrofit.</td></tr>
+      <tr><td><strong>Category error — AXI-fying human UI</strong></td><td><span class="tag risk">Med</span></td><td>Scope is agent-facing surfaces only, split by consumer: human-facing UI is governed by the <strong>Design System</strong> (its own hard gate), never AXI. The R1 checker is scoped to agent-facing outputs, so it can't nag a React component.</td></tr>
+      <tr><td><strong>Effort vs payoff</strong> — is enforcing a standard worth the build?</td><td><span class="tag todo">Low</span></td><td>R2's own numbers answer it: if the eval shows the retrofits don't save, we stop. The discipline is self-justifying or self-cancelling.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout green"><div class="lbl">Scope — RESOLVED (2026-06-08)</div><strong>Everything agent-facing, across all three layers — harness, wiki, AND the product.</strong> The unit of inclusion is the surface's <em>consumer</em>, not the repo: "does an agent or a human parse this?". Agent-facing → AXI. Human-facing → the <strong>Design System</strong> (existing hard gate). So the product is IN — its agent-facing pockets (AI-teammate tool I/O, agent-consumed services/APIs, AI-generated summaries/actions) — while its human investor/broker UI stays DS-governed. Two symmetric source-of-truth gates: <strong>DS for humans, AXI for agents.</strong></div>
+</section>
+
+<!-- 11 -->
+<section id="next">
+  <h2><span class="sec-num">§11</span> Next session</h2>
+  <div class="card">
+    <p>This roadmap is <strong>review-only</strong> — its standing automation (R1–R7) builds only after you approve. Meanwhile <strong>R0 (the adoption plan) is approved and I've started it</strong> (wiki capture filed). Recommended order once you've read this: <strong>R0 finish → R1+R3 spine → R2 → R4 → R5 retrofits → R6 → R7.</strong></p>
+    <blockquote>Scope is resolved (every agent-facing surface, all three layers; human UI stays DS-governed). To proceed: "build the R1+R3 spine" — or paste the §08 summary with the mechanisms you want.</blockquote>
+  </div>
+</section>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# systemd unit for the dark-window local CI gate (WSL/Ubuntu-24.04).
+# Installed to /etc/systemd/system/ by install-gate-daemon.sh. Runs as `donovan`
+# (Playwright/Chromium refuse root). Starts at WSL boot; restarts on failure.
+[Unit]
+Description=Dark-window local CI gate for factory PRs (rede)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=donovan
+Environment=HOME=/home/donovan
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/home/donovan/.local/bin
+ExecStart=/home/donovan/gate/gate-daemon.sh
+Restart=always
+RestartSec=10
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target

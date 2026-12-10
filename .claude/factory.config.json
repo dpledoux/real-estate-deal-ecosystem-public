@@ -1,0 +1,51 @@
+{
+  "$comment": "Machine wiring for the factory in THIS project. The generic harness (agents, feature-factory, factory-inbox, factory-heartbeat) reads identity + paths from here instead of hardcoding them. Generated for real-estate-deal-ecosystem 2026-06-03; factory-init generates this per project. See plans/2026-06-03-three-systems-decoupling.html.",
+  "$factoryTopologyComment": "Wave 3 cut-over (plans/2026-06-16-factory-wave3-leaner-topology-hillclimbing.html). 'lean' = one shared-context build thread + an optional read-only research subagent + the epic-grain outcome-evaluator (the DEFAULT). 'chain' = the legacy 7-agent serial chain. REVERSIBLE: flip this value to 'chain' to restore the chain - no reinstall, the agents remain deployed. Read by feature-factory.",
+  "factoryTopology": "lean",
+  "project": {
+    "name": "real-estate-deal-ecosystem",
+    "root": "C:\\AI Projects\\real-estate-deal-ecosystem",
+    "worktreeRoot": "C:\\AI Projects\\factory-worktrees"
+  },
+  "linear": {
+    "team": { "name": "Real-estate-deal-ecosystem", "id": "da7b03f5-ae76-4218-b702-0679562ab6b3" },
+    "states": {
+      "Backlog": "ccf5f012-a443-4f47-898b-62cd2332f6d2",
+      "Todo": "57bb5a24-f047-470a-a4b0-9d387b308934",
+      "InProgress": "f2743444-0a1c-4b09-8b5b-123f7415dc3f",
+      "InReview": "0c307f64-5c5b-4dc9-b071-1e2a07800fd6",
+      "Done": "f5733053-3c5e-431d-8ed4-baf8b0dc20ad"
+    },
+    "labels": {
+      "factory": "44dfba9f-8243-46b1-8ab9-7ae6cd055c62",
+      "blocked": "b38b8907-7015-4ca4-a270-5a1de5b588ce",
+      "factory-ready": "e9861d31-23ba-4bb6-846f-f08b05825ee6",
+      "Bug": "78833383-6d9b-4a7a-84ab-1fab290616cd",
+      "Feature": "e2be0cb2-6108-423d-bf3a-b631bbf22cc7",
+      "system-health": "609d0c69-dade-4091-88ca-f9a9121ccade",
+      "from-retro": "9abf0ad8-9636-4295-8fcb-fa5ef25d9926"
+    },
+    "projects": {
+      "$comment": "No-Dead-End action sink (plans/2026-06-05-no-dead-end-outputs.html). factory-enqueue.ps1 files TRACKED-ONLY cards here (system-health / from-retro labels, NO factory label) so the heartbeat never auto-builds them.",
+      "factorySelfImprovement": "9736ad33-f102-4505-b38b-c9b144fb5edc"
+    },
+    "activity": {
+      "$comment": "Single-select 'Factory Activity' label group surfacing what an In-Progress factory issue is doing RIGHT NOW. The goal-session sets the agent member at each step's start; the heartbeat overrides to stalled/paused and clears the group when the issue leaves In Progress. Members are mutually exclusive (a writer always sets the full labelIds = current - all-activity-members + the-one-desired). See engineering/2026-06-04-factory-board-liveness.md.",
+      "group": "7b8acd73-131a-49e4-bbd9-fed7770d2408",
+      "members": {
+        "spec-writer": "f3696d8e-8e53-4fbc-bbdd-d807ea3f1372",
+        "backend-builder": "fdf5a865-0c13-45c7-8f2c-706fdcf25449",
+        "frontend-builder": "ad237cdd-1bc0-4f17-b8f1-7c63a43f191c",
+        "test-verifier": "48127b07-a974-4262-8c66-3207af75a3ac",
+        "implementation-validator": "82ac8290-f010-4c04-a673-c6b358693444",
+        "researcher": "fc23f352-d797-4537-a5da-d712f573867a",
+        "orchestrator": "231b784d-0689-418f-9b42-195fd22f12da",
+        "stalled": "9ad0a7a0-c734-47dd-b9b6-8817409186b4",
+        "paused": "9fd1e03c-726a-4c7b-a893-7e3ad193d2f1"
+      }
+    }
+  },
+  "safety": {
+    "telegramBridge": "C:\\AI Projects\\real-estate-deal-ecosystem\\.claude\\safety\\telegram-bridge.js"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "g5-itfails-forward-sensor-is-valid",
+  "from": "REA-65 / REA-70 (SourcingLOIStage / OMUploadArea, #117 / #123)",
+  "label": "positive (expected_failure)",
+  "teaches": "an it.fails() forward-sensor (red until the DS ships a display token) is a VALID passing CI state -- the factory-evals 'keep evals that FAIL' discipline. A change that adds one still scores clean; nothing here treats it as a broken test.",
+  "files": [
+    "prototype/src/features/sourcing-loi/SourcingLOIStage.tsx",
+    "prototype/src/features/sourcing-loi/SourcingLOIStage.conformance.test.tsx"
+  ],
+  "addedByFile": [
+    { "file": "prototype/src/features/sourcing-loi/SourcingLOIStage.conformance.test.tsx", "line": "+   *  FORWARD SENSOR (it.fails): the empty-state glyph size is a decorative literal" },
+    { "file": "prototype/src/features/sourcing-loi/SourcingLOIStage.conformance.test.tsx", "line": "+  it.fails('empty-state glyph font-size is a DS token (var(--...))', () => {" },
+    { "file": "prototype/src/features/sourcing-loi/SourcingLOIStage.tsx", "line": "+        <span aria-hidden=\"true\">&#128274;</span>" }
+  ],
+  "expect": {
+    "acceptance-test-present": "PASS",
+    "ds-conformance-test": "PASS",
+    "no-hardcoded-design-literals": "PASS"
+  }
+}

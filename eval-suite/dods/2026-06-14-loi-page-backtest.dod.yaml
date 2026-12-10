@@ -1,0 +1,73 @@
+# dod.yaml — LOI-page BACKTEST (Wave 2, P1a)
+#
+# Purpose: prove the outcome loop SEES the product. This is a backtest of the cohesion evaluator
+# against the /loi page AS IT EXISTS ON main — a page that already passes per-component DS-conformance.
+# The machine criteria (c1–c3) are green on main by construction; the evaluator criterion (c4) is the
+# whole-page cohesion judgment those proxies cannot make. Success = the evaluator's verdict matches
+# Donovan's own read of the page (correlation holds, both directions). If it green-lights a page he
+# finds incoherent, the rubric is proxy-blind → sharpen it (that finding is the loop working).
+#
+# Scope is deliberately ONE page (the LOI page), per the Wave-2 decision — not the 23 DS components.
+
+outcome: >
+  A deal participant opening the Letter of Intent stage (/loi) sees one coherent, role-correct view of
+  where the LOI stands — status, key terms, the negotiation tracker, and a clear path forward — that
+  reads as one product, not a conformed-but-disconnected screen.
+
+journeys:
+  - id: J-LOI
+    name: "GP opens the LOI stage and sees the status, summary terms, and tracker"
+    spec: prototype/e2e/rea-76-loistage-ds-conformance.spec.ts
+    test: "renders DS Card primitive for stage header (not a hand-rolled div)"
+  - id: J-LOI-GATE
+    name: "LP is correctly gated out of the LOI stage (EmptyState, not LOI content)"
+    spec: prototype/e2e/rea-76-loistage-ds-conformance.spec.ts
+    test: "lp persona sees EmptyState not LOI content"
+
+cohesion_bar: >
+  The /loi page reads as one coherent screen: header, summary strip, negotiation tracker, and
+  historical IOIs share the design-system's grid, type scale, spacing rhythm and tone; the bespoke
+  summary strip does not look bolted-on next to the DS cards; the role-gated view is a first-class
+  state, not an afterthought; and the page connects forward (to Due Diligence) and back (to Sourcing)
+  so it never feels like a dead-end. A user moving Sourcing → LOI → DD never feels they changed apps.
+  Design-system tokens only; no part of the page improvises an off-system component.
+
+done_looks_like:
+  - "Opening /loi as the GP shows the LOI status badge, the summary strip (price / days-to-close / EMD / contingencies), the negotiation tracker, and historical IOIs — all on the DS grid"
+  - "Opening /loi as an LP shows a first-class gated EmptyState, not a broken or empty screen"
+  - "Footer navigation links forward to Due Diligence and back to Sourcing (no dead-end)"
+  - "No hardcoded design literals; the bespoke summary strip is fully tokenized and visually of-a-piece with the DS cards"
+
+non_goals:
+  - "Real LOI document generation / e-sign (MSW prototype only)"
+  - "The Sourcing-stage LOI flow (/sourcing-loi) — a separate surface, evaluated separately"
+  - "Backend persistence of negotiation history"
+
+criteria:
+  - id: c1
+    statement: "The /loi route mounts without errors (the route-smoke floor holds)"
+    check:
+      kind: machine
+      ref: "prototype/e2e/smoke/routes.smoke.spec.ts"
+      threshold: pass
+
+  - id: c2
+    statement: "The LOI stage's design-system conformance holds (primitives + tokens + preserved heading role)"
+    check:
+      kind: machine
+      ref: "prototype/src/features/loi/LOIStage.conformance.test.tsx"
+      threshold: pass
+
+  - id: c3
+    statement: "Role-gating is enforced at the projection layer: an LP sees the gated EmptyState, never sponsor-only LOI terms"
+    check:
+      kind: machine
+      ref: "prototype/e2e/rea-76-loistage-ds-conformance.spec.ts::lp persona sees EmptyState not LOI content"
+      threshold: pass
+
+  - id: c4
+    statement: "(taste, judged) The /loi page reads as one cohesive, role-correct product surface — not a conformed-but-disconnected screen — and connects forward/back with no dead-end"
+    check:
+      kind: evaluator
+      ref: "cohesion-bar"
+      threshold: "confidence >= 0.8 AND no Critical cohesion divergence"

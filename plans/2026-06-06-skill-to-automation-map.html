@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill &rarr; Automated-Process Map (real estate / harness / wiki)</title>
+<style>
+  :root{
+    --bg:#1a1815; --bg2:#211e1a; --panel:#26221d; --panel2:#2d2823;
+    --ink:#ece6db; --ink2:#b7ae9f; --ink3:#8a8170;
+    --coral:#e0795c; --coral2:#f0a085; --green:#7fab6f; --amber:#d8a657;
+    --red:#d76b5e; --blue:#7fa8c9; --line:#3a342c;
+    --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+  a{color:var(--coral2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.88em;background:#15130f;padding:.12em .4em;
+    border-radius:5px;color:#e6dcc8;border:1px solid #322c24}
+  h1,h2,h3{line-height:1.25;font-weight:650}
+  /* hero */
+  header.hero{padding:64px 0 36px;border-bottom:1px solid var(--line);
+    background:radial-gradient(120% 140% at 0% 0%,#2a251f 0%,var(--bg) 60%)}
+  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink3)}
+  .eyebrow .status{color:var(--green)}
+  h1.title{font-size:38px;margin:14px 0 10px;letter-spacing:-.01em}
+  .lede{font-size:18px;color:var(--ink2);max-width:760px;margin:0}
+  .meta{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:26px;
+    font-size:13.5px;color:var(--ink3);font-family:var(--mono)}
+  .meta b{color:var(--ink2);font-weight:550}
+  /* sticky toc */
+  nav.toc{position:sticky;top:0;z-index:20;background:rgba(26,24,21,.92);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 0}
+  nav.toc .wrap{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-family:var(--mono);font-size:12px;padding:5px 11px;border-radius:20px;
+    background:var(--panel);border:1px solid var(--line);color:var(--ink2)}
+  .chip:hover{border-color:var(--coral);color:var(--coral2);text-decoration:none}
+  /* sections */
+  section{padding:42px 0;border-bottom:1px solid var(--line)}
+  .sec-no{font-family:var(--mono);color:var(--coral);font-size:13px;letter-spacing:.1em}
+  h2.sec-h{font-size:26px;margin:6px 0 18px}
+  h3{font-size:18px;margin:26px 0 10px;color:var(--ink)}
+  p{margin:12px 0}
+  .muted{color:var(--ink2)}
+  /* callouts */
+  .callout{border-left:3px solid var(--coral);background:var(--panel);
+    padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0}
+  .callout.green{border-color:var(--green)}
+  .callout.red{border-color:var(--red)}
+  .callout.amber{border-color:var(--amber)}
+  .callout h4{margin:0 0 6px;font-size:14px;font-family:var(--mono);
+    letter-spacing:.04em;text-transform:uppercase;color:var(--ink2)}
+  /* tables */
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14.5px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);
+    vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3);
+    font-weight:600;background:var(--bg2)}
+  tr:hover td{background:var(--panel)}
+  td code{white-space:nowrap}
+  /* tags */
+  .tag{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 8px;
+    border-radius:12px;font-weight:600;letter-spacing:.02em}
+  .tag.new{background:#3a241d;color:var(--coral2);border:1px solid #5a3328}
+  .tag.installed,.tag.ok{background:#22301f;color:var(--green);border:1px solid #38502f}
+  .tag.transcript,.tag.amber{background:#332a16;color:var(--amber);border:1px solid #54441f}
+  .tag.todo{background:#272421;color:var(--ink3);border:1px solid var(--line)}
+  .tag.risk{background:#34201d;color:var(--red);border:1px solid #532a26}
+  .tag.blue{background:#1d2a33;color:var(--blue);border:1px solid #2c4453}
+  .pri{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px}
+  .P0{background:#3a201d;color:#f0a085}.P1{background:#33301a;color:#d8a657}.P2{background:#22301f;color:#7fab6f}
+  ul.clean{list-style:none;padding-left:0}
+  ul.clean li{padding:7px 0 7px 28px;position:relative;border-bottom:1px solid var(--line)}
+  ul.clean li:before{content:"\2713";position:absolute;left:4px;color:var(--green);font-weight:700}
+  ul.q li:before{content:"?";color:var(--amber);font-weight:700}
+  /* editable */
+  .editable-block{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:20px;margin:18px 0}
+  .hint{font-size:13px;color:var(--ink3);margin:.2em 0 14px}
+  .toggle-row{display:grid;grid-template-columns:26px 1.1fr 2fr 70px;gap:10px;align-items:center;
+    padding:7px 0;border-bottom:1px solid var(--line)}
+  .toggle-row input[type=text]{background:var(--bg2);border:1px solid var(--line);color:var(--ink);
+    border-radius:6px;padding:6px 9px;font-size:13.5px;font-family:var(--sans);width:100%}
+  .toggle-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--coral)}
+  .grp-label{font-family:var(--mono);font-size:11.5px;color:var(--ink3);text-transform:uppercase;
+    letter-spacing:.07em;margin:16px 0 4px}
+  button.primary{background:var(--coral);color:#1a1410;border:none;font-weight:650;
+    padding:11px 20px;border-radius:8px;font-size:14.5px;cursor:pointer;margin-top:16px;font-family:var(--sans)}
+  button.primary:hover{background:var(--coral2)}
+  textarea{width:100%;min-height:200px;margin-top:14px;background:#13110d;color:#d8cfbd;
+    border:1px solid var(--line);border-radius:8px;padding:14px;font-family:var(--mono);font-size:12.5px}
+  .pill{display:inline-block;font-family:var(--mono);font-size:11px;color:var(--ink3);
+    border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin-left:6px}
+  footer{padding:40px 0 80px;color:var(--ink3);font-size:13px}
+  @media(max-width:800px){
+    .wrap{padding:0 16px}.toggle-row{grid-template-columns:22px 1fr;}.toggle-row .pri{display:none}
+    h1.title{font-size:30px}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">2026-06-06 &nbsp;&middot;&nbsp; <span class="status">SHIPPED &mdash; all 5 PRs merged (2026-06-08)</span> &nbsp;&middot;&nbsp; audit</div>
+    <h1 class="title">Skill &rarr; Automated-Process Map</h1>
+    <p class="lede">Every skill across the three systems (real-estate project, harness, wiki) mapped to the automated process that fires it &mdash; plus the skills that map to nothing, with what to do about each. And the answer to: why aren&rsquo;t the harness skills in a <code>.claude/</code> directory?</p>
+    <div class="meta">
+      <span><b>Owner:</b> Donovan</span>
+      <span><b>Scope:</b> 29 skills &middot; 8 commands &middot; 3 repos</span>
+      <span><b>Automation:</b> Task Scheduler &middot; factory heartbeat &middot; pipeline &middot; hooks</span>
+      <span><b>Deliverable:</b> reference doc (no code changes)</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a class="chip" href="#ctx">01 Context</a>
+    <a class="chip" href="#goals">02 Goals</a>
+    <a class="chip" href="#harness">03 Harness .claude?</a>
+    <a class="chip" href="#mapped">04 Mapped skills</a>
+    <a class="chip" href="#unmapped">05 Unmapped skills</a>
+    <a class="chip" href="#rec">06 Recommendations</a>
+    <a class="chip" href="#edit">07 Editable</a>
+    <a class="chip" href="#verify">08 Verification</a>
+    <a class="chip" href="#risks">09 Risks</a>
+    <a class="chip" href="#next">10 Next</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section id="ctx">
+  <div class="sec-no">&sect; 01</div>
+  <h2 class="sec-h">Context</h2>
+  <p>The system spans <b>three layers</b> &mdash; the <b>harness</b> (generic agent behavior, installed to <code>~/.claude</code>), the <b>wiki</b> (knowledge service), and this <b>project</b> (the real-estate product). Skills are scattered across all three. The question: which skills are actually wired to something that runs them <em>without a human typing a command</em>, and which are floating &mdash; defined but never automatically fired?</p>
+  <div class="callout">
+    <h4>What counts as &ldquo;automated&rdquo;</h4>
+    <p style="margin:0">A Windows <b>Task Scheduler cron</b>, the <b>factory heartbeat</b> (which launches detached sessions), the <b>factory pipeline</b> (agents auto-dispatched inside those sessions), or a <b>hook</b>. It does <b>not</b> count a manual slash-command (<code>/plan</code>) or interactive description-matched auto-invoke &mdash; those still need a human present.</p>
+  </div>
+  <p><b>Inventory:</b> 29 unique skills (4 project &middot; 18 harness &middot; 6 wiki &middot; +1 global <code>wiki-lookup</code>) and 8 harness commands. Verified directly against <code>install-harness.ps1</code>, <code>factory-heartbeat.ps1</code>, <code>register-crons.ps1</code>, the SKILL.md frontmatters, and <code>~/.claude/{skills,commands}</code>.</p>
+</section>
+
+<section id="goals">
+  <div class="sec-no">&sect; 02</div>
+  <h2 class="sec-h">Goals &amp; success criteria</h2>
+  <ul class="clean">
+    <li>A complete map: skill &rarr; the automated process that uses it (or &ldquo;none&rdquo;).</li>
+    <li>Every unmapped skill triaged into <b>correctly-manual</b>, <b>orphaned</b>, or <b>should-automate</b>.</li>
+    <li>The harness <code>.claude/</code>-layout question answered, with adverse effects named.</li>
+    <li>A decision recorded for each contested skill (made &mdash; see &sect;06).</li>
+  </ul>
+</section>
+
+<section id="harness">
+  <div class="sec-no">&sect; 03</div>
+  <h2 class="sec-h">The harness <code>.claude/</code> question</h2>
+  <p><b>Finding.</b> The harness repo (<code>C:\AI Projects\claude-harness</code>) keeps <code>skills/</code>, <code>commands/</code>, <code>agents/</code>, <code>hooks/</code>, <code>safety/</code> at the <b>repo root &mdash; there is no <code>.claude/</code> wrapper.</b> <code>install-harness.ps1</code> copies those five dirs (plus <code>settings-automation.json</code>) into <code>~/.claude/</code> via SHA-256 hash-compare (idempotent).</p>
+
+  <div class="callout green">
+    <h4>Intended? &nbsp;Yes</h4>
+    <p style="margin:0">The harness is a <b>distribution/source</b> repo, not a project you open and work inside. The root dir names mirror the <code>.claude/</code> substructure precisely so the install is a clean 1:1 copy (<code>harness/skills &rarr; ~/.claude/skills</code>). This is the deployable-template shape, and it works correctly for every consuming project.</p>
+  </div>
+
+  <h3>Adverse effects &mdash; one real, the rest non-issues</h3>
+  <table>
+    <thead><tr><th>Effect</th><th>Severity</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Can&rsquo;t dogfood harness skills by opening the harness repo</td>
+        <td><span class="tag risk">real</span></td>
+        <td>Claude Code auto-discovers skills under <code>&lt;cwd&gt;/.claude/skills</code> or <code>~/.claude/skills</code> &mdash; <b>not</b> <code>&lt;repo&gt;/skills</code>. A session opened in the harness repo sees skills only via the installed <code>~/.claude</code> copies, never the working-tree versions. So editing a harness skill is <b>not live until you run <code>install-harness.ps1</code></b> (the &ldquo;harness deploy step&rdquo; gotcha &mdash; once made a soak run on the old harness). The <code>.claude/</code>-less layout makes that gap structural rather than obvious.</td>
+      </tr>
+      <tr>
+        <td>Consuming projects break</td>
+        <td><span class="tag ok">non-issue</span></td>
+        <td>They inherit fine from <code>~/.claude</code> after install. No effect.</td>
+      </tr>
+      <tr>
+        <td>&ldquo;<code>~/.claude/commands/</code> is empty&rdquo;</td>
+        <td><span class="tag ok">false</span></td>
+        <td>Corrected a bad first-pass finding: all 8 commands are installed (<code>execute, factory, factory-ingest, factory-queue, new-feature, plan, save-plan, update-context</code>). The installer copies <code>commands</code> with everything else.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout amber">
+    <h4>Optional mitigation (only if dogfooding becomes frequent)</h4>
+    <p style="margin:0">Add a thin <code>.claude/</code> inside the harness repo with junctions pointing at <code>../skills</code> etc., so a session opened in the harness sees working-tree versions. Low value vs. the &ldquo;just run install&rdquo; habit &mdash; listed for completeness, <b>not recommended</b> now.</p>
+  </div>
+</section>
+
+<section id="mapped">
+  <div class="sec-no">&sect; 04</div>
+  <h2 class="sec-h">Skills that DO map to an automated process</h2>
+
+  <h3>A &middot; Scheduled / background <span class="pill">cron or heartbeat-launched</span></h3>
+  <table>
+    <thead><tr><th>Skill</th><th>Automated process</th><th>Trigger</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><code>feature-factory</code></td><td>Heartbeat launches <code>/goal &hellip; /factory run &lt;id&gt;</code> goal-sessions (&le;3)</td><td><code>FactoryHeartbeat</code>, every 5 min</td><td><span class="pri P0">P0</span></td></tr>
+      <tr><td><code>factory-inbox</code></td><td>Heartbeat launches <code>/factory-ingest &lt;drop&gt;</code> (&le;3/wake)</td><td><code>FactoryHeartbeat</code>, on drops</td><td><span class="pri P0">P0</span></td></tr>
+      <tr><td><code>factory-retro</code></td><td>Heartbeat launches weekly retro session (opus/xhigh)</td><td><code>FactoryHeartbeat</code>, 7-day</td><td><span class="pri P1">P1</span></td></tr>
+      <tr><td><code>factory-heartbeat</code></td><td><em>Is</em> the process &mdash; the skill documents the runner</td><td><code>FactoryHeartbeat</code> task</td><td><span class="pri P0">P0</span></td></tr>
+      <tr><td><code>compile-wiki</code></td><td><code>wiki-cron.ps1</code> launches a session reading the SKILL.md by abs path</td><td><code>wiki-cron</code>, every 5&ndash;15 min</td><td><span class="pri P0">P0</span></td></tr>
+      <tr><td><code>wiki-hygiene</code></td><td><code>wiki-hygiene-cron.ps1</code> launches a session <b>only if</b> the free Python detector finds issues</td><td><code>wiki-hygiene</code>, weekly Mon 8am (gated)</td><td><span class="pri P1">P1</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>B &middot; Factory pipeline <span class="pill">runs inside the automated goal-sessions</span></h3>
+  <table>
+    <thead><tr><th>Skill</th><th>How it&rsquo;s used</th></tr></thead>
+    <tbody>
+      <tr><td><code>build-with-tests</code></td><td>Builders (<code>backend-builder</code>/<code>frontend-builder</code>) auto-invoke it while implementing a brief</td></tr>
+      <tr><td><code>deep-research</code></td><td>The inbox <b>research lane</b> (<code>type: research</code>) routes a drop to a sourced <code>research/*.md</code>; also feeds builders/spec</td></tr>
+    </tbody>
+  </table>
+
+  <h3>C &middot; Hook-backed / interactive auto-fire <span class="pill">human in the loop</span></h3>
+  <table>
+    <thead><tr><th>Skill</th><th>Mechanism</th></tr></thead>
+    <tbody>
+      <tr><td><code>wiki-lookup</code></td><td><code>wiki-before-web.ps1</code> PreToolUse hook intercepts <code>WebSearch</code> (deterministic, zero-token) + description auto-fire</td></tr>
+      <tr><td><code>domain-real-estate</code></td><td>Description auto-fire on RE terms (cap rate, IRR&hellip;); can fire inside builder sessions</td></tr>
+      <tr><td><code>mock-data-real-estate</code></td><td>Description auto-fire when seeding MSW/fixtures; can fire inside builder sessions</td></tr>
+    </tbody>
+  </table>
+
+  <h3>D &middot; Command-invoked <span class="pill">manual trigger, wired command</span></h3>
+  <table>
+    <thead><tr><th>Skill</th><th>Command</th></tr></thead>
+    <tbody>
+      <tr><td><code>plan-html</code></td><td><code>/plan</code>, <code>/save-plan</code></td></tr>
+      <tr><td><code>prd-writer</code>, <code>engineering-plan</code></td><td><code>/new-feature</code> chain (also <code>architect</code> / <code>product-manager</code> agents)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <h4>Note on the 7 factory agents</h4>
+    <p style="margin:0">codebase-researcher, story-writer, spec-writer, backend/frontend builder, test-verifier, implementation-validator are auto-dispatched by <code>feature-factory</code> in the pipeline. They&rsquo;re <b>agents, not skills</b>, so they sit outside this skill map &mdash; but the pipeline <em>is</em> their automated process.</p>
+  </div>
+</section>
+
+<section id="unmapped">
+  <div class="sec-no">&sect; 05</div>
+  <h2 class="sec-h">Skills that DON&rsquo;T map to any automated process</h2>
+
+  <h3>E &middot; Correctly manual <span class="tag ok">no change</span></h3>
+  <p class="muted">Judgment, one-time, or genuinely on-demand &mdash; automation would be wrong.</p>
+  <table>
+    <thead><tr><th>Skill</th><th>Why manual is right</th></tr></thead>
+    <tbody>
+      <tr><td><code>factory-init</code></td><td>One-time: stand up the factory in a new repo</td></tr>
+      <tr><td><code>skill-auditor</code></td><td>On-demand: audit one skill when it misfires</td></tr>
+      <tr><td><code>bug-investigation</code></td><td>On-demand discipline (bugs then route to the factory express lane)</td></tr>
+      <tr><td><code>customer-call-summary</code></td><td>Fires when a human pastes a transcript</td></tr>
+      <tr><td><code>component-design</code></td><td>Pre-work for whoever is about to build a component</td></tr>
+      <tr><td><code>wiki-now</code></td><td>The express lane &mdash; by definition a human &ldquo;do this now&rdquo;</td></tr>
+      <tr><td><code>wiki-export</code></td><td>On-demand, gated on 200+ compiled articles</td></tr>
+      <tr><td><code>design-system-html</code></td><td>Reference at UI-work start (its <em>rule</em> is enforced by the DS conformance test)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>F &middot; Orphaned <span class="tag risk">automation moved away</span></h3>
+  <table>
+    <thead><tr><th>Skill</th><th>What happened</th></tr></thead>
+    <tbody>
+      <tr><td><code>poll-claude-blog</code></td><td>The <code>claude-blog-poll</code> cron now runs the <b>deterministic</b> <code>claude-blog-cron.ps1</code> (zero-token PowerShell). The LLM skill is unused.</td></tr>
+      <tr><td><code>poll-notebooklm</code></td><td>Its cron is <b>commented out / decommissioned</b> (<code>register-crons.ps1:83&ndash;86</code>) &mdash; superseded by the deterministic <code>poll-youtube</code>; NotebookLM auth kept expiring. (The &ldquo;Ready&rdquo; memory note is now stale.)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>G &middot; Should-automate candidates <span class="tag new">contested</span></h3>
+  <table>
+    <thead><tr><th>Skill</th><th>The gap</th></tr></thead>
+    <tbody>
+      <tr><td><code>factory-evals</code></td><td><b>The keystone.</b> CLAUDE.md frames it as what &ldquo;gates auto-merge on evidence,&rdquo; yet <b>no automated process invokes it.</b> Runnable (R8 demoed 3/3) but never scheduled and not a pipeline gate. The biggest skill-vs-automation mismatch in the system.</td></tr>
+      <tr><td><code>verify-ui</code></td><td>Described as &ldquo;required after any UI change,&rdquo; but enforcement is indirect (test-verifier agent + DS conformance test), not the skill itself.</td></tr>
+      <tr><td><code>skill-security-auditor</code></td><td>The precondition for trusting any community skill &mdash; could auto-run when a new third-party skill is dropped, instead of relying on us to remember.</td></tr>
+      <tr><td><code>persona-empathy</code></td><td>A judgment lens; could be auto-applied during validation for multi-persona features instead of waiting to be invoked.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="rec">
+  <div class="sec-no">&sect; 06</div>
+  <h2 class="sec-h">Agreed recommendations <span class="tag installed">decisions made</span></h2>
+  <p class="muted"><b>Built 2026-06-08</b> &mdash; this entire section shipped as five PRs (status table at the end of the section), each done <b>interactively + via PR/CI, never the autonomous factory</b> (toolchain/infra rule). <b>Merging + deploying is the only remaining human gate</b>, because each touches a live or in-progress system. The original recommendations are preserved below.</p>
+
+  <h3>1 &middot; <code>factory-evals</code> &rarr; wire in <span class="pri P0">P0</span></h3>
+  <p>Two surfaces, staged:</p>
+  <ul class="clean">
+    <li><b>First (lower risk): scheduled error-analysis run.</b> Alongside the weekly <code>factory-retro</code>, run an eval over recent traces in <code>.claude/factory-metrics.jsonl</code> &mdash; did each merged story actually satisfy its acceptance criteria? Feeds the retro. This is the &ldquo;did the harness change help?&rdquo; loop.</li>
+    <li><b>Then (once eval reliability is proven): merge-evidence gate.</b> Add an eval step after <code>validate</code>, before PR auto-merge &mdash; extend the existing <code>factory-transition-gate.js</code> hook so a story can&rsquo;t reach <code>Done</code> without an eval-pass artifact. Turns the &ldquo;gates auto-merge on evidence&rdquo; framing from aspiration into enforcement.</li>
+  </ul>
+
+  <h3>2 &middot; Orphaned wiki skills &rarr; retire / archive <span class="pri P2">P2</span></h3>
+  <p><code>poll-claude-blog</code> is fully superseded by the deterministic <code>claude-blog-cron.ps1</code>; <code>poll-notebooklm</code>&rsquo;s cron is decommissioned. Move both SKILLs out of the active set (archive dir) so the inventory matches reality. Update the stale &ldquo;poll-notebooklm Ready&rdquo; memory note to &ldquo;decommissioned.&rdquo;</p>
+
+  <h3>3 &middot; Other should-automate items &mdash; all three confirmed <span class="pri P1">P1</span></h3>
+  <table>
+    <thead><tr><th>Skill</th><th>Mechanism</th><th>Cost</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>verify-ui</code> &rarr; hard gate</td>
+        <td>Extend <code>factory-transition-gate.js</code>: for issues whose diff touches prototype UI, require a <code>verify-ui</code> evidence artifact (Playwright run result) before <code>gh pr create</code> &mdash; same shape as the existing &ldquo;no PR without a test file&rdquo; rule.</td>
+        <td>hook edit</td>
+      </tr>
+      <tr>
+        <td><code>skill-security-auditor</code> &rarr; on drop</td>
+        <td>Add a fully-autonomous quarantine watcher (mirror the <code>factory-inbox</code> <code>ingesting/ &rarr; processed/</code> pattern): a new third-party SKILL.md lands in <code>incoming/</code> &rarr; a vetted <code>skill-security-auditor</code> session auto-scans &rarr; SAFE moves it into the active set, SUSPICIOUS/REJECT holds it + Telegram. <b>Zero new human touches.</b></td>
+        <td>new watcher (autonomous)</td>
+      </tr>
+      <tr>
+        <td><code>persona-empathy</code> &rarr; in validator</td>
+        <td>Lowest-risk: add a persona-empathy pass to the <code>implementation-validator</code> contract, triggered when the issue touches &gt;1 persona (read from <code>.claude/project-profile.yaml</code>).</td>
+        <td>contract edit</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout green">
+    <h4>Status &mdash; built 2026-06-08 (interactive PRs, isolated worktrees)</h4>
+    <table>
+      <thead><tr><th>Item</th><th>PR</th><th>State</th><th>To go live</th></tr></thead>
+      <tbody>
+        <tr><td>1 &middot; factory-evals scheduled run</td><td>real-estate&nbsp;#81</td><td><span class="tag installed">MERGED</span></td><td>live on next heartbeat wake (ff-pull)</td></tr>
+        <tr><td>2 &middot; retire orphaned wiki skill</td><td>donovan-wiki&nbsp;#1</td><td><span class="tag installed">MERGED</span></td><td>live on next wiki sync (pull to local)</td></tr>
+        <tr><td>3 &middot; verify-ui hard gate</td><td>claude-harness&nbsp;#5</td><td><span class="tag installed">MERGED</span></td><td><code>install-harness.ps1</code> from clean master (pending)</td></tr>
+        <tr><td>3 &middot; persona-empathy in validator</td><td>claude-harness&nbsp;#3</td><td><span class="tag installed">MERGED</span></td><td><code>install-harness.ps1</code> from clean master (pending)</td></tr>
+        <tr><td>3 &middot; skill-security-auditor on drop</td><td>real-estate&nbsp;#82</td><td><span class="tag installed">MERGED</span></td><td>live on next heartbeat wake (ff-pull)</td></tr>
+      </tbody>
+    </table>
+    <p style="margin:10px 0 0"><b>All 5 PRs MERGED (2026-06-08).</b> Project #81/#82 + wiki #1 are effectively live (heartbeat ff-pull / next wiki sync). The ONE step left to go live: run <code>install-harness.ps1</code> from a clean <code>master</code> to DEPLOY the 2 harness changes (#3/#5) into <code>~/.claude</code> &mdash; held until the harness branches (<code>ship-readiness</code>/<code>discovery-brain</code>) settle. Plus the standing side-finding: commit the untracked, cron-active <code>wiki-hygiene</code> skill.</p>
+    <p style="margin:8px 0 0"><b>Built 2026-06-08 (was the last open item):</b> <code>skill-security-auditor &rarr; on drop</code> &mdash; real-estate&nbsp;#82. A new heartbeat watcher (<code>Vet-IncomingSkills</code>): drop a skill folder in <code>.claude/skills-incoming/</code> &rarr; a Z1-vetted session <i>judges</i> (writes a one-word verdict, treating the candidate as untrusted data) &rarr; the heartbeat <i>routes deterministically</i> &mdash; <b>SAFE installs</b> (no tap; the Z1 runtime hook backstops a false-negative; a name-collision is held, never clobbered), <b>SUSPICIOUS/REJECT &rarr; held + Telegram</b>. Sensor&rarr;actuator; zero new standing human touches.</p>
+    <p style="margin:8px 0 0"><b>Side-findings (wiki repo, outside this work):</b> <code>poll-claude-blog</code> is <b>untracked</b> (never committed &mdash; nothing to retire in VCS); and <code>wiki-hygiene</code> &mdash; an <b>active, cron-wired</b> skill &mdash; is <b>also untracked</b>, living only on disk (a <code>git clean</code> would delete a live skill). Worth committing.</p>
+    <p style="margin:8px 0 0"><b>Deferred (as designed):</b> the <code>factory-evals</code> <i>merge-evidence gate</i> (item 1, second surface) &mdash; built only after the scheduled run proves eval reliability.</p>
+  </div>
+</section>
+
+<section id="edit">
+  <div class="sec-no">&sect; 07</div>
+  <h2 class="sec-h">Editable &mdash; revise the triage</h2>
+  <p class="hint">Toggle which unmapped skills should move toward automation, edit the target mechanism, then generate a markdown summary to paste back if you want to change direction.</p>
+
+  <div class="editable-block">
+    <div class="grp-label">Should-automate (currently ON = will wire in)</div>
+    <div id="auto-list">
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="factory-evals"><input type="text" value="scheduled eval run, then merge-evidence gate"><div class="pri P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="verify-ui"><input type="text" value="hard pipeline gate via factory-transition-gate.js"><div class="pri P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="skill-security-auditor"><input type="text" value="autonomous quarantine watcher on skill drop"><div class="pri P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="persona-empathy"><input type="text" value="auto-pass in implementation-validator (>1 persona)"><div class="pri P1">P1</div></div>
+    </div>
+
+    <div class="grp-label">Orphaned (currently ON = retire/archive)</div>
+    <div id="orphan-list">
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="poll-claude-blog"><input type="text" value="superseded by deterministic claude-blog-cron.ps1"><div class="pri P2">P2</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="poll-notebooklm"><input type="text" value="cron decommissioned; revive needs notebooklm login"><div class="pri P2">P2</div></div>
+    </div>
+
+    <button class="primary" onclick="generateSummary()">Generate summary &rarr;</button>
+    <textarea id="summary" readonly placeholder="Markdown summary appears here..."></textarea>
+  </div>
+</section>
+
+<section id="verify">
+  <div class="sec-no">&sect; 08</div>
+  <h2 class="sec-h">Verification</h2>
+  <p>This audit is read-only research; verification = the source-of-truth files, each re-checkable:</p>
+  <ul class="clean">
+    <li><b>Harness layout + install:</b> <code>claude-harness\install-harness.ps1</code> (copies <code>agents,skills,commands,hooks,safety</code>); <code>~/.claude/{skills,commands}</code> listing confirms 8 commands present.</li>
+    <li><b>Factory automation:</b> <code>.claude/scripts/factory-heartbeat.ps1</code> (launch strings for <code>/goal</code>, <code>/factory-ingest</code>, retro); <code>factory-evidence-check.ps1</code>.</li>
+    <li><b>Wiki automation:</b> <code>wiki/tools/register-crons.ps1</code> (which tasks exist; <code>poll-notebooklm</code> commented at lines 83&ndash;86); <code>wiki-cron.ps1</code>, <code>claude-blog-cron.ps1</code>, <code>poll-youtube.ps1</code>, <code>wiki-hygiene-cron.ps1</code>.</li>
+    <li><b>Skill inventory:</b> <code>**/SKILL.md</code> across the three repos + the available-skills list.</li>
+  </ul>
+</section>
+
+<section id="risks">
+  <div class="sec-no">&sect; 09</div>
+  <h2 class="sec-h">Risks &amp; open questions</h2>
+  <table>
+    <thead><tr><th>Risk / question</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>Eval gate could block legitimate merges if eval reliability is low</td><td>Staged rollout &mdash; scheduled error-analysis first (advisory), merge-gate only after eval reliability is proven (the &ldquo;prove it&rdquo; stance).</td></tr>
+      <tr><td>Retiring <code>poll-notebooklm</code> loses a future capability</td><td>Archive (not delete); revive path is one line + <code>notebooklm login</code>, documented in <code>register-crons.ps1</code>.</td></tr>
+      <tr><td>New skill-security watcher = a new standing process</td><td>Design it with <b>zero new human touches</b> (watcher &rarr; auto-scan &rarr; verdict &rarr; Telegram), per the &ldquo;no new standing human touches&rdquo; rule.</td></tr>
+      <tr><td>Harness skill edits silently stale until install</td><td>Known &ldquo;harness deploy step&rdquo; gotcha; the only structural fix (a <code>.claude/</code> junction in the harness) is deferred as low-value.</td></tr>
+      <tr><td>Infra wiring built via the autonomous factory</td><td>Explicitly out &mdash; toolchain/infra changes go interactively + PR/CI; failures there are environmental, not logic.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="next">
+  <div class="sec-no">&sect; 10</div>
+  <h2 class="sec-h">Next session</h2>
+  <p>This doc is the deliverable. When ready to act on &sect;06, a good first prompt:</p>
+  <div class="callout">
+    <p style="margin:0"><code>Wire factory-evals as a scheduled error-analysis run alongside the weekly factory-retro &mdash; read .claude/factory-metrics.jsonl, eval whether each merged story satisfied its acceptance criteria, feed the retro. Build it interactively on a branch + PR/CI, not the factory. Start with a plan.</code></p>
+  </div>
+  <p class="muted">The other three (<code>verify-ui</code> gate, <code>skill-security-auditor</code> watcher, <code>persona-empathy</code> in validator) are independent and can each be their own small branch.</p>
+</section>
+
+</main>
+
+<footer class="wrap">
+  Skill &rarr; Automated-Process Map &middot; 2026-06-06 &middot; reference artifact &middot; no code changes made by this doc.
+</footer>
+
+<script>
+function rows(id){return Array.prototype.slice.call(document.querySelectorAll('#'+id+' .toggle-row'));}
+function collect(id){
+  return rows(id).map(function(r){
+    var cb=r.querySelector('input[type=checkbox]');
+    var t=r.querySelectorAll('input[type=text]');
+    var pri=r.querySelector('.pri');
+    return {on:cb.checked,name:t[0].value,mech:t[1].value,pri:pri?pri.textContent.trim():''};
+  });
+}
+function generateSummary(){
+  var a=collect('auto-list'), o=collect('orphan-list');
+  var out='# Skill automation triage — revised\n\n';
+  out+='## Wire into an automated process\n';
+  a.forEach(function(s){ out+=(s.on?'- [x] ':'- [ ] ')+'`'+s.name+'` ('+s.pri+') — '+s.mech+'\n'; });
+  out+='\n## Retire / archive (orphaned)\n';
+  o.forEach(function(s){ out+=(s.on?'- [x] ':'- [ ] ')+'`'+s.name+'` ('+s.pri+') — '+s.mech+'\n'; });
+  var off=a.filter(function(s){return !s.on;}).map(function(s){return s.name;})
+    .concat(o.filter(function(s){return !s.on;}).map(function(s){return s.name;}));
+  if(off.length){ out+='\n## Deselected (leave as-is)\n- '+off.join('\n- ')+'\n'; }
+  out+='\n_Generated from the editable section — paste back to revise direction._\n';
+  document.getElementById('summary').value=out;
+}
+</script>
+</body>
+</html>

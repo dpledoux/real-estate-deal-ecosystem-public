@@ -1,0 +1,74 @@
+#!/bin/sh
+# .githooks/pre-push - local CI-mirror gate for hand-authored pushes.
+#
+# Runs the fast, robust deterministic checks (typecheck + lint) for each
+# workspace package BEFORE the branch reaches origin, curing the "forgot a local
+# gate -> red CI round-trip" class of broken pushes (a skipped `eslint .`; a
+# typecheck whose failure got masked). It mirrors what CI runs, so a green gate
+# means CI's typecheck/lint jobs will be green too.
+#
+# Tests are intentionally NOT in the default gate. The local unit-test env is
+# fragile - it needs a fresh install plus a freshly built design-system lib-dist,
+# and jsdom / duplicate-React resolution issues produce false failures. A
+# test-in-gate would false-block pushes and train everyone to --no-verify. CI
+# runs the full test + e2e/conformance/qa suites on a clean environment and the
+# PR cannot merge red, so tests are still enforced - just at CI, on a sane env.
+# Opt in locally with:  PREPUSH_TEST=1 git push
+#
+# Lint runs in CHECK mode (exactly like CI's `eslint .`); on failure the gate
+# blocks and points you at `--fix`. It deliberately does NOT auto-`--fix` the
+# working tree: a push hook must not mutate files outside the commits being
+# pushed, and a repo-wide `--fix` (or any background process touching the tree
+# mid-run) would otherwise false-block a push that CI would pass.
+#
+# - factory/* branches pass through untouched: the factory already gates pre-PR
+#   and CI, and linked worktrees share this repo's .git/hooks.
+# - Bypass in a genuine emergency with:  git push --no-verify
+set -u
+
+branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
+case "$branch" in
+  factory/*)
+    echo "pre-push: '$branch' is a factory branch - skipping local gate (factory gates pre-PR + CI)."
+    exit 0 ;;
+esac
+
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+
+run_tests=${PREPUSH_TEST:-0}
+packages="design-system prototype"
+fail=0
+
+run() {
+  label=$1; shift
+  printf "  %-26s " "$label"
+  if out=$("$@" 2>&1); then
+    echo "ok"
+  else
+    echo "FAILED"
+    printf '%s\n' "$out" | tail -40 | sed 's/^/    | /'
+    fail=1
+  fi
+}
+
+gate_desc="typecheck + lint"
+[ "$run_tests" = "1" ] && gate_desc="$gate_desc + test"
+echo "pre-push gate: $gate_desc (design-system, prototype)"
+
+for pkg in $packages; do
+  echo "[$pkg]"
+  run "typecheck" npm --prefix "$pkg" run typecheck
+  run "lint"      npm --prefix "$pkg" run lint
+  [ "$run_tests" = "1" ] && run "test" npm --prefix "$pkg" run test
+done
+
+echo ""
+if [ "$fail" -ne 0 ]; then
+  echo "pre-push: BLOCKED - gate failed (see output above)."
+  echo "          lint can often auto-fix:  npm --prefix <pkg> run lint -- --fix   (then commit + push)"
+  echo "          bypass (emergencies only):  git push --no-verify"
+  exit 1
+fi
+echo "pre-push: gate passed - pushing."
+exit 0

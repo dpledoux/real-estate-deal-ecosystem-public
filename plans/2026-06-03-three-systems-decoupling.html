@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Decoupling the three systems — harness / wiki / project</title>
+<style>
+  :root{
+    --bg:#1a1715; --bg2:#211d1a; --card:#262119; --line:#352e26;
+    --ink:#ece5da; --mut:#a89c8c; --dim:#7c7264;
+    --coral:#e0795b; --coral2:#f0a988; --green:#7fae6f; --amber:#d6a955; --red:#d76b5e; --blue:#7fa6c4;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    line-height:1.62;font-size:16px;-webkit-font-smoothing:antialiased}
+  code,kbd,.mono{font-family:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 28px}
+  a{color:var(--coral2);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  header.hero{padding:64px 0 40px;border-bottom:1px solid var(--line);
+    background:radial-gradient(900px 380px at 78% -8%,rgba(224,121,91,.16),transparent 60%)}
+  .eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:14px}
+  .eyebrow .status{color:var(--amber);font-weight:600}
+  h1{font-size:40px;line-height:1.1;margin:0 0 16px;font-weight:680;letter-spacing:-.02em}
+  .lede{font-size:18px;color:var(--mut);max-width:760px;margin:0}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+  .meta span{background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:6px 14px;font-size:13px;color:var(--mut)}
+  .meta b{color:var(--ink);font-weight:600}
+
+  nav.toc{position:sticky;top:0;z-index:20;background:rgba(26,23,21,.86);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px 0}
+  nav.toc .wrap{display:flex;flex-wrap:wrap;gap:8px}
+  nav.toc a{font-size:12.5px;color:var(--mut);background:var(--bg2);border:1px solid var(--line);
+    border-radius:999px;padding:5px 12px}
+  nav.toc a:hover{color:var(--ink);border-color:var(--coral);text-decoration:none}
+
+  section{padding:46px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:13px;letter-spacing:.13em;text-transform:uppercase;color:var(--coral);margin:0 0 6px}
+  .sectitle{font-size:26px;font-weight:660;margin:0 0 18px;letter-spacing:-.01em}
+  h3{font-size:18px;margin:26px 0 10px}
+  p{margin:12px 0}
+  .quote{border-left:3px solid var(--coral);background:var(--bg2);padding:14px 18px;
+    border-radius:0 10px 10px 0;color:var(--ink);font-style:italic;margin:18px 0}
+  .quote cite{display:block;font-style:normal;color:var(--dim);font-size:13px;margin-top:8px}
+
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:20px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card h4{margin:0 0 8px;font-size:15px}
+  .card .num{font-size:30px;font-weight:720;letter-spacing:-.02em}
+  .card.harness .num{color:var(--coral)} .card.wiki .num{color:var(--green)} .card.proj .num{color:var(--blue)}
+  .card p{margin:6px 0 0;font-size:13.5px;color:var(--mut)}
+
+  ul.check{list-style:none;padding:0;margin:14px 0}
+  ul.check li{position:relative;padding:7px 0 7px 30px;border-bottom:1px solid var(--line)}
+  ul.check li:before{content:"✓";position:absolute;left:4px;top:7px;color:var(--green);font-weight:700}
+
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-size:12px;letter-spacing:.05em;text-transform:uppercase;font-weight:600}
+  tbody tr:hover{background:var(--bg2)}
+  td code{font-size:12.5px;color:var(--coral2);background:rgba(224,121,91,.08);padding:1px 5px;border-radius:5px}
+
+  .tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;
+    border:1px solid transparent;white-space:nowrap}
+  .tag.harness{color:var(--coral);border-color:rgba(224,121,91,.4);background:rgba(224,121,91,.1)}
+  .tag.wiki{color:var(--green);border-color:rgba(127,174,111,.4);background:rgba(127,174,111,.1)}
+  .tag.proj{color:var(--blue);border-color:rgba(127,166,196,.4);background:rgba(127,166,196,.1)}
+  .tag.mixed{color:var(--amber);border-color:rgba(214,169,85,.4);background:rgba(214,169,85,.1)}
+  .tag.risk{color:var(--red);border-color:rgba(215,107,94,.4);background:rgba(215,107,94,.1)}
+  .tag.P0{color:#fff;background:var(--coral)} .tag.P1{color:var(--ink);background:var(--line)} .tag.P2{color:var(--dim);background:var(--bg2);border-color:var(--line)}
+
+  .phase{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin:16px 0}
+  .phase .ptitle{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .phase .pnum{font-family:ui-monospace,monospace;font-weight:700;color:var(--coral);font-size:14px;
+    border:1px solid var(--coral);border-radius:8px;padding:2px 9px}
+  .phase h4{margin:0;font-size:17px}
+  .ckpt{margin-top:12px;font-size:13.5px;color:var(--green);border-top:1px dashed var(--line);padding-top:10px}
+  .ckpt b{color:var(--green)}
+
+  .file-tree{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px 20px;
+    font-family:ui-monospace,monospace;font-size:13px;line-height:1.85;color:var(--mut);overflow-x:auto}
+  .file-tree .new-item{color:var(--coral);font-weight:600}
+  .file-tree .move{color:var(--amber)}
+  .file-tree .dir{color:var(--ink);font-weight:600}
+  .file-tree .cmt{color:var(--dim)}
+
+  .ascii{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px;
+    font-family:ui-monospace,monospace;font-size:12.5px;line-height:1.5;color:var(--mut);overflow-x:auto;white-space:pre}
+
+  .editable-block{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:18px 0}
+  .editable-block .hint{font-size:13px;color:var(--dim);margin:2px 0 14px}
+  .toggle-row{display:grid;grid-template-columns:24px 200px 1fr 56px;gap:10px;align-items:center;
+    padding:7px 0;border-bottom:1px solid var(--line)}
+  .toggle-row input[type=text]{background:var(--bg2);border:1px solid var(--line);color:var(--ink);
+    border-radius:7px;padding:6px 9px;font-size:13px;font-family:inherit}
+  .toggle-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--coral)}
+  .priority{font-size:11px;font-weight:700;text-align:center;border-radius:6px;padding:3px 0}
+  .priority.P0{background:var(--coral);color:#fff} .priority.P1{background:var(--line);color:var(--ink)} .priority.P2{background:var(--bg2);color:var(--dim);border:1px solid var(--line)}
+  button.primary{background:var(--coral);color:#1a1715;border:none;border-radius:10px;padding:11px 20px;
+    font-weight:650;font-size:14px;cursor:pointer;margin-top:16px;font-family:inherit}
+  button.primary:hover{background:var(--coral2)}
+  textarea#out{width:100%;margin-top:14px;min-height:200px;background:var(--bg2);border:1px solid var(--line);
+    color:var(--ink);border-radius:10px;padding:14px;font-family:ui-monospace,monospace;font-size:12.5px;display:none}
+
+  .callout{border:1px solid var(--line);border-left:3px solid var(--amber);background:var(--bg2);
+    border-radius:0 10px 10px 0;padding:14px 18px;margin:16px 0;font-size:14px}
+  .callout.red{border-left-color:var(--red)}
+  .callout b{color:var(--ink)}
+  .next-prompt{background:#0f0d0c;border:1px solid var(--line);border-radius:10px;padding:16px 18px;
+    font-family:ui-monospace,monospace;font-size:13px;color:var(--coral2);margin-top:14px}
+  footer{padding:40px 0 80px;color:var(--dim);font-size:13px}
+  @media(max-width:800px){.cards{grid-template-columns:1fr}.toggle-row{grid-template-columns:22px 1fr;gap:6px}
+    .toggle-row input[type=text]:nth-child(3),.toggle-row .priority{display:none}h1{font-size:30px}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">2026-06-03 · <span class="status">Draft — for review</span> · Architecture / decoupling</div>
+    <h1>Decoupling the three systems</h1>
+    <p class="lede">The agent <b>harness</b>, the <b>wiki</b>, and the <b>real-estate product</b> have grown entangled. This plan names them as three layers, pinpoints the ~17 seams where they bleed, and lays out a deferred migration so a second project can inherit the harness while real-estate stops over-fitting it.</p>
+    <div class="meta">
+      <span>Owner: <b>Donovan</b></span>
+      <span>Workspace: <b>real-estate-deal-ecosystem</b></span>
+      <span>Model: <b>harness ▸ wiki + project</b></span>
+      <span>Execution: <b>deferred (main-agent, not factory)</b></span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#ctx">01 · Context</a>
+  <a href="#model">02 · The model</a>
+  <a href="#goals">03 · Goals</a>
+  <a href="#decisions">04 · Decisions</a>
+  <a href="#layout">05 · Target layout</a>
+  <a href="#seams">06 · The 17 seams</a>
+  <a href="#phases">07 · Phases</a>
+  <a href="#litmus">08 · Litmus test</a>
+  <a href="#editable">09 · Editable</a>
+  <a href="#verify">10 · Verification</a>
+  <a href="#risks">11 · Risks</a>
+  <a href="#next">12 · Next</a>
+</div></nav>
+
+<div class="wrap">
+
+<section id="ctx">
+  <h2>§01</h2><div class="sectitle">Context — the 3am thought, checked against disk</div>
+  <p>A late-night intuition: changes that are <em>purely</em> harness or wiki keep getting overfit to the real-estate product, because the three live tangled together. An evidence inventory of <code>real-estate-deal-ecosystem/.claude/</code> and <code>C:\AI Projects\wiki</code> confirmed the instinct — and, encouragingly, <b>bounded</b> it.</p>
+  <div class="quote">"I wonder if we've intertwined the real estate product too deeply with our agent harness and even the wiki… a lot of changes we make I believe are overfit to the real estate project when they are actually purely harness or wiki changes."
+    <cite>— Donovan, kickoff message, 2026-06-03</cite></div>
+  <div class="cards">
+    <div class="card harness"><div class="num">31</div><h4>Generic harness items</h4><p>7 factory agents, orchestrator, heartbeat, inbox, retro, init, hooks, Z1/Telegram vetting — nothing about real estate.</p></div>
+    <div class="card wiki"><div class="num">~90%</div><h4>Wiki already decoupled</h4><p>Crons/tools/search self-contained in the wiki dir. One leak: 3 skill <em>definitions</em> parked in this repo.</p></div>
+    <div class="card proj"><div class="num">17</div><h4>Welded seams (the bleed)</h4><p>Generic machinery with real-estate assumptions hardwired in — IDs, five personas, two packages + the design-system gate.</p></div>
+  </div>
+  <p><b>Conclusion:</b> this is ~17 identifiable seams + 3 misplaced skill files — not pervasive rot. A tractable de-weld.</p>
+</section>
+
+<section id="model">
+  <h2>§02</h2><div class="sectitle">The model — harness on top; wiki &amp; project both consume it</div>
+  <p>Not a strict stack. The harness governs <em>how every agent behaves</em> — including the agents that maintain the wiki. The wiki is an external knowledge service the project <em>reads</em>; it isn't "between" the harness and the project, it feeds it sideways.</p>
+  <div class="ascii">        +-------------------------------------------------+
+        |  HARNESS  (how every agent behaves)             |   ~/.claude  &lt;= versioned harness repo
+        |  factory pipeline . hooks . Z1/Telegram .       |   (source of truth = evolved
+        |  model/effort policy . build discipline         |    team-os-example-repo)
+        +----------------+----------------+---------------+
+                         | governs        | governs
+              +----------v------+   +------v--------------------------+
+              |  WIKI           |   |  PROJECT (real-estate, ...#2)   |
+              | "like the       |&lt;--| reads wiki via global call-path |
+              |  internet":     |   | inherits harness; overrides     |
+              | raw -> compiled |   | locally; holds product shape:   |
+              | (vetted,        |   | config . profile . domain       |
+              |  evolving)      |   | skills . agent variations       |
+              +-----------------+   +---------------------------------+</div>
+  <div class="quote">"the wiki should be separate like the internet is separate but the agent knows when to call it and can point to parts of it. maybe the wiki has a distilled layer of vetted info that we can look to as sources of truth and that vetted info can evolve over time."
+    <cite>— Donovan, round-2 answers</cite></div>
+  <p>That "distilled vetted layer" already exists as the <code>raw/ → compiled/</code> pipeline — we just name <code>compiled/</code> as the source-of-truth tier. The <em>call path</em> (the <code>wiki-lookup</code> skill + <code>wiki-before-web</code> hook) is already global, which is precisely "the agent knows when to call it."</p>
+</section>
+
+<section id="goals">
+  <h2>§03</h2><div class="sectitle">Goals &amp; success criteria</div>
+  <ul class="check">
+    <li><b>Stop the bleed now</b> — a litmus test (§08) routes every future change to the right layer.</li>
+    <li><b>Portable harness</b> — a second project can be stamped and inherit the factory + wiki access without copy-pasting real-estate's <code>.claude/</code>.</li>
+    <li><b>Inheritance, not copies</b> — projects point at the harness so harness/wiki updates make every project "get better," while each keeps its own files + factory-agent variations.</li>
+    <li><b>Generic stays generic</b> — zero hardcoded <code>investor|broker|lender|attorney|title</code>, <code>prototype|design-system</code>, or Linear UUIDs left in any generic agent/skill.</li>
+    <li><b>Wiki self-contained</b> — its machinery lives in the wiki; only the call path is global.</li>
+    <li><b>"Project #2" proof</b> — refactored <code>factory-init</code> stands up a new repo's foundation that references the harness + wiki and builds.</li>
+  </ul>
+</section>
+
+<section id="decisions">
+  <h2>§04</h2><div class="sectitle">Decisions (with rationale)</div>
+  <h3>1 — Harness home = global <code>~/.claude/</code>, sourced from a versioned harness repo</h3>
+  <p>Claude Code resolves skills/agents project-first, then user-level. That resolution order <em>is</em> the "inherit-but-override" mechanism you described — for free. Generic items in <code>~/.claude/</code> propagate to every project; a project overrides any piece by defining a same-named local file. The harness <b>repo</b> (evolve <code>team-os-example-repo</code>) is the source of truth, installed <em>into</em> <code>~/.claude/</code> via a sync script — giving history + cross-machine portability. <span class="tag mixed">rejected</span> "stamp a full copy per repo": copies drift and break the propagation you explicitly want.</p>
+  <h3>2 — De-weld the 17 seams via <code>factory.config.json</code> + <code>project-profile.yaml</code> + native overrides</h3>
+  <p>The seams are three different beasts and want three fixes (see §06). Machine wiring → a config file; product-shape assumptions → a human-readable profile the generic agents read; genuine per-project agent twists → native local override files.</p>
+  <h3>3 — Wiki: separate + split by nature</h3>
+  <p>Wiki-machinery skills (<code>compile-wiki</code>, <code>poll-notebooklm</code>) move <em>into</em> the wiki; the generic <code>deep-research</code> moves to the harness; the call path stays global; <code>compiled/</code> is named as the vetted source-of-truth tier.</p>
+</section>
+
+<section id="layout">
+  <h2>§05</h2><div class="sectitle">Target end-state layout</div>
+  <div class="file-tree"><span class="dir">~/.claude/</span>                          <span class="cmt"># HARNESS — inherited by every project, sourced from harness repo</span>
+  agents/        <span class="cmt"># researcher, story/spec writers, builders, verifier, validator (read project profile)</span>
+  skills/        <span class="cmt"># feature-factory, factory-heartbeat, factory-inbox, factory-retro, factory-init,</span>
+                 <span class="cmt">#   build-with-tests, plan-html, engineering-plan, verify-ui, bug-investigation,</span>
+                 <span class="cmt">#   skill-auditor, skill-security-auditor, <span class="new-item">deep-research (moved in)</span></span>
+  skills/        <span class="cmt"># wiki call path (already here): wiki-lookup</span>
+  hooks/         <span class="cmt"># block-secrets, format-on-edit, typecheck-on-stop, vet-tool-call, wiki-before-web</span>
+  safety/        <span class="cmt"># telegram-bridge</span>
+
+<span class="dir">C:\AI Projects\wiki\</span>                     <span class="cmt"># WIKI — separate knowledge service</span>
+  tools/ raw/ compiled/ config/      <span class="cmt"># unchanged; compiled/ = vetted source-of-truth tier</span>
+  .claude/skills/  <span class="move">compile-wiki  (moved in)</span>     <span class="cmt"># invoked by ABSOLUTE path from crons</span>
+  .claude/skills/  <span class="move">poll-notebooklm (moved in)</span>
+
+<span class="dir">real-estate-deal-ecosystem/.claude/</span>     <span class="cmt"># PROJECT — only what's unique to this product</span>
+  <span class="new-item">factory.config.json</span>          <span class="cmt"># Linear IDs, repo path, worktree root, telegram path</span>
+  <span class="new-item">project-profile.yaml</span>         <span class="cmt"># personas, packages, designSystemGate, backendStyle, domain pointer</span>
+  skills/        <span class="cmt"># domain-real-estate, mock-data-real-estate, prd-writer, design-system-html</span>
+  agents/        <span class="cmt"># ONLY local overrides — variations on factory agents unique to RE</span></div>
+  <p class="hint" style="color:var(--dim);font-size:13px">Coral = moved-in or newly created. Everything generic leaves this repo; what remains is product shape + overrides.</p>
+</section>
+
+<section id="seams">
+  <h2>§06</h2><div class="sectitle">The 17 seams — three flavors, three fixes</div>
+  <table>
+    <thead><tr><th>Flavor</th><th>Welded files (representative)</th><th>Fix</th><th>Pri</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>A · Hardcoded identity</b><br>Linear team/state/label UUIDs, repo path, worktree root, telegram path, <code>.factory.env.local</code></td>
+        <td><code>feature-factory</code>, <code>factory-inbox</code>, <code>scripts/factory-heartbeat.ps1</code></td>
+        <td>Per-project <code>factory.config.json</code>; the <code>.ps1</code> reads <code>$ProjectRoot/$WorktreeRoot/$BlockedLabelId/$TelegramBridge</code> from it. <span class="tag risk">ASCII-only PS edit</span></td>
+        <td><span class="tag P0">P0</span></td>
+      </tr>
+      <tr>
+        <td><b>B · Five-persona assumption</b><br>investor/broker/lender/attorney/title hardcoded</td>
+        <td><code>prd-writer</code>, <code>persona-empathy</code>, <code>story-writer</code>, <code>spec-writer</code>, <code>implementation-validator</code>, <code>design-system-html</code></td>
+        <td><code>project-profile.yaml → personas:</code>; agents read "the project's personas." Single- or zero-persona projects list accordingly.</td>
+        <td><span class="tag P0">P0</span></td>
+      </tr>
+      <tr>
+        <td><b>C · Two-package + DS hard-gate</b><br><code>prototype</code>/<code>design-system</code> + mandatory conformance gate</td>
+        <td><code>codebase-researcher</code>, <code>spec-writer</code>, <code>backend-builder</code>, <code>frontend-builder</code>, <code>test-verifier</code>, <code>implementation-validator</code>, <code>build-with-tests</code></td>
+        <td><code>project-profile.yaml → packages:</code> + <code>designSystemGate</code> + <code>backendStyle: msw|real|none</code>. Builders read the buildable-package list + whether the gate applies.</td>
+        <td><span class="tag P0">P0</span></td>
+      </tr>
+      <tr>
+        <td><b>Domain pointer</b></td>
+        <td><code>story-writer</code>, <code>spec-writer</code></td>
+        <td><code>project-profile.yaml → domain: {skill, docs}</code> so terminology is pulled generically.</td>
+        <td><span class="tag P1">P1</span></td>
+      </tr>
+      <tr>
+        <td><b>Wiki leak</b></td>
+        <td><code>compile-wiki</code>, <code>poll-notebooklm</code>, <code>deep-research</code> defs in this repo</td>
+        <td>Machinery → into the wiki (absolute-path invocation); <code>deep-research</code> → harness.</td>
+        <td><span class="tag P1">P1</span></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="callout"><b>factory-init refactor:</b> instead of copying generic agents into a repo, it (a) ensures the harness is installed in <code>~/.claude/</code>, (b) detects the stack + interviews to generate <code>factory.config.json</code> and <code>project-profile.yaml</code>, (c) scaffolds only project-unique overrides + domain skills. <em>This is what makes "project #2" real.</em></div>
+</section>
+
+<section id="phases">
+  <h2>§07</h2><div class="sectitle">Migration phases — deferred; main-agent, verify-green between each</div>
+
+  <div class="phase"><div class="ptitle"><span class="pnum">P1</span><h4>Save this plan to the workspace</h4></div>
+    <p>Write this HTML to <code>plans/2026-06-03-three-systems-decoupling.html</code>; list it in <code>plans/CLAUDE.md</code>.</p>
+    <div class="ckpt"><b>Checkpoint:</b> file opens in browser; appears in plans index.</div></div>
+
+  <div class="phase"><div class="ptitle"><span class="pnum">P2</span><h4>Stand up the harness repo + install script</h4></div>
+    <p>Evolve <code>team-os-example-repo</code> into the canonical harness; add idempotent <code>install-harness.ps1</code> (ASCII-only) that syncs generic agents/skills/hooks/safety into <code>~/.claude/</code>.</p>
+    <div class="ckpt"><b>Checkpoint:</b> running the script populates <code>~/.claude/</code>; re-running is a no-op.</div></div>
+
+  <div class="phase"><div class="ptitle"><span class="pnum">P3</span><h4>Parameterize before moving</h4></div>
+    <p>Introduce <code>factory.config.json</code> + <code>project-profile.yaml</code> in real-estate; edit the 17 seam files to read from them (Flavors A/B/C). Nothing moves yet — de-weld in place.</p>
+    <div class="ckpt"><b>Checkpoint:</b> factory runs green in-repo; grep finds no residual hardcoded personas/packages/UUIDs in the generic files.</div></div>
+
+  <div class="phase"><div class="ptitle"><span class="pnum">P4</span><h4>Lift generic items to <code>~/.claude/</code></h4></div>
+    <p>Install generics via the harness repo; delete the now-duplicated copies from real-estate's <code>.claude/</code>. The repo keeps only project-layer contents.</p>
+    <div class="ckpt"><b>Checkpoint:</b> a scratch dir resolves generic agents/skills from <code>~/.claude</code> with no project-local copies present.</div></div>
+
+  <div class="phase"><div class="ptitle"><span class="pnum">P5</span><h4>Fix the wiki leak</h4></div>
+    <p>Move <code>compile-wiki</code> + <code>poll-notebooklm</code> into <code>wiki/.claude/skills/</code>; move <code>deep-research</code> to the harness; point the wiki crons at the moved skills <b>by absolute path</b>; remove the three from real-estate.</p>
+    <div class="ckpt"><b>Checkpoint:</b> <code>wiki-cron</code> compiles via the moved skill; <code>wiki-lookup</code> still answers from any project.</div></div>
+
+  <div class="phase"><div class="ptitle"><span class="pnum">P6</span><h4>Refactor <code>factory-init</code> + update docs/memory</h4></div>
+    <p>Switch <code>factory-init</code> to install+generate. Trim project <code>CLAUDE.md</code> to product-only + profile; record the layer model + litmus test; update affected memory files.</p>
+    <div class="ckpt"><b>Checkpoint:</b> <code>factory-init</code> on a scratch dir generates config + profile, scaffolds no generic copies — the project-#2 proof.</div></div>
+</section>
+
+<section id="litmus">
+  <h2>§08</h2><div class="sectitle">Routing litmus test — the stop-the-bleed rule</div>
+  <p>For any future change, ask in order:</p>
+  <table>
+    <thead><tr><th>Ask</th><th>If yes →</th></tr></thead>
+    <tbody>
+      <tr><td>"If I spun up an unrelated project tomorrow, would I want this verbatim?"</td><td><span class="tag harness">HARNESS</span> <code>~/.claude</code> / harness repo</td></tr>
+      <tr><td>"Is it a fact / finding / decision I'd <em>consult</em>, not a behavior?"</td><td><span class="tag wiki">WIKI</span> <code>raw/</code> to feed, <code>compiled/</code> once vetted</td></tr>
+      <tr><td>"Does it only make sense for <em>this</em> product?"</td><td><span class="tag proj">PROJECT</span> config / profile / domain skills</td></tr>
+      <tr><td>"Generic behavior, but this project needs a twist?"</td><td>harness stays generic; add a <span class="tag proj">local override</span> — don't edit the harness</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="editable">
+  <h2>§09</h2><div class="sectitle">Editable — tune the scope, then emit a summary</div>
+  <div class="editable-block">
+    <h3>Workstreams</h3>
+    <p class="hint">Uncheck anything to defer; rename freely. Then hit Generate summary and paste it back to revise the plan.</p>
+    <div id="rows">
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="harness-repo + install script"><input type="text" value="P2 — evolve team-os-example-repo; sync into ~/.claude"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="factory.config.json"><input type="text" value="Flavor A — Linear IDs + paths out of generic machinery"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="project-profile.yaml"><input type="text" value="Flavors B+C — personas, packages, DS gate, domain pointer"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="lift generics to ~/.claude"><input type="text" value="P4 — delete duplicated copies from real-estate"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="wiki leak fix"><input type="text" value="P5 — compile-wiki/poll-notebooklm into wiki; deep-research to harness"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="factory-init refactor"><input type="text" value="P6 — install+generate; the project-#2 proof"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked><input type="text" value="litmus test into CLAUDE.md + memory"><input type="text" value="P6 — routing rule so future changes self-route"><div class="priority P1">P1</div></div>
+    </div>
+    <button class="primary" onclick="gen()">Generate summary →</button>
+    <textarea id="out" readonly></textarea>
+  </div>
+</section>
+
+<section id="verify">
+  <h2>§10</h2><div class="sectitle">Verification</div>
+  <ul class="check">
+    <li><b>Parameterize (P3):</b> grep the 17 files for <code>investor|broker|lender|attorney|title</code>, <code>prototype|design-system</code>, and the Linear UUIDs → expect <b>none</b>; personas/packages/IDs resolve from the new files.</li>
+    <li><b>Lift (P4):</b> in a throwaway scratch dir, <code>/factory</code> board + a generic skill invocation resolve from <code>~/.claude</code> with no project copies.</li>
+    <li><b>Wiki (P5):</b> trigger <code>wiki-cron</code> → compiles via the moved skill by absolute path; <code>wiki-lookup</code> answers from any project.</li>
+    <li><b>Project #2 (P6):</b> run refactored <code>factory-init</code> against the scratch dir → installs harness if needed, generates <code>factory.config.json</code> + <code>project-profile.yaml</code>, scaffolds no generic copies.</li>
+  </ul>
+</section>
+
+<section id="risks">
+  <h2>§11</h2><div class="sectitle">Risks &amp; open questions</div>
+  <table>
+    <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag risk">Wiki skill discovery</span> headless <code>claude -p</code> in the wiki dir does <em>not</em> auto-load <code>wiki/.claude/skills</code></td><td>Crons invoke the moved skills by <b>absolute SKILL.md path</b>, not by name (already the established pattern).</td></tr>
+      <tr><td><span class="tag risk">Guarded-edit / subagent wall</span> background subagents fail-closed on <code>CLAUDE.md</code> + global config</td><td>Do all guarded edits as the <b>main agent</b>; this migration touches <code>CLAUDE.md</code>, <code>~/.claude</code>, and the factory itself.</td></tr>
+      <tr><td><span class="tag risk">Don't route through the factory</span> it modifies the very machinery it runs on, spans repos + global config</td><td>Execute as <b>main agent on <code>main</code></b> (keep local checkout on <code>main</code>), phased, verify-green between phases. Circular self-modification stays out of the pipeline.</td></tr>
+      <tr><td><span class="tag risk">Profile drift</span> generic agents now depend on <code>project-profile.yaml</code> existing</td><td><code>factory-init</code> always generates it; agents fail loudly (not silently assume RE) if missing.</td></tr>
+      <tr><td>Open: harness repo = evolve <code>team-os-example-repo</code> or fresh repo?</td><td>Default to evolving it (memory flags it as the authoritative template); revisit if its current shape fights the install model.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="next">
+  <h2>§12</h2><div class="sectitle">Next session</div>
+  <p>Execution is deferred by choice. When ready, this runs as a main-agent, phased effort — not through the factory. First prompt to kick it off:</p>
+  <div class="next-prompt">Start P2 of plans/2026-06-03-three-systems-decoupling.html — stand up the harness repo from team-os-example-repo and write install-harness.ps1 (ASCII-only). Stop after the install script is verified idempotent; I'll review before P3.</div>
+</section>
+
+<footer>
+  <div>Draft · 2026-06-03 · harness / wiki / project decoupling · execution deferred (main-agent) · this file is self-contained.</div>
+</footer>
+
+</div>
+
+<script>
+function gen(){
+  var rows=document.querySelectorAll('#rows .toggle-row');
+  var on=[],off=[];
+  rows.forEach(function(r){
+    var c=r.querySelector('input[type=checkbox]').checked;
+    var name=r.querySelectorAll('input[type=text]')[0].value;
+    var desc=r.querySelectorAll('input[type=text]')[1].value;
+    var pri=r.querySelector('.priority').textContent;
+    (c?on:off).push('- ['+pri+'] **'+name+'** — '+desc);
+  });
+  var md='# Decoupling plan — revised scope\\n\\n## Include\\n'+(on.join('\\n')||'_none_')+
+         '\\n\\n## Defer\\n'+(off.join('\\n')||'_none_')+
+         '\\n\\n_Paste this back to revise plans/2026-06-03-three-systems-decoupling.html_';
+  var t=document.getElementById('out');
+  t.style.display='block'; t.value=md; t.focus(); t.select();
+}
+</script>
+</body>
+</html>

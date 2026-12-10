@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan: InsForge Deep-Dive &rarr; Adoption (2026-06-06)</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--ink:#e6e8ec;--muted:#9aa3af;--accent:#c8956b;--line:#272b34;--ok:#5fb37a;--warn:#d9a441;--risk:#d97070;--code:#11141a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;padding:48px 20px}
+  main{max-width:960px;margin:0 auto}
+  .eyebrow{color:var(--muted);font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:28px;margin:0 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:0 0 22px}
+  h2{font-size:19px;margin:36px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  h3{font-size:15px;margin:22px 0 6px;color:var(--accent)}
+  h4{font-size:14px;margin:16px 0 4px;color:var(--ink)}
+  p,li{color:var(--ink)}
+  code{background:var(--code);padding:1px 6px;border-radius:4px;font:13px/1.5 ui-monospace,Consolas,monospace;color:#d7c3a8}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:16px;overflow:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0}
+  .tag{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin:0 6px 6px 0}
+  .tag.new{color:var(--accent);border-color:var(--accent)}
+  .tag.ok{color:var(--ok);border-color:var(--ok)}
+  .tag.risk{color:var(--risk);border-color:var(--risk)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .risk{color:var(--risk)} .accent{color:var(--accent)}
+  ul{margin:8px 0;padding-left:22px} li{margin:5px 0}
+  table{border-collapse:collapse;width:100%;margin:10px 0}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;font-size:13.5px;vertical-align:top}
+  th{color:var(--accent);font-weight:600}
+  nav.toc{margin:0 0 8px}
+  nav.toc a{display:inline-block;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 11px;margin:0 6px 6px 0;text-decoration:none}
+  nav.toc a:hover{color:var(--ink);border-color:var(--accent)}
+  .principle{border-left:3px solid var(--accent);padding:6px 0 6px 16px;margin:14px 0}
+  .id{font-family:ui-monospace,Consolas,monospace;color:var(--accent);font-weight:600}
+  .meta{font-size:12.5px;color:var(--muted);background:#13161d;border:1px solid var(--line);border-radius:7px;padding:7px 11px;margin:8px 0 2px}
+  .meta b{color:var(--ink);font-weight:600}
+  .pill{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:1px 7px;margin-right:4px;letter-spacing:.02em}
+  .pill.add{background:#2a2320;color:var(--accent);border:1px solid var(--accent)}
+  .pill.upd{background:#1f2620;color:var(--ok);border:1px solid var(--ok)}
+  .pill.none{background:#16201a;color:var(--ok);border:1px solid var(--ok)}
+  .pill.one{background:#2a2420;color:var(--warn);border:1px solid var(--warn)}
+  .badge{display:inline-block;font-size:11px;font-weight:600;border-radius:5px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+  .badge.h{background:#2a2320;color:var(--accent);border:1px solid var(--accent)}
+  .badge.w{background:#1f2620;color:var(--ok);border:1px solid var(--ok)}
+  .badge.p{background:#2a2420;color:var(--warn);border:1px solid var(--warn)}
+  caption{caption-side:top;text-align:left;color:var(--muted);font-size:12.5px;padding:0 0 6px}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">2026-06-06 &middot; Status: <span class="ok">&Agrave; LA CARTE COMPLETE 2026-06-08</span> (harness H1&ndash;H3/Pr1 merged &middot; wiki W1/W3 in donovan-wiki PR #2 &middot; W2 blocked on untracked detector) &middot; <span class="warn">BACKEND SHELVED</span> (H4 + P2 + <strong>P1</strong> &mdash; demand-gated; revisit on first real backend need)</p>
+  <p class="eyebrow" style="margin-top:-10px"><strong>P1 reclassified 2026-06-08:</strong> the code invalidated its premise &mdash; there is NO <code>mock-data</code> package and all 16 Zod schemas already live in one place (<code>prototype/src/schemas/</code>), so the "single source" win already exists and there is nothing to consolidate. Extracting <code>@rede/schemas</code> now = speculative refactoring for a backend seam with no consumer. P1 is now <strong>step 1 of the backend work</strong>, shelved with it.</p>
+  <h1>InsForge Deep-Dive &rarr; Adoption Plan</h1>
+  <p class="sub">What to fold from <a href="https://github.com/InsForge/InsForge">InsForge/InsForge</a> &mdash; an Apache-2.0 <em>agent-native backend platform</em> &mdash; into our three systems: <strong>harness</strong>, <strong>wiki</strong>, <strong>project</strong>, and the build <strong>process</strong>. Adversarial, thorough, ambitious.</p>
+  <p class="sub" style="margin-top:-12px">
+    <span class="tag">11.4k&starf; &middot; pushed today &middot; TypeScript</span>
+    <span class="tag">Claude-only (no x-platform skill gen)</span>
+    <span class="tag">Backend = a harness capability</span>
+    <span class="tag ok">Design constraint: zero new STANDING human touches</span>
+    <span class="tag risk">No system change until you approve per-item</span>
+  </p>
+
+  <div class="panel" style="border-color:var(--warn)">
+    <p style="margin:0 0 6px"><strong class="warn">&#9208; Decision 2026-06-07 &mdash; partial adopt + shelve.</strong> The <strong>backend capability is SHELVED</strong>: <span class="id">H4</span> (deployable backend template) + <span class="id">P2</span> (RLS access design) are <strong>demand-gated</strong> &mdash; build them when the prototype actually needs real persistence / auth / multi-persona isolation / document storage / AI deal-analysis beyond MSW mocks. No infra before there's demand (overbuild).</p>
+    <p style="margin:0 0 6px"><strong>Revisit trigger:</strong> the first real backend requirement on the prototype. On return, <strong>re-validate against the then-current InsForge first</strong> &mdash; it ships daily, so the "backend" specifics here are a starting hypothesis, not fact (and the clone was never run).</p>
+    <p style="margin:0"><strong class="ok">Adopting now (&agrave; la carte &mdash; backend-independent):</strong> the harness/wiki/process patterns &mdash; <span class="id">H1</span> vendored-skill+overlay, <span class="id">H2</span> skill-authoring, <span class="id">H3</span> verify-honesty, <span class="id">Pr1</span> spec devices, <span class="id">W1</span>&ndash;<span class="id">W3</span> wiki doc-style, and <span class="id">P1</span> the shared Zod contract. Staged: harness PR &rarr; wiki commits &rarr; P1 PR.</p>
+  </div>
+
+  <nav class="toc">
+    <a href="#ctx">01 Context</a>
+    <a href="#lockin">02 Lock-in (two-tier)</a>
+    <a href="#flows">03 Workflows added / updated</a>
+    <a href="#harness">04 Harness</a>
+    <a href="#wiki">05 Wiki</a>
+    <a href="#project">06 Project</a>
+    <a href="#process">07 Process</a>
+    <a href="#swing">08 The big swing (H4)</a>
+    <a href="#reject">09 What we do NOT adopt</a>
+    <a href="#exec">10 Execution</a>
+    <a href="#verify">11 Verification</a>
+    <a href="#files">12 Files &amp; routing</a>
+  </nav>
+
+  <h2 id="ctx">01 &middot; Context</h2>
+  <p>You asked me to clone <code>InsForge/InsForge</code>, deep-dive it, and decide what to fold into our workflows. I did a <strong>read-only</strong> deep dive over the GitHub API (plan mode forbids the clone &mdash; it is execution step&nbsp;1) across three angles: <em>agent/skill architecture</em>, <em>agent-native docs + process artifacts</em>, and the <em>backend platform &amp; its fit</em>.</p>
+  <p><strong>What InsForge is:</strong> an all-in-one, self-hostable <strong>backend platform built for coding agents</strong> &mdash; real <strong>auth, Postgres DB (+ Row-Level Security), S3 storage, Deno edge functions, an OpenAI-compatible model gateway, realtime, payments, analytics</strong> &mdash; operated by agents over an <strong>MCP server</strong> and a <strong>CLI&nbsp;+&nbsp;Skills</strong> surface. Strikingly, it mirrors our own world: it uses <strong>Superpowers</strong> plan/spec workflows, <strong>vendors Mintlify's <code>doc-author</code> skill</strong> with a local overlay, ships a <code>.claude-plugin</code> marketplace, splits docs into <strong>human vs agent-native</strong> tiers, runs a quarterly <strong>docs-audit</strong>, and emits <strong><code>.gstack</code> QA reports</strong>. High-signal mining target.</p>
+  <p class="principle"><strong>Two decisions you locked:</strong> (1) the backend is a <strong>harness capability</strong> &mdash; a deployable backend <em>template</em> any project can stand up, with the real-estate app as consumer #1; (2) <strong>Claude-only for now</strong> &mdash; drop the cross-platform skill generator, keep the vendoring + authoring patterns.</p>
+  <p class="principle ok" style="border-left-color:var(--ok)"><strong>Hard design constraint (your steer):</strong> these adoptions add <strong>no new standing / recurring human-instigated touches.</strong> Every workflow we add or update must run <strong>autonomously</strong> &mdash; on an existing cron, as agent behavior inside the factory pipeline, or as a self-healing check that terminates in an <em>action</em> (heal / enqueue a tracked card / gate) &mdash; never as a new chore a human must remember to perform. The <em>only</em> human involvement is one-time build/decision gates and credential-gated steps, consistent with our "human only where judgment or creds are required" doctrine (&sect;03 proves this per item).</p>
+
+  <h2 id="lockin">02 &middot; The lock-in answer (sharpened)</h2>
+  <p>Your instinct &mdash; "it's open source, we're using the <em>process</em>, not locking into the repo" &mdash; is <strong>mostly right, with one honest correction.</strong> Two tiers, very different reversibility:</p>
+  <table>
+    <tr><th style="width:18%">Tier</th><th>What it is</th><th style="width:34%">Reversibility</th></tr>
+    <tr>
+      <td><span class="ok">A &middot; Portable patterns</span></td>
+      <td>RLS-as-access-control, shared-Zod contracts, config-as-code (<code>plan</code>/<code>apply</code>/<code>export</code>), the diagnose&rarr;remediation&rarr;re-scan loop, agent-native doc style, vendored-skill+overlay.</td>
+      <td><span class="ok">100% ours forever; zero dependency.</span> Adopt freely, everywhere, now.</td>
+    </tr>
+    <tr>
+      <td><span class="warn">B &middot; The InsForge framework</span></td>
+      <td><code>@insforge/sdk</code> calls, the Express auth/RLS orchestration layer, <code>insforge.toml</code>, the MCP/CLI operating surface, Deno edge functions.</td>
+      <td><strong>No proprietary lock-in</strong> (Apache-2.0, self-host via Docker, <strong>data is plain Postgres &rarr; portable</strong>) &mdash; but a <strong>real framework dependency</strong> with switching cost, like self-hosted Supabase or Rails. Leaving = a migration (rewrite SDK calls, replace orchestration, Deno funcs don't port 1:1 to Lambda), though data + primitives stay standard.</td>
+    </tr>
+  </table>
+  <p>So: not "just the process," but also not a trap. It is an <strong>OSS framework adoption</strong> &mdash; reversible, portable data, no closed cloud. Tier&nbsp;A everywhere immediately; Tier&nbsp;B deliberately, human-driven, behind a spike (<strong>never the autonomous factory</strong>).</p>
+
+  <h2 id="flows">03 &middot; Workflows we add / update <span class="badge w">the headline view</span></h2>
+  <p>Every adoption below maps to exactly one of <strong>our</strong> workflows. The matrix states, for each: whether it <span class="pill add">ADDS</span> a new workflow or <span class="pill upd">UPDATES</span> an existing one, <strong>how it is triggered</strong> (the autonomy mechanism), and &mdash; the property you asked for &mdash; whether it introduces any <strong>new standing human touch</strong>. It does not, in every case.</p>
+  <table>
+    <caption>NEW = a workflow that didn't exist &middot; UPDATE = a change to a workflow we already run &middot; "trigger" = what makes it happen with no human in the loop.</caption>
+    <tr><th style="width:6%">ID</th><th style="width:21%">Our workflow it touches</th><th style="width:9%">Add / Update</th><th>How it runs &mdash; the autonomy mechanism</th><th style="width:13%">New standing human touch</th></tr>
+    <tr>
+      <td class="id">H1</td><td>Vendored-skill refresh</td><td><span class="pill add">NEW</span></td>
+      <td>A scheduled <strong>drift-check</strong> (rides an existing cadence &mdash; heartbeat / weekly maintenance, <em>not</em> a brand-new cron): detects an upstream SHA change &rarr; auto-refreshes the vendored copy &rarr; opens a PR &rarr; CI gates the merge. Zero-token detection, like the wiki watchers.</td>
+      <td><span class="pill none">NONE</span></td>
+    </tr>
+    <tr>
+      <td class="id">H2</td><td>Skill authoring (<code>build-with-tests</code>)</td><td><span class="pill upd">UPDATE</span></td>
+      <td>A convention agents follow whenever they author/edit a skill (Scope &rarr; Working Rules &rarr; Validation). Pure agent behavior inside the pipeline.</td>
+      <td><span class="pill none">NONE</span></td>
+    </tr>
+    <tr>
+      <td class="id">H3</td><td>Validator / verifier output contract</td><td><span class="pill upd">UPDATE</span></td>
+      <td>One added line in the <code>implementation-validator</code> / <code>test-verifier</code> agents ("state what you could NOT verify"). Fires automatically at the validate/verify step.</td>
+      <td><span class="pill none">NONE</span></td>
+    </tr>
+    <tr>
+      <td class="id">Pr1</td><td><code>spec-writer</code> + <code>build-with-tests</code></td><td><span class="pill upd">UPDATE</span></td>
+      <td>Spec/plan devices (expected-output gating, commit-msg templates, file manifest) emitted by the agents at the spec/build steps. Agent behavior; feeds the existing verify lane.</td>
+      <td><span class="pill none">NONE</span></td>
+    </tr>
+    <tr>
+      <td class="id">W1</td><td><code>compile-wiki</code></td><td><span class="pill upd">UPDATE</span></td>
+      <td>Compile-wiki emits an agent-native block (terse/tabular/commands) alongside the human prose. Runs on the existing wiki cron; the LLM still owns the write path.</td>
+      <td><span class="pill none">NONE</span></td>
+    </tr>
+    <tr>
+      <td class="id">W2</td><td>Wiki link-health / hygiene cron</td><td><span class="pill upd">UPDATE</span></td>
+      <td>Adds orphan-detection + severity-tiering + doc-staleness to the <strong>existing weekly hygiene cron</strong>; each finding <strong>auto-fixes or enqueues a tracked card</strong> (sensor&rarr;actuator). No human-run "audit event."</td>
+      <td><span class="pill none">NONE</span></td>
+    </tr>
+    <tr>
+      <td class="id">W3</td><td><code>compile-wiki</code> (doc-author overlay)</td><td><span class="pill upd">UPDATE</span></td>
+      <td>"No-AI-tells" overlay applied automatically during compile; the overlay itself is kept current by H1's auto-refresh.</td>
+      <td><span class="pill none">NONE</span></td>
+    </tr>
+    <tr>
+      <td class="id">P1</td><td>Shared <code>@rede/schemas</code> contract</td><td><span class="badge p">SHELVED</span></td>
+      <td>Reclassified 2026-06-08: schemas already single-source in <code>prototype/src/schemas/</code> (no duplication to fix). Becomes step 1 of the backend; rides with the &sect;08 shelf.</td>
+      <td><span class="pill one">with backend</span></td>
+    </tr>
+    <tr>
+      <td class="id">P2</td><td>Domain access-model + pilot tests</td><td><span class="pill upd">UPDATE</span></td>
+      <td>A reference note in the domain skill; enforced by RLS-isolation tests that run in CI within the H4 pilot. No standing operation.</td>
+      <td><span class="pill one">one-time write</span></td>
+    </tr>
+    <tr>
+      <td class="id">H4</td><td>Backend operation (<code>insforge-ops</code> skill + MCP)</td><td><span class="pill add">NEW</span></td>
+      <td>Once built, agents <strong>operate</strong> the backend (migrations, RLS, diagnostics, branching) autonomously via the skill + MCP &mdash; the standing workflow is fully agent-run.</td>
+      <td><span class="pill one">spike go/no-go</span> <span class="lands">(operation: none)</span></td>
+    </tr>
+  </table>
+  <p class="principle"><strong>Reading the last column:</strong> <span class="pill none">NONE</span> = adds zero human work, ever (it runs on a cron or as agent behavior). <span class="pill one">one-time</span> = a single build or decision gate at adoption, then it self-runs &mdash; <em>not</em> a recurring chore. <strong>Across all ten items the count of new <u>standing</u> human touches is zero.</strong> The only human moments are: the <strong>H4 spike go/no-go</strong> (an architecture decision &mdash; judgment), a <strong>conscious opt-in if a new standing cost is introduced</strong>, and any <strong>credential-gated</strong> step &mdash; exactly the residue our doctrine says to keep human.</p>
+
+  <h2 id="harness">04 &middot; Harness adoptions <span class="badge h">claude-harness &rarr; install-harness.ps1</span></h2>
+
+  <h3><span class="id">H1</span> &middot; Vendored-upstream-skill + local-overlay pattern <span class="accent">(highest-value, cheap)</span></h3>
+  <p><strong>What:</strong> when we adopt an external skill, keep the upstream copy <strong>read-only</strong> (pin commit SHA + license check), put our deltas in a sibling <strong>overlay</strong> file, and refresh via an <strong>automated drift-check</strong>. InsForge does exactly this for Mintlify's <code>doc-author</code>:</p>
+  <pre>.claude/skills/doc-author/SKILL.md      &larr; verbatim upstream (SHA-pinned, never hand-edited)
+.claude/skills/doc-author/INSFORGE.md   &larr; local overlay ("upstream is authoritative; override only where noted")
+scripts/update-mintlify-skill.sh        &larr; license-checks, fetches SHA, re-downloads, reassembles attribution</pre>
+  <p><strong>Why:</strong> we vendor superpowers / cursor-team-kit / karpathy today by copying &mdash; which silently drifts and re-introduces the "synthesis-anchoring / cargo-cult duplication" failure we've flagged. This gives one source + clean refresh + auditable provenance. <strong>No-human-touch framing:</strong> the refresh is <em>not</em> a manual run &mdash; a scheduled drift-check (riding the heartbeat/weekly cadence) detects an upstream SHA change and auto-opens a refresh PR; CI gates it. <strong>Adversarial caveat:</strong> don't over-engineer &mdash; one small detector + a <code>PROVENANCE</code> header, riding an existing cron (no new standing process).</p>
+  <p class="meta"><b>Workflow:</b> vendored-skill refresh &middot; <span class="pill add">NEW</span> &middot; <b>Trigger:</b> scheduled drift-check &rarr; auto-PR &rarr; CI &middot; <b>Human touch:</b> none &middot; <b>&rarr;</b> harness PR &rarr; <code>install-harness.ps1</code></p>
+
+  <h3><span class="id">H2</span> &middot; Skill-authoring discipline: Scope &rarr; Working Rules &rarr; Validation</h3>
+  <p><strong>What:</strong> InsForge's child skills follow a tight template &mdash; a <strong>Scope</strong> (exact globs the skill owns, e.g. <code>backend/src/api/**</code>), numbered <strong>Working Rules</strong> (concrete decisions, not prose), and a <strong>Validation</strong> block naming the <em>smallest</em> commands that give confidence. A parent skill holds cross-cutting rules + <em>narrowing logic</em>; children are self-contained.</p>
+  <p><strong>Why:</strong> our skills vary in rigor; this is a portable authoring standard that makes each bounded + testable, and "smallest validation per package" fights our run-everything habit. <strong>Caveat:</strong> codify the standard, apply it on next-touch (by an agent) &mdash; don't retrofit all skills at once.</p>
+  <p class="meta"><b>Workflow:</b> skill authoring (<code>build-with-tests</code>) &middot; <span class="pill upd">UPDATE</span> &middot; <b>Trigger:</b> agent behavior when authoring a skill &middot; <b>Human touch:</b> none &middot; <b>&rarr;</b> harness PR</p>
+
+  <h3><span class="id">H3</span> &middot; "State what you could NOT verify" discipline</h3>
+  <p><strong>What:</strong> InsForge's shared-schemas skill <em>requires</em> the agent to declare downstream impact it couldn't validate locally ("MCP/SDK consumers can't be checked from here &mdash; say so"). <strong>Why:</strong> direct reinforcement of our verification triangle + "no claiming done without evidence" &mdash; one line in the validator/verifier output contract. <strong>Caveat:</strong> one explicit line, not a new ceremony.</p>
+  <p class="meta"><b>Workflow:</b> <code>implementation-validator</code> / <code>test-verifier</code> output contract &middot; <span class="pill upd">UPDATE</span> &middot; <b>Trigger:</b> agent behavior at validate/verify &middot; <b>Human touch:</b> none &middot; <b>&rarr;</b> harness PR</p>
+
+  <p class="panel"><span class="id">H4</span> &middot; <strong>Deployable backend template</strong> &mdash; the big swing. Full treatment in &sect;08.</p>
+
+  <h2 id="wiki">05 &middot; Wiki adoptions <span class="badge w">inside C:\AI Projects\wiki</span></h2>
+
+  <h3><span class="id">W1</span> &middot; Agent-native doc <em>style</em> (adopt) &mdash; not a second MCP (reject) <span class="accent">(high-value, cheap)</span></h3>
+  <p><strong>What:</strong> InsForge splits docs into <strong>human</strong> (<code>core-concepts/</code>: narrative + mermaid + cards) vs <strong>agent</strong> (<code>agent-docs/</code>: terse, tabular, copy-paste code, SQL inspection queries, common-failure tables, zero "why"). <strong>Why:</strong> our compiled wiki is human-first; an <strong>agent-native rendering convention</strong> makes articles far more useful to <em>our own</em> agents at build time &mdash; pairs with the epistemics layer. This is a convention <code>compile-wiki</code> applies on its existing cron, so it adds no human touch.</p>
+  <p class="principle risk"><strong>Adversarial caveat:</strong> we <strong>already</strong> have on-demand retrieval (<code>wiki-lookup</code> skill + <code>wiki-before-web</code> hook). <strong>Do NOT build a wiki MCP server</strong> &mdash; that duplicates a solved capability. Adopt only the <em>doc-style template</em>; revisit an MCP only if the skill proves insufficient.</p>
+  <p class="meta"><b>Workflow:</b> <code>compile-wiki</code> &middot; <span class="pill upd">UPDATE</span> &middot; <b>Trigger:</b> existing wiki cron (LLM owns write path) &middot; <b>Human touch:</b> none &middot; <b>&rarr;</b> interactive, in the wiki repo</p>
+
+  <h3><span class="id">W2</span> &middot; Docs-audit deltas folded into existing link-health</h3>
+  <p><strong>What:</strong> InsForge runs a dated <code>_audit-YYYY-MM-DD.md</code> with <strong>severity tiers</strong>, <strong>orphan detection</strong> (files on disk absent from nav &mdash; "orphans are worse than missing"), nav&harr;filesystem sync, and follow-ups. <strong>Why:</strong> our link-health already does the deterministic detector + weekly cron; the <em>deltas</em> worth stealing are <strong>orphan detection</strong>, <strong>severity tiering</strong>, and <strong>doc-style staleness</strong>.</p>
+  <p class="principle risk"><strong>Adversarial + no-human-touch framing:</strong> InsForge's audit is a <em>quarterly human-run</em> event &mdash; we deliberately do <strong>NOT</strong> adopt it that way. We fold the new checks into the <strong>existing weekly hygiene cron</strong>, and per sensor&rarr;actuator each finding must <strong>auto-fix or enqueue a tracked card</strong> &mdash; never a report a human must read. Don't rebuild link-health; add only the missing checks.</p>
+  <p class="meta"><b>Workflow:</b> wiki link-health / hygiene cron &middot; <span class="pill upd">UPDATE</span> &middot; <b>Trigger:</b> existing weekly cron &rarr; auto-fix / enqueue card &middot; <b>Human touch:</b> none &middot; <b>&rarr;</b> interactive, in the wiki repo</p>
+
+  <h3><span class="id">W3</span> &middot; doc-author overlay &mdash; "sound human, not AI-generated"</h3>
+  <p><strong>What:</strong> Mintlify's <code>doc-author</code> skill (vendored via H1) + InsForge's overlay strips AI tells (em-dashes, rule-of-three, inflated significance). <strong>Why:</strong> quality lift for compile-wiki output and plans. <strong>Caveat:</strong> vendor it via the H1 pattern; don't fork it (so it auto-refreshes, no manual upkeep).</p>
+  <p class="meta"><b>Workflow:</b> <code>compile-wiki</code> (overlay) &middot; <span class="pill upd">UPDATE</span> &middot; <b>Trigger:</b> existing wiki cron; overlay auto-refreshed by H1 &middot; <b>Human touch:</b> none &middot; <b>&rarr;</b> interactive, in the wiki repo</p>
+
+  <h2 id="project">06 &middot; Project (real-estate) adoptions <span class="badge p">prototype workspace + docs/domain</span></h2>
+
+  <h3><span class="id">P1</span> &middot; Shared Zod-contract package <span class="badge p">SHELVED 2026-06-08 &mdash; folded into the backend</span></h3>
+  <p><strong>Original premise (now invalid):</strong> "our prototype likely duplicates Zod between <code>mock-data</code> and <code>prototype</code>; consolidate to a shared <code>@rede/schemas</code>." <strong>What the code actually shows:</strong> there is NO <code>mock-data</code> package &mdash; the workspace is just <code>design-system</code> + <code>prototype</code> &mdash; and all 16 Zod schemas already live in one place (<code>prototype/src/schemas/</code>). The single-source-of-truth win <em>already exists</em>; there is no duplication to fix.</p>
+  <p><strong>Why shelved, not done:</strong> the only remaining value of extracting <code>@rede/schemas</code> is to create the seam a real backend plugs into &mdash; and the backend is shelved. Doing it now is a CI-sensitive workspace migration (the same machinery as the DS-consumable retro) for a payoff with <em>no consumer today</em>. So P1 becomes <strong>step 1 of the backend work</strong> when it unshelves, not an independent win.</p>
+  <p class="meta"><b>Workflow:</b> shared <code>@rede/schemas</code> contract &middot; <span class="badge p">SHELVED</span> &middot; <b>Unshelve with:</b> the backend (see &sect;08 trigger) &middot; <b>&rarr;</b> interactive + CI, never the factory</p>
+
+  <h3><span class="id">P2</span> &middot; RLS multi-persona access design (reference now, code with the backend) <span class="badge p">SHELVED 2026-06-07</span></h3>
+  <p><strong>What:</strong> InsForge's backend skill is emphatic: <em>"never app-side filters; plumb identity via <code>withUserContext</code>; per-op RLS policies; an RLS-scoped existence check before handing out any out-of-band URL (presigned S3 / signed download)."</em> <strong>Why:</strong> our product <em>is</em> multi-persona (investor / broker / lender / attorney / title) &mdash; RLS at the DB layer is the leak-proof model and should shape the domain skill + the backend pilot. (Adversarial: PostgREST exposes Postgres directly; a mis-set RLS policy is a data leak &mdash; policy testing is mandatory, and runs in CI.)</p>
+  <p class="meta"><b>Workflow:</b> domain access-model + pilot RLS tests &middot; <span class="pill upd">UPDATE</span> &middot; <b>Trigger:</b> reference doc; enforced by CI tests in the pilot &middot; <b>Human touch:</b> one-time write only &middot; <b>&rarr;</b> reference interactive; enforced in H4</p>
+
+  <h2 id="process">07 &middot; Process (factory plan/spec) adoptions <span class="badge h">claude-harness</span></h2>
+  <h3><span class="id">Pr1</span> &middot; Three InsForge devices for our specs/plans</h3>
+  <ul>
+    <li><strong>Per-step "Expected output" gating</strong> &mdash; every step states what success looks like &rarr; fail-fast, feeds our verify lane.</li>
+    <li><strong>Commit-message templates</strong> per task (e.g. <code>feat(s3-gateway): migration 033 &mdash; storage.s3_access_keys</code>) &rarr; consistent semantic commits the builders use verbatim.</li>
+    <li><strong>Upfront file-structure manifest</strong> &mdash; new/modified files listed at the plan top &rarr; catch omissions early.</li>
+  </ul>
+  <p><strong>Why:</strong> cheap precision upgrades to <code>spec-writer</code> / <code>build-with-tests</code> our pipeline uses as-is. <strong>Caveat:</strong> we already have story&rarr;spec&rarr;build &mdash; enrichment, not a new workflow, and not a second plan <em>format</em> (we keep dated-HTML plans).</p>
+  <p class="meta"><b>Workflow:</b> <code>spec-writer</code> + <code>build-with-tests</code> &middot; <span class="pill upd">UPDATE</span> &middot; <b>Trigger:</b> agent behavior at spec/build &middot; <b>Human touch:</b> none &middot; <b>&rarr;</b> harness PR</p>
+
+  <h2 id="swing">08 &middot; The big swing &mdash; <span class="id">H4</span>: a deployable backend template in the harness <span class="badge p">SHELVED &mdash; bundles H4 + P2 + P1</span></h2>
+  <p class="principle warn"><strong>Unshelve trigger &mdash; the backend earns its keep only when MSW mocks stop being enough. Unshelve when ANY one flips true (P1 = step 1):</strong></p>
+  <ul>
+    <li>Real users with data that must <strong>persist</strong> across sessions / devices</li>
+    <li>Persona isolation must be <strong>server-enforced</strong> (RLS), not simulated &mdash; i.e. a real user could bypass the client</li>
+    <li>Real <strong>auth</strong> (login / identity)</li>
+    <li>Real <strong>document storage</strong> (real files, presigned URLs)</li>
+    <li>AI gateway running against <strong>real</strong> deal data</li>
+    <li>Heading to <strong>production</strong></li>
+  </ul>
+  <p class="meta"><b>As of 2026-06-08:</b> NONE have fired &mdash; still a mock/MSW prototype; recent work is all harness/test infra with no DB need. On unshelve, <strong>re-validate against the then-current InsForge first</strong> (it ships daily; the "backend" specifics below are an un-run-clone hypothesis).</p>
+  <p><strong>Goal:</strong> the harness gains a generic, project-agnostic <strong>"real backend" capability</strong> that any project stands up when MSW-style mocks aren't enough; the real-estate app is consumer #1, deploying it tuned to its specifics. Same shape as how <code>factory.config.json</code> + <code>project-profile.yaml</code> make the generic harness concrete per project.</p>
+  <p><strong>The honest bill (verify on clone):</strong> a self-hosted stack of <strong>Postgres + PostgREST + the Express API + a Deno functions runtime + S3/MinIO</strong> via Docker Compose; a <strong>second runtime</strong> (Deno); <strong>careful RLS policy testing</strong>; and tracking a <strong>fast-moving young project</strong>. <strong>Not</strong> signing up for: proprietary lock-in, a mandatory cloud, or non-portable data.</p>
+  <p class="principle ok" style="border-left-color:var(--ok)"><strong>No-human-touch framing:</strong> the standing workflow H4 delivers is <strong>autonomous backend operation</strong> &mdash; agents run migrations / RLS / diagnostics / branching via the <code>insforge-ops</code> skill + MCP, with no human in the loop. The human moments are <em>one-time</em>: the Phase-0 spike <strong>go/no-go</strong> (an architecture judgment), a conscious opt-in if it introduces a new standing cost, and any credential-gated deploy step.</p>
+  <h3>Phasing &mdash; all human-driven + CI; never the autonomous factory</h3>
+  <table>
+    <tr><th style="width:14%">Phase</th><th>Work</th><th style="width:26%">Exit criterion</th></tr>
+    <tr>
+      <td><strong>0 &middot; Spike</strong><br><span class="lands">throwaway branch, time-boxed</span></td>
+      <td>Clone InsForge, <code>docker compose up</code> locally, connect its MCP. Model the 5 personas as Postgres tables with <strong>RLS policies</strong>; wire <strong>one</strong> prototype surface (e.g. the deal list) through <code>@insforge/sdk</code> instead of MSW. Goal = <em>evidence, not ship</em>.</td>
+      <td>A decision memo: does RLS cleanly enforce multi-persona isolation? how heavy is the Docker/Deno footprint really? &rarr; <strong>adopt / partial / stop</strong> (the one human gate).</td>
+    </tr>
+    <tr>
+      <td><strong>1 &middot; Harness template</strong><br><span class="lands">if spike passes</span></td>
+      <td>Extract a reusable <code>backend-template/</code> into claude-harness: parameterized <code>docker-compose</code> + <code>.env.example</code> + <code>insforge.toml</code> (config-as-code) + an <code>insforge-ops</code> skill (how an agent operates it: migrations, RLS, diagnostics, branching).</td>
+      <td>A fresh project stands up a working backend from the template by reference (not copy), verified once end-to-end.</td>
+    </tr>
+    <tr>
+      <td><strong>2 &middot; RE deployment</strong></td>
+      <td>The project instantiates the template tuned to its specifics: deal schema, persona RLS, document-storage buckets, an AI-gateway endpoint for deal analysis. Replace MSW <strong>surface-by-surface behind a feature flag</strong>, keeping the shared Zod contract (P1) as the seam.</td>
+      <td>One persona-facing surface runs on the real backend in CI with RLS-isolation tests green; MSW stays default until parity.</td>
+    </tr>
+  </table>
+
+  <h2 id="reject">09 &middot; Adversarial &mdash; what we deliberately do NOT adopt</h2>
+  <ul>
+    <li><span class="risk">&times;</span> <strong>The hand-mirrored <code>.claude</code> / <code>.codex</code> / <code>.agents</code> skill trees.</strong> Three near-identical copies, <strong>no sync script</strong> &mdash; the silent-duplication anti-pattern we already named. Claude-only; take the vendoring pattern (H1), reject the mirroring.</li>
+    <li><span class="risk">&times;</span> <strong>A wiki <code>fetch-docs</code> MCP server.</strong> We already have <code>wiki-lookup</code> + <code>wiki-before-web</code>. Adopt the doc <em>style</em> (W1), not the transport.</li>
+    <li><span class="risk">&times;</span> <strong>Letting the factory swap the backend.</strong> Backend/infra adoption is environmental &mdash; interactive + CI behind a spike. The autonomous factory never touches it.</li>
+    <li><span class="risk">&times;</span> <strong>A quarterly human-run docs-audit.</strong> Adopting the audit <em>as a manual event</em> would violate the no-new-human-touch constraint &mdash; we fold its checks into the existing autonomous hygiene cron instead (W2).</li>
+    <li><span class="risk">&times;</span> <strong>A parallel plan format / docs-in-prompt / a QA-report doc for its own sake.</strong> Take the spec <em>devices</em> (Pr1), keep dated-HTML plans; fetch docs on demand; and a doc nobody acts on is a dead-end sensor.</li>
+  </ul>
+  <p class="principle"><strong>Bonus alignment (no build, just validation):</strong> InsForge's <strong>diagnose &rarr; structured finding &rarr; <em>included remediation</em> &rarr; apply &rarr; re-scan</strong> loop is our exact sensor&rarr;actuator / self-healing philosophy expressed for infra.</p>
+
+  <h2 id="exec">10 &middot; Execution (after your go-ahead &mdash; nothing built yet)</h2>
+  <ol>
+    <li><strong>Clone</strong> <code>https://github.com/InsForge/InsForge.git</code> &rarr; <code>C:\AI Projects\InsForge</code> (read-only reference, outside our repo roots).</li>
+    <li><strong>Verify-on-clone</strong> the few backend specifics this read-only dive <em>inferred</em>: exact versions, the compose service list/ports in <code>docker-compose.prod.yml</code>, the real <code>@insforge/sdk</code> surface, the <code>insforge.toml</code> schema &mdash; correct this artifact inline.</li>
+    <li><strong>This artifact</strong> (<code>plans/2026-06-06-insforge-adoption.html</code>) is the durable deliverable. Opens via <code>cursor -r "&lt;path&gt;"</code> (the standing default for HTML artifacts).</li>
+    <li><strong>Hand off routing, don't execute it:</strong> harness items (H1&ndash;H3, Pr1) as a batched harness PR; wiki items (W1&ndash;W3) as wiki-repo tasks; P1 as a <code>/factory plan</code> command or interactive note; the H4 spike as a time-boxed interactive branch. Then <strong>stop</strong> for your go/no-go.</li>
+    <li><strong>Memory:</strong> a <code>project</code>-type memory pointing here + the H4 decision (done).</li>
+  </ol>
+  <p class="lands">Note: the steps above are one-time adoption work (clone / verify / build), not standing chores. Once landed, every workflow in &sect;03 self-runs.</p>
+
+  <h2 id="verify">11 &middot; Verification</h2>
+  <ul>
+    <li><span class="ok">Clone integrity:</span> <code>git -C "C:\AI Projects\InsForge" log -1</code> resolves; tree matches the structure mapped here.</li>
+    <li><span class="ok">Inferred-facts check:</span> open <code>docker-compose.prod.yml</code> + root <code>package.json</code> + <code>.env.example</code> + <code>packages/shared-schemas</code>; reconcile against &sect;08's "honest bill"; flag corrections.</li>
+    <li><span class="ok">Artifact:</span> this file opens in Cursor via <code>cursor -r</code>; every adoption carries what/why/caveat + a workflow-meta line; &sect;03 matrix + the reject-list + lock-in table are present.</li>
+    <li><span class="ok">No-human-touch property:</span> &sect;03's last column reads NONE for every workflow item; the only "one-time" rows are P1/P2 builds and the H4 spike gate. No new standing cron/chore is added beyond the autonomous ones.</li>
+    <li><span class="ok">No system mutations</span> beyond the clone + this HTML + memory until you approve per-item routing.</li>
+  </ul>
+
+  <h2 id="files">12 &middot; Files &amp; routing summary</h2>
+  <table>
+    <tr><th>Item</th><th>Lands in</th><th>Routing</th></tr>
+    <tr><td>Reference clone</td><td><code>C:\AI Projects\InsForge\</code></td><td>step 1 (read-only; outside repo roots)</td></tr>
+    <tr><td>This deliverable</td><td><code>real-estate-deal-ecosystem\plans\2026-06-06-insforge-adoption.html</code></td><td>done now (review-only)</td></tr>
+    <tr><td>H1 vendor-skill + H2 authoring + H3 verify-line + Pr1 spec devices</td><td><code>claude-harness</code></td><td>batched harness PR &rarr; <code>install-harness.ps1</code></td></tr>
+    <tr><td>H4 backend template</td><td><code>claude-harness/backend-template/</code> + <code>insforge-ops</code> skill</td><td>interactive + CI, behind the &sect;08 spike &mdash; <strong>never the factory</strong></td></tr>
+    <tr><td>W1 agent-native style + W2 audit deltas + W3 doc-author overlay</td><td><code>C:\AI Projects\wiki</code></td><td>interactive, in the wiki repo</td></tr>
+    <tr><td>P1 shared Zod package</td><td>prototype workspace (<code>packages/schemas</code>)</td><td><code>/factory plan</code> if additive, else interactive + CI</td></tr>
+    <tr><td>P2 RLS access-model note</td><td><code>docs/domain/</code></td><td>reference interactive; enforced in H4</td></tr>
+  </table>
+  <p class="sub" style="margin-top:18px">Review-only. Nothing is built. On your go-ahead I clone + verify, then hand off each routed item for per-item approval.</p>
+</main>
+</body>
+</html>

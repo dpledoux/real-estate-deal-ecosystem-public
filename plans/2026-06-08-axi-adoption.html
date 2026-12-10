@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AXI — adoption analysis: token-cheap tools for our agents</title>
+<style>
+  :root {
+    --bg: #1a1714;
+    --bg-2: #211d19;
+    --card: #262019;
+    --card-2: #2d261e;
+    --ink: #ede4d7;
+    --ink-dim: #b8aa97;
+    --ink-faint: #8a7d6c;
+    --line: #3a3128;
+    --coral: #e8896a;
+    --coral-dim: #c9714f;
+    --green: #84a98c;
+    --amber: #d6a85f;
+    --red: #d97a6c;
+    --blue: #7fa3b8;
+    --radius: 12px;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); line-height: 1.6; font-size: 16px;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px 120px; }
+  a { color: var(--coral); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font-family: var(--mono); font-size: 0.86em; background: var(--bg-2);
+    padding: 2px 6px; border-radius: 6px; color: var(--amber); border: 1px solid var(--line); }
+  h1, h2, h3 { line-height: 1.2; font-weight: 650; letter-spacing: -0.01em; }
+  section { margin-top: 56px; scroll-margin-top: 80px; }
+  section > h2 { font-size: 1.5rem; margin-bottom: 4px; display: flex; align-items: baseline; gap: 12px; }
+  .sec-num { font-family: var(--mono); font-size: 0.9rem; color: var(--coral); font-weight: 500; }
+  .sec-sub { color: var(--ink-dim); margin-top: 2px; margin-bottom: 22px; font-size: 0.98rem; }
+
+  /* HERO */
+  header.hero { padding: 64px 0 36px; border-bottom: 1px solid var(--line); }
+  .eyebrow { font-family: var(--mono); font-size: 0.8rem; color: var(--ink-faint);
+    text-transform: uppercase; letter-spacing: 0.12em; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .hero h1 { font-size: 2.5rem; margin: 18px 0 14px; max-width: 24ch; }
+  .lede { font-size: 1.18rem; color: var(--ink-dim); max-width: 64ch; margin: 0; }
+  .meta { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 30px; font-size: 0.9rem; }
+  .meta div { display: flex; flex-direction: column; gap: 3px; }
+  .meta .k { color: var(--ink-faint); font-family: var(--mono); font-size: 0.72rem;
+    text-transform: uppercase; letter-spacing: 0.1em; }
+  .meta .v { color: var(--ink); }
+
+  /* STATUS DOT */
+  .status { display: inline-flex; align-items: center; gap: 7px; color: var(--amber); }
+  .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+
+  /* TOC */
+  nav.toc { position: sticky; top: 0; z-index: 20; background: rgba(26,23,20,0.92);
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+    margin: 0 -24px; padding: 12px 24px; display: flex; gap: 8px; flex-wrap: wrap; }
+  nav.toc a { font-family: var(--mono); font-size: 0.78rem; color: var(--ink-dim);
+    padding: 5px 11px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg-2); }
+  nav.toc a:hover { color: var(--ink); border-color: var(--coral); text-decoration: none; }
+
+  /* CARDS / CALLOUTS */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 22px 24px; margin: 16px 0; }
+  .callout { border-left: 3px solid var(--coral); background: var(--card-2);
+    padding: 16px 20px; border-radius: 0 var(--radius) var(--radius) 0; margin: 18px 0; }
+  .callout.green { border-left-color: var(--green); }
+  .callout.amber { border-left-color: var(--amber); }
+  .callout.red { border-left-color: var(--red); }
+  .callout .lbl { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--ink-faint); margin-bottom: 6px; }
+  blockquote { margin: 18px 0; padding: 14px 20px; border-left: 3px solid var(--amber);
+    background: var(--bg-2); color: var(--ink-dim); font-style: italic; border-radius: 0 8px 8px 0; }
+  blockquote cite { display: block; font-style: normal; font-size: 0.8rem;
+    color: var(--ink-faint); margin-top: 8px; font-family: var(--mono); }
+
+  /* TAGS */
+  .tag { font-family: var(--mono); font-size: 0.68rem; padding: 2px 8px; border-radius: 5px;
+    text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; white-space: nowrap; }
+  .tag.new { background: rgba(232,137,106,0.16); color: var(--coral); }
+  .tag.have { background: rgba(132,169,140,0.16); color: var(--green); }
+  .tag.todo { background: rgba(138,125,108,0.16); color: var(--ink-dim); }
+  .tag.risk { background: rgba(217,122,108,0.18); color: var(--red); }
+  .tag.transcript { background: rgba(214,168,95,0.16); color: var(--amber); }
+
+  /* TABLES */
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--ink-faint); font-weight: 600; }
+  td strong { color: var(--ink); }
+  tr:last-child td { border-bottom: none; }
+  .col-narrow { width: 1%; white-space: nowrap; }
+  .win { color: var(--green); font-weight: 600; }
+  .lose { color: var(--red); }
+
+  /* CHECKLIST */
+  ul.check { list-style: none; padding: 0; margin: 14px 0; }
+  ul.check li { position: relative; padding-left: 30px; margin: 10px 0; color: var(--ink-dim); }
+  ul.check li::before { content: "✓"; position: absolute; left: 0; top: 0;
+    color: var(--green); font-weight: 700; }
+  ul.check li strong { color: var(--ink); }
+
+  /* PHASES */
+  .phase { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    margin: 16px 0; overflow: hidden; }
+  .phase > summary { cursor: pointer; padding: 18px 22px; display: flex; align-items: center;
+    gap: 14px; list-style: none; }
+  .phase > summary::-webkit-details-marker { display: none; }
+  .phase > summary::after { content: "+"; margin-left: auto; color: var(--ink-faint);
+    font-family: var(--mono); font-size: 1.3rem; }
+  .phase[open] > summary::after { content: "−"; }
+  .phase .pnum { font-family: var(--mono); font-size: 0.78rem; font-weight: 700; color: var(--bg);
+    background: var(--coral); padding: 3px 9px; border-radius: 6px; }
+  .phase .ptitle { font-weight: 600; font-size: 1.05rem; }
+  .phase .pmeta { margin-left: 8px; }
+  .phase .body { padding: 0 22px 20px; border-top: 1px solid var(--line); }
+  .phase .body > * :first-child { margin-top: 16px; }
+  .checkpoint { margin-top: 14px; padding: 11px 16px; background: rgba(132,169,140,0.1);
+    border: 1px solid rgba(132,169,140,0.3); border-radius: 8px; font-size: 0.9rem; }
+  .checkpoint b { color: var(--green); font-family: var(--mono); font-size: 0.74rem;
+    text-transform: uppercase; letter-spacing: 0.08em; }
+  .layer { font-family: var(--mono); font-size: 0.68rem; padding: 2px 8px; border-radius: 5px;
+    text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; background: rgba(127,163,184,0.16); color: var(--blue); }
+
+  /* FILE TREE */
+  .file-tree { font-family: var(--mono); font-size: 0.85rem; background: var(--bg-2);
+    border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 22px; line-height: 1.8; color: var(--ink-dim); }
+  .file-tree .new-item { color: var(--coral); }
+  .file-tree .cmt { color: var(--ink-faint); }
+
+  /* EDITABLE */
+  .editable-block { background: var(--card-2); border: 1px dashed var(--coral-dim);
+    border-radius: var(--radius); padding: 22px 24px; margin: 18px 0; }
+  .hint { color: var(--ink-faint); font-size: 0.88rem; margin: 4px 0 16px; }
+  .toggle-row { display: grid; grid-template-columns: auto 1fr 2fr auto; gap: 12px;
+    align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--coral); cursor: pointer; }
+  .toggle-row input[type="text"] { background: var(--bg); border: 1px solid var(--line);
+    color: var(--ink); padding: 6px 10px; border-radius: 6px; font-family: var(--sans); font-size: 0.88rem; min-width: 0; }
+  .toggle-row input[type="text"]:focus { outline: none; border-color: var(--coral); }
+  .pri { font-family: var(--mono); font-size: 0.7rem; padding: 3px 8px; border-radius: 5px; font-weight: 700; text-align: center; }
+  .pri.P0 { background: rgba(217,122,108,0.18); color: var(--red); }
+  .pri.P1 { background: rgba(214,168,95,0.16); color: var(--amber); }
+  .pri.P2 { background: rgba(138,125,108,0.16); color: var(--ink-dim); }
+  button.primary { background: var(--coral); color: var(--bg); border: none; padding: 11px 20px;
+    border-radius: 8px; font-weight: 650; font-size: 0.92rem; cursor: pointer; margin-top: 18px; font-family: var(--sans); }
+  button.primary:hover { background: var(--coral-dim); }
+  textarea#summary-out { width: 100%; margin-top: 16px; background: var(--bg); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 8px; padding: 14px; font-family: var(--mono);
+    font-size: 0.82rem; line-height: 1.6; min-height: 220px; display: none; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) {
+    .wrap { padding: 0 16px 80px; }
+    .hero h1 { font-size: 1.9rem; }
+    .two-col { grid-template-columns: 1fr; }
+    .toggle-row { grid-template-columns: auto 1fr; }
+    .toggle-row .pri, .toggle-row input:nth-child(3) { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">
+    <span>2026-06-08</span>
+    <span>•</span>
+    <span class="status">Draft — for review</span>
+    <span>•</span>
+    <span>Tooling / harness evaluation</span>
+  </div>
+  <h1>AXI: making the tools our agents call token-cheap</h1>
+  <p class="lede">An adoption analysis of <a href="https://github.com/kunchenguid/axi">kunchenguid/axi</a> — "Agent eXperience Interface", a design standard + benchmark study for building CLI tools that agents drive over shell. Its evidence directly implicates the MCPs we run, and it opens an axis we have <em>never</em> measured: not "is the work correct?" but "is the agent's <strong>path</strong> to do the work cheap?"</p>
+  <div class="meta">
+    <div><span class="k">Owner</span><span class="v">Donovan</span></div>
+    <div><span class="k">Workspace</span><span class="v">real-estate-deal-ecosystem</span></div>
+    <div><span class="k">Candidate</span><span class="v">AXI · MIT · 4 assets</span></div>
+    <div><span class="k">Verdict</span><span class="v">Adopt — combo, staged</span></div>
+    <div><span class="k">Layers</span><span class="v">harness · wiki · project</span></div>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#ctx">01 Context</a>
+  <a href="#what">02 What AXI is</a>
+  <a href="#delta">03 The delta</a>
+  <a href="#covered">04 Already covered</a>
+  <a href="#evidence">05 The evidence</a>
+  <a href="#phases">06 Phases</a>
+  <a href="#tree">07 Where it lives</a>
+  <a href="#deps">08 Deps & env</a>
+  <a href="#edit">09 Tune the plan</a>
+  <a href="#verify">10 Verification</a>
+  <a href="#risks">11 Risks</a>
+  <a href="#next">12 Next</a>
+</nav>
+
+<!-- 01 CONTEXT -->
+<section id="ctx">
+  <h2><span class="sec-num">§01</span> Context</h2>
+  <p class="sec-sub">Why this is worth adopting — and why "we already have evals / MCPs / CLIs" doesn't settle it.</p>
+
+  <p>We have real rigor about whether the factory's <em>output</em> is correct: <code>factory-evals</code> judges whether a story satisfied its acceptance criteria, gates auto-merge on that evidence, and runs error-analysis over traces. What we have <strong>zero</strong> of is rigor about whether the agent's <em>interface to do the work</em> is token-efficient. AXI is exactly that missing axis — and it comes with a 915-run benchmark whose findings hit tools we depend on today.</p>
+
+  <blockquote>
+    "I'm not sure we have really looked at overly agent-friendly techniques and so I expect some good ideas to come out of this … don't just assume because we have something similar that we have it covered."
+    <cite>— Donovan, kicking off this evaluation</cite>
+  </blockquote>
+
+  <p>He was right. The grounding pass against our own repo / harness / wiki confirmed: <strong>nothing on our side touches the interface-cost axis</strong>. We adopted MCP as the default integration paradigm and never priced the alternative — and AXI's study shows the alternative is 2–3× cheaper on two of the exact services we wire (GitHub, Chrome DevTools).</p>
+
+  <div class="callout">
+    <div class="lbl">The one-line frame</div>
+    AXI is not a tool you run. It's a <strong>design discipline + an evidence base + two drop-in tool swaps</strong>. The discipline belongs in the harness; the knowledge in the wiki; the swaps are a measured, interactive pilot. None of it is factory work.
+  </div>
+</section>
+
+<!-- 02 WHAT IT IS -->
+<section id="what">
+  <h2><span class="sec-num">§02</span> What AXI actually is — four separable assets</h2>
+  <p class="sec-sub">All MIT-licensed. Each can be adopted independently; we are NOT adopting them as a bundle.</p>
+  <table>
+    <thead><tr><th>Asset</th><th>What it is</th><th class="col-narrow">Form</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>The 10 principles</strong> <span class="tag new">core</span></td>
+        <td>A 231-line design discipline for any agent-facing CLI: TOON output (~40% vs JSON), minimal default schemas (3–4 fields), truncate-with-<code>--full</code>, <strong>pre-computed aggregates</strong> (total counts, derived status — kills follow-up calls), definitive empty states, structured errors on <em>stdout</em> + exit codes, ambient SessionStart context, content-first no-args, contextual next-steps, consistent <code>--help</code>.</td>
+        <td>Installable skill (<code>SKILL.md</code>)</td>
+      </tr>
+      <tr>
+        <td><strong>Benchmark harness</strong> <span class="tag new">new</span></td>
+        <td>A real eval rig: condition-matrix × tasks × repeats, LLM-judge graded, parses per-run token/cost/turn usage, archives every trajectory. <code>bench-github/</code> + <code>bench-browser/</code>.</td>
+        <td>TypeScript + vitest</td>
+      </tr>
+      <tr>
+        <td><strong><code>axi-sdk-js</code></strong> <span class="tag todo">later</span></td>
+        <td>Runtime so you don't rewrite the boring parts: <code>runAxiCli()</code> (dispatch, TOON serialization, structured errors) + <code>installSessionStartHooks()</code> for Claude Code / Codex / OpenCode.</td>
+        <td>npm package</td>
+      </tr>
+      <tr>
+        <td><strong>Reference AXIs</strong> <span class="tag new">pilot</span></td>
+        <td><code>gh-axi</code>, <code>chrome-devtools-axi</code> — drop-in token-efficient wrappers (separate repos).</td>
+        <td><code>npm install -g</code></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="callout amber">
+    <div class="lbl">Name collision — read this</div>
+    This is <strong>not</strong> the <code>lavish-axi</code> we evaluated 2026-06-07 (<code>plans/2026-06-07-lavish-axi-planning-review-adoption.html</code>). Same author (Kun Chen), different product: that one is an interactive HTML-plan <em>review UI</em> built <em>on</em> <code>axi-sdk-js</code>; this one is the upstream design-principles + benchmark repo. Both kept; they don't overlap.
+  </div>
+</section>
+
+<!-- 03 THE DELTA -->
+<section id="delta">
+  <h2><span class="sec-num">§03</span> The delta — difference-first, grounded in our real files</h2>
+  <p class="sec-sub">Each row is something we genuinely do NOT have. Verified against the codebase, not assumed.</p>
+  <table>
+    <thead><tr><th>AXI brings</th><th>What we have (verified)</th><th>The real delta</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Eval over interface ergonomics</strong> (cost/turns/tokens per tool condition) <span class="tag new">new</span></td>
+        <td><code>factory-evals</code> → <code>claude-harness\skills\factory-evals\SKILL.md</code>; evals <em>outcomes</em> (story-criteria), gates merge via the B8 online scorer</td>
+        <td><strong>Genuine gap.</strong> Confirmed zero notion of token/turn/interface cost anywhere. A different axis — "was the path cheap?", not "was the answer right?"</td>
+      </tr>
+      <tr>
+        <td><strong>Evidence MCP ≈ 2–3× a good CLI</strong> <span class="tag new">new</span></td>
+        <td>6 MCPs wired from <code>~/.claude/plugins/marketplaces/…/*.mcp.json</code> (github, linear, playwright, chrome-devtools, refero, shadcn). MCP is our default paradigm</td>
+        <td><strong>Not covered.</strong> We never priced the alternative. Two of ours (github, chrome-devtools) are the study's <em>expensive</em> path.</td>
+      </tr>
+      <tr>
+        <td><strong>10 output principles</strong> (TOON, pre-computed aggregates, definitive empty states, errors-on-stdout, content-first) <span class="tag new">new</span></td>
+        <td><code>wiki-search.ps1</code> = human ranked list + JSONL demand-log (no total count, no TOON); factory scripts emit human logs</td>
+        <td><strong>Mostly not covered.</strong> Our agent-facing tools emit <em>human</em> output. A design standard we lack.</td>
+      </tr>
+      <tr>
+        <td><strong>TOON format</strong> (~40% vs JSON) <span class="tag new">new</span></td>
+        <td>JSON everywhere (<code>factory-metrics.jsonl</code>, <code>factory-memory/*.json</code>); wiki <code>llm-tokens.md</code> = tokenization basics only</td>
+        <td>New concept. Applies at agent-facing output boundaries, not internal storage.</td>
+      </tr>
+      <tr>
+        <td><strong>Tool ships its own ambient SessionStart dashboard</strong> (idempotent setup, multi-agent-portable, lifecycle capture) <span class="tag new">new</span></td>
+        <td>SessionStart hooks inject wiki + <code>MEMORY.md</code> (knowledge)</td>
+        <td><strong>Partial overlap.</strong> We inject <em>knowledge</em>, not <em>live operational state</em> (e.g. a compact factory board), and lack the "portable self-installer" discipline.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 04 ALREADY COVERED -->
+<section id="covered">
+  <h2><span class="sec-num">§04</span> Shallow overlaps — instinct, not standard (every one is an upgrade)</h2>
+  <p class="sec-sub">This section originally read "what we already have — don't re-do these." That was the cargo-cult trap: <em>doing something similar is not doing it better.</em> Re-examined difference-first, <strong>none of these is "covered"</strong> — each is the easy 20% with the AXI standard skipped. The gap (instinct → enforced standard → measured) is the adoption.</p>
+  <table>
+    <thead><tr><th>What we sort-of do</th><th>How (ad hoc / partial)</th><th>What AXI's standard actually requires</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>graphify</strong> token-efficient nav</td>
+        <td>Returns a scoped JSON subgraph instead of the full report — real, but it's the <em>reduction</em> instinct only</td>
+        <td>+ pre-computed aggregates ("showing N of M"), definitive empty states, errors-on-stdout, content-first no-args, <strong>contextual next-step suggestions</strong>, <code>--full</code> with size hints. <span class="tag risk">verify in P3</span> — likely misses ~6 of 10. <em>Closest to compliant; still the best retrofit target.</em></td>
+      </tr>
+      <tr>
+        <td><strong>SessionStart injection</strong></td>
+        <td>Injects <em>static</em> wiki + <code>MEMORY.md</code></td>
+        <td>A tool that <strong>self-installs</strong> (idempotent, portable, path-repairing), shows <strong>directory-scoped LIVE state</strong>, is token-budget-ruthless, and <strong>captures session-end outcomes so the next session starts richer over time.</strong> We have zero compounding capture and no live operational dashboard — a new capability, not a covered one.</td>
+      </tr>
+      <tr>
+        <td><strong>Cost-conscious instinct</strong></td>
+        <td>One watcher: "fetch deterministically, spend tokens only on synthesis"</td>
+        <td>The same instinct <strong>codified as a standard and applied to every agent-facing surface</strong>, enforced + measured. Having the instinct in one place is the opposite of having adopted it — the standard <em>is</em> the deliverable.</td>
+      </tr>
+      <tr>
+        <td><strong>Lazy MCP loading</strong> (ToolSearch)</td>
+        <td>Our sessions defer MCP schemas (visible in this very session)</td>
+        <td>Not an AXI win at all. AXI found lazy-loading a <strong>net negative for GitHub</strong> (1–2 extra discovery turns/task &gt; schema savings; "can't find the tool" failure → 82% vs 87%). And it only <em>defers</em> the MCP schema tax — both MCP conditions were still 2–3× the CLI. <strong>Measure on our own 6-MCP traces (P2); don't bank it.</strong></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <div class="lbl">The ambition this implies</div>
+    The prize is not two MCP swaps. It's making <strong>agent-ergonomic output a standard across our entire agent-facing surface</strong> — graphify, <code>wiki-search</code>, the factory scripts, the heartbeat's own output, even how our skills emit results — each retrofit prioritized by <em>how often an agent parses it</em>, each proven by the interface-cost eval. AXI is a trusted source; we take every principle as a live improvement, not a box we've already ticked.
+  </div>
+
+  <h3 style="margin-top:36px">The conformance audit — 10 principles × our surfaces</h3>
+  <p class="sec-sub">Run 2026-06-08, <strong>grounded in real output</strong> (I executed graphify, read <code>wiki-search.ps1</code>'s emit code, and sampled the factory scripts — not inferred). Key: <span class="win">✓</span> conforms · ◐ partial · <span class="lose">✗</span> absent · — N/A.</p>
+  <table>
+    <thead><tr><th>AXI principle</th><th class="col-narrow">graphify</th><th class="col-narrow">wiki-search</th><th class="col-narrow">factory scripts</th><th>Grounded note</th></tr></thead>
+    <tbody>
+      <tr><td>1 · Token-efficient (TOON)</td><td class="lose">✗</td><td class="lose">✗</td><td class="lose">✗</td><td>None use TOON. graphify repeats <code>[EXTRACTED context=import]</code> on every edge — pure boilerplate.</td></tr>
+      <tr><td>2 · Minimal default schemas</td><td>◐</td><td class="win">✓</td><td class="win">✓</td><td>wiki-search = Score/Title/Path/Summary (clean); graphify dumps all nodes+edges, no <code>--fields</code>.</td></tr>
+      <tr><td>3 · Content truncation + <code>--full</code></td><td class="lose">✗</td><td>◐</td><td>—</td><td>graphify has no cap — a depth-2 hub query can explode; no size hints.</td></tr>
+      <tr><td>4 · Pre-computed aggregates</td><td>◐</td><td>◐</td><td class="win">✓</td><td>graphify shows "38 nodes found"/"Degree:1"; neither it nor wiki-search gives "N of M total". Factory's <code>overall: … pass= healed= escalate= skip=</code> is textbook.</td></tr>
+      <tr><td>5 · Definitive empty states</td><td class="win">✓</td><td class="win">✓</td><td>◐</td><td>graphify "No matching nodes found."; wiki-search "No wiki matches … fall back to web". Both good.</td></tr>
+      <tr><td>6 · Structured errors + exit codes</td><td>◐</td><td>◐</td><td>◐</td><td>All exit-0-graceful; none emit AXI-structured errors on stdout.</td></tr>
+      <tr><td>7 · Ambient / self-install</td><td>◐</td><td>◐</td><td class="lose">✗</td><td>graphify is our <em>best</em> here — self-installs a hook across 15 platforms — but it's a static nudge, no live state, no lifecycle capture.</td></tr>
+      <tr><td>8 · Content-first (no-args)</td><td class="lose">✗</td><td>—</td><td>—</td><td>Bare <code>graphify</code> prints a usage manual — the exact anti-pattern AXI names.</td></tr>
+      <tr><td>9 · Contextual next-steps</td><td class="lose">✗</td><td>◐</td><td class="lose">✗</td><td>graphify query/explain dump data and stop (no "run <code>graphify path A B</code>"). wiki-search suggests only on the empty path.</td></tr>
+      <tr><td>10 · Consistent help</td><td class="win">✓</td><td class="lose">✗</td><td class="lose">✗</td><td>graphify has per-command help; wiki-search/factory have none.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout amber">
+    <div class="lbl">What the data says — and it inverts my first guess</div>
+    The tool I'd called "closest to compliant" (<strong>graphify</strong>) is the <em>least</em> content-first and has the <em>fewest</em> next-step affordances of the three — yet it's parsed on nearly every codebase question (<code>CLAUDE.md</code>: "first run <code>graphify query</code>"). The humble <code>wiki-search.ps1</code> and the factory summary line are more AXI-aligned in places. Net: <strong>graphify is the #1 retrofit target</strong> (highest parse-frequency × lowest conformance), <code>wiki-search</code> needs only an N-of-M aggregate + results-path suggestions, and the factory aggregate line is already a model to copy.
+  </div>
+  <div class="callout green">
+    <div class="lbl">Keep graphify, or does AXI have something better?</div>
+    AXI ships <em>no</em> replacement — it's a standard, not a graph engine, so there's no "graphify-axi" to swap in. <strong>Verdict: keep graphify, but make it earn its keep.</strong> Its <code>path</code>/<code>explain</code> (relationship traversal, shortest-path) do something grep genuinely cannot, and it's AST-deterministic (no API cost, no vector-RAG staleness). <strong>But</strong> (1) its <em>interface</em> is the most sub-AXI surface we have → retrofit it first; and (2) its <em>premise</em> (a precomputed index) competes with the frontier "agentic search — grep/glob/subagent, not a precomputed index" guidance (our B0 note · Anthropic <em>tool-design-for-agents</em>). So the honest move is to <strong>measure <code>graphify query</code> vs plain Grep/Glob</strong> for the common list-a-neighborhood case in the interface-cost eval (P3) — <em>don't assume the index beats search, don't assume search beats the index</em>. Embodies "similar ≠ better," tested.
+  </div>
+</section>
+
+<!-- 05 EVIDENCE -->
+<section id="evidence">
+  <h2><span class="sec-num">§05</span> The evidence (915 graded runs, Sonnet 4.6)</h2>
+  <p class="sec-sub">Why the swaps are worth a measured pilot. Caveat up front: benchmarked on Sonnet 4.6, not our Opus — the P1 A/B confirms on our models.</p>
+
+  <h3>GitHub — 425 runs (17 tasks × 5 conditions × 5 repeats)</h3>
+  <table>
+    <thead><tr><th>Condition</th><th>Success</th><th>Avg cost</th><th>Avg input tokens</th><th>Avg turns</th></tr></thead>
+    <tbody>
+      <tr><td><strong>gh-axi</strong> <span class="tag new">AXI</span></td><td class="win">100%</td><td class="win">$0.050</td><td>46K</td><td>3</td></tr>
+      <tr><td>gh (raw CLI)</td><td>86%</td><td>$0.054</td><td>47K</td><td>3</td></tr>
+      <tr><td>GitHub MCP (eager)</td><td>87%</td><td class="lose">$0.148</td><td class="lose">176K</td><td>6</td></tr>
+      <tr><td>GitHub MCP + ToolSearch</td><td class="lose">82%</td><td>$0.147</td><td>154K</td><td>8</td></tr>
+      <tr><td>MCP + code-mode</td><td>84%</td><td>$0.101</td><td>—</td><td>7</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Browser — 490 runs (14 tasks × 7 conditions × 5 repeats)</h3>
+  <table>
+    <thead><tr><th>Condition</th><th>Success</th><th>Avg cost</th><th>Avg input tokens</th><th>Avg turns</th></tr></thead>
+    <tbody>
+      <tr><td><strong>chrome-devtools-axi</strong> <span class="tag new">AXI</span></td><td class="win">100%</td><td class="win">$0.074</td><td class="win">79K</td><td>4.5</td></tr>
+      <tr><td>dev-browser</td><td>99%</td><td>$0.078</td><td>83K</td><td>4.9</td></tr>
+      <tr><td>chrome-devtools-mcp</td><td>99%</td><td>$0.101</td><td class="lose">185K</td><td>6.2</td></tr>
+      <tr><td>chrome-devtools-mcp + code</td><td>100%</td><td>$0.120</td><td>130K</td><td>6.4</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout green">
+    <div class="lbl">Net read</div>
+    A well-designed CLI matches or beats MCP on success while costing 2–3× less and using a fraction of the context. MCP tool schemas alone consumed 137K–185K input tokens/task. For a factory that runs ≤3 concurrent sessions against one shared rolling subscription limit, tokens saved on recurring browser/github ops = throughput bought. The lesson is <strong>match the interface to the access pattern</strong> — not "MCP bad." The same evidence implies MCP still earns its schema tax where a service is rarely used, stateful, or has no good CLI; the per-case decision (§06 P3) matters more than any single swap.
+  </div>
+</section>
+
+<!-- 06 PHASES -->
+<section id="phases">
+  <h2><span class="sec-num">§06</span> Implementation phases</h2>
+  <p class="sec-sub">Prioritized. Routing rule applied throughout: MCP/config/dependency/skill-vendoring changes go <strong>interactive + human/CI, NEVER the autonomous factory</strong> (failures would be environmental, not logic). Each phase adds <strong>zero new standing human touches</strong>.</p>
+
+  <details class="phase" open>
+    <summary><span class="pnum">P1</span><span class="ptitle">Capture the knowledge in the wiki</span><span class="layer pmeta">wiki</span><span class="tag have pmeta">near-zero cost</span></summary>
+    <div class="body">
+      <p>Mine AXI <strong>difference-first</strong> into a compiled article (e.g. <code>C:\AI Projects\wiki\compiled\concepts\agent-experience-axi.md</code>): the 10 principles, the benchmark numbers, the MCP-cost evidence, the ToolSearch finding, and a TOON pointer (<code>toonformat.dev</code>). Cross-link the existing <code>llm-tokens.md</code>. Feed via <code>raw/</code>, graduate to <code>compiled/</code> through the wiki's own flow. This is the durable fact we consult when designing any future agent-facing tool.</p>
+      <div class="checkpoint"><b>Checkpoint</b> — article exists in <code>wiki\compiled\</code>, passes the link-health check, cross-links resolve, and a <code>wiki-search "agent ergonomics"</code> surfaces it.</div>
+    </div>
+  </details>
+
+  <details class="phase" open>
+    <summary><span class="pnum">P2</span><span class="ptitle">Pilot the tool swaps — with real A/B measurement</span><span class="layer pmeta">project + harness config</span><span class="tag new pmeta">highest ROI</span></summary>
+    <div class="body">
+      <p><strong>Vet first (hard precondition):</strong> <code>gh-axi</code> and <code>chrome-devtools-axi</code> are global npm installs by a solo author — low-but-nonzero supply-chain risk. Run them through the <code>skill-security-auditor</code> mindset + a dependency read before any global install. (The AXI <em>skill</em> markdown is safe; the <em>binaries</em> are the trust decision.)</p>
+      <p><strong>Browser swap = the cleaner win.</strong> Install <code>chrome-devtools-axi</code>; point the interactive UI-verification path (the one that reaches for chrome-devtools MCP) at it. This MCP is our most expensive one and the study's most expensive condition.</p>
+      <p><strong>GitHub swap = a reliability win, scoped honestly.</strong> Our automated factory already shells out to <em>raw <code>gh</code></em> (<code>factory-transition-gate.js</code> lines 53/189: <code>gh pr create</code>, <code>gh pr list</code>) — so most of the github saving is for <em>interactive</em> sessions, not the factory. <code>gh-axi</code> still upgrades raw-<code>gh</code>'s 86%→100% via pre-computed counts. Confirm it covers our write-path before any deeper wiring.</p>
+      <p><strong>Prove it, don't assume it.</strong> Adapt AXI's <code>bench-*</code> rig (or a thin clone) to run a small condition-matrix on <em>our own</em> recurring github + browser tasks, on <strong>Opus</strong>. Adopt only the swaps that measurably win.</p>
+      <div class="checkpoint"><b>Checkpoint</b> — a side-by-side report (cost / turns / success) on our tasks shows the swap wins on our models; a real interactive browser task is spot-checked before vs after.</div>
+    </div>
+  </details>
+
+  <details class="phase">
+    <summary><span class="pnum">P3</span><span class="ptitle">Adopt the discipline + an interface-cost eval mode into the harness</span><span class="layer pmeta">harness</span><span class="tag new pmeta">compounding</span></summary>
+    <div class="body">
+      <p><strong>Vendor the AXI skill</strong> into <code>C:\AI Projects\claude-harness\skills\axi\SKILL.md</code> (derived from upstream, attributed), then <strong>run <code>install-harness.ps1</code></strong> to deploy to <code>~/.claude</code> so every project inherits it. <em>Committing ≠ deploying</em> (the known harness-deploy gotcha). This realizes the long-noted H1 "vendored-upstream-skill + local-overlay" pattern for the first time.</p>
+      <p><strong>Extend <code>factory-evals</code> with an interface-ergonomics mode</strong> — add a token/turn/cost lens to <code>claude-harness\skills\factory-evals\SKILL.md</code> so a tool/interface change is A/B-scored the same way story-outcomes are, and <strong>wire it into the existing eval cadence — no new standing ritual</strong>.</p>
+      <p><strong>The §04 conformance matrix (grounded in real output) sets the retrofit order.</strong> <strong>graphify is #1</strong> — highest parse-frequency × lowest conformance: add next-step suggestions after <code>query</code>/<code>explain</code>, a content-first home view, <code>--full</code> + size hints, and strip the repeated <code>[EXTRACTED]</code> boilerplate. <code>wiki-search</code> already nails the empty state + fallback; its only gaps are an <em>N-of-M total</em> aggregate + results-path suggestions (cheap). The factory <code>overall: … pass= healed=</code> summary line is already exemplary — copy it, don't touch it. Stretch: AXI's <strong>session-end lifecycle capture</strong> (each session enriches the next), which we lack entirely. And the open <strong>graphify-vs-Grep</strong> measurement (does the precomputed index beat agentic search for simple neighborhood queries?) rides in the same eval.</p>
+      <p><strong>A decision rubric, not an ideology.</strong> The interface-cost eval exists to pick the right interface <em>per access pattern</em> — CLI/AXI for high-frequency read paths (AXI's domain), but <strong>MCP where a service is rare, stateful, or has no good CLI</strong>. The same audit flags the inverse moves: where adding an MCP would beat a hand-rolled script, and where to <em>consolidate</em> (we currently run two browser MCPs — playwright + chrome-devtools).</p>
+      <div class="checkpoint"><b>Checkpoint</b> — <code>Skill</code> tool lists <code>axi</code> after deploy (not just committed); <code>factory-evals</code> documents the interface-cost mode; <code>wiki-search</code> emits a total count + a definitive zero-result line.</div>
+    </div>
+  </details>
+
+  <details class="phase">
+    <summary><span class="pnum">P4</span><span class="ptitle"><code>axi-sdk-js</code> — reference only</span><span class="layer pmeta">harness reference</span><span class="tag todo pmeta">deferred</span></summary>
+    <div class="body">
+      <p>Note it in the P1 wiki article. Only adopt if/when we build a first-class agent-facing CLI of our own (a <code>factory</code> CLI, a <code>wiki</code> CLI). No action now — captured so a future session doesn't rediscover it cold.</p>
+      <div class="checkpoint"><b>Checkpoint</b> — a one-line pointer in the wiki article; revisit trigger recorded ("we're about to build our own agent CLI").</div>
+    </div>
+  </details>
+</section>
+
+<!-- 07 TREE -->
+<section id="tree">
+  <h2><span class="sec-num">§07</span> Where it lives (across the three layers)</h2>
+  <p class="sec-sub">Each item lands in exactly one layer per the routing litmus. Nothing is copied across repos.</p>
+  <div class="file-tree">
+<span class="cmt"># WIKI layer</span><br>
+C:\AI Projects\wiki\<br>
+└─ compiled\concepts\<span class="new-item">agent-experience-axi.md</span>   <span class="cmt"># P1 — the durable knowledge</span><br>
+<br>
+<span class="cmt"># HARNESS layer (inherited by every project after install-harness.ps1)</span><br>
+C:\AI Projects\claude-harness\<br>
+├─ skills\<span class="new-item">axi\SKILL.md</span>                       <span class="cmt"># P3 — vendored design discipline</span><br>
+├─ skills\factory-evals\SKILL.md  <span class="cmt"># P3 — EDIT: add interface-cost eval mode</span><br>
+└─ install-harness.ps1            <span class="cmt"># P3 — RUN to deploy (commit ≠ deploy)</span><br>
+<br>
+<span class="cmt"># PROJECT / config layer (interactive pilot, never the factory)</span><br>
+~\.claude\plugins\marketplaces\…\*.mcp.json  <span class="cmt"># P2 — chrome-devtools / github swap candidates</span><br>
+C:\AI Projects\wiki\tools\wiki-search\wiki-search.ps1  <span class="cmt"># P3 — retrofit: total count + empty state</span><br>
+&nbsp;<br>
+<span class="cmt"># global installs (P2, only after security vet):</span><br>
+&nbsp;&nbsp;<span class="cmt"># npm i -g chrome-devtools-axi   gh-axi</span>
+  </div>
+</section>
+
+<!-- 08 DEPS -->
+<section id="deps">
+  <h2><span class="sec-num">§08</span> Dependencies, environment &amp; settings</h2>
+  <p class="sec-sub">Modest, and gated behind a security vet.</p>
+  <table>
+    <thead><tr><th>Item</th><th class="col-narrow">Type</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td><code>chrome-devtools-axi</code> (global)</td><td><span class="tag new">new</span></td><td>P2 browser swap. Solo-author npm → vet before install. Wraps chrome-devtools.</td></tr>
+      <tr><td><code>gh-axi</code> (global)</td><td><span class="tag new">new</span></td><td>P2 github swap. Same-subcommand <code>gh</code> wrapper. Verify write-path parity first.</td></tr>
+      <tr><td>TOON spec (<code>toonformat.dev</code>)</td><td><span class="tag todo">ref</span></td><td>External format. Adopt only at output boundaries; keep internal logic on JSON (AXI's own advice).</td></tr>
+      <tr><td><code>axi-sdk-js</code></td><td><span class="tag todo">defer</span></td><td>P4 only. Its <code>installSessionStartHooks()</code> writes agent configs — would collide with our layered harness if ever used. Do not run its hook installer.</td></tr>
+      <tr><td>Bench harness (vitest + tsx)</td><td><span class="tag new">dev</span></td><td>P2 A/B only; runs in a scratch clone, not wired into our CI.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 09 EDITABLE -->
+<section id="edit">
+  <h2><span class="sec-num">§09</span> Tune the adoption — pick what you want</h2>
+  <p class="sec-sub">Uncheck anything to drop/defer, edit text inline, then generate a summary to paste back to me.</p>
+  <div class="editable-block">
+    <h3>Adoption steps</h3>
+    <p class="hint">Defaults = P1 + P2 now; P3 next; P4 deferred. These map to §06.</p>
+    <div id="steps-list">
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on" />
+        <input type="text" value="P1 — wiki article" />
+        <input type="text" value="compiled/concepts/agent-experience-axi.md, difference-first" />
+        <div class="pri P0">P1</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on" />
+        <input type="text" value="P2 — security vet the binaries" />
+        <input type="text" value="skill-security-auditor + dep read before any global install" />
+        <div class="pri P0">P1</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on" />
+        <input type="text" value="P2 — browser swap pilot" />
+        <input type="text" value="chrome-devtools-axi on the interactive UI-verify path" />
+        <div class="pri P0">P1</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on" />
+        <input type="text" value="P2 — A/B on OUR tasks (Opus)" />
+        <input type="text" value="adapt bench-* rig; adopt only measured wins" />
+        <div class="pri P0">P1</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" data-default="off" />
+        <input type="text" value="P2 — github swap pilot" />
+        <input type="text" value="gh-axi interactive; verify write-path parity (factory uses raw gh)" />
+        <div class="pri P1">P2</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" data-default="off" />
+        <input type="text" value="P3 — vendor axi skill into harness" />
+        <input type="text" value="claude-harness/skills/axi/ + install-harness.ps1 (deploy!)" />
+        <div class="pri P1">P2</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" data-default="off" />
+        <input type="text" value="P3 — interface-cost eval mode" />
+        <input type="text" value="extend factory-evals; wire into existing cadence" />
+        <div class="pri P1">P2</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" data-default="off" />
+        <input type="text" value="P3 — retrofit wiki-search output" />
+        <input type="text" value="pre-computed total count + definitive empty state" />
+        <div class="pri P2">P3</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" data-default="off" />
+        <input type="text" value="P4 — axi-sdk-js reference note" />
+        <input type="text" value="capture for a future 'build our own agent CLI' trigger" />
+        <div class="pri P2">P3</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on" />
+        <input type="text" value="Save a project memory of this eval" />
+        <input type="text" value="verdict + the gh/chrome-devtools nuances so we don't re-derive" />
+        <div class="pri P2">P3</div>
+      </div>
+    </div>
+    <button class="primary" onclick="generateSummary()">Generate summary →</button>
+    <textarea id="summary-out" readonly></textarea>
+  </div>
+</section>
+
+<!-- 10 VERIFY -->
+<section id="verify">
+  <h2><span class="sec-num">§10</span> Verification</h2>
+  <p class="sec-sub">Concrete checks that each piece actually delivered.</p>
+  <div class="two-col">
+    <div class="card">
+      <h3>The swaps actually save</h3>
+      <ul class="check">
+        <li>A/B report on our tasks shows lower cost/turns at equal-or-better success — on Opus, not just Sonnet.</li>
+        <li>A real interactive browser-verify task: token count before (chrome-devtools MCP) vs after (chrome-devtools-axi).</li>
+        <li><code>gh-axi</code> handles <code>gh pr create</code> / <code>gh pr list</code> with the same result our gate expects.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>The discipline landed</h3>
+      <ul class="check">
+        <li><code>Skill</code> tool lists <code>axi</code> after <code>install-harness.ps1</code> (deployed, not just committed).</li>
+        <li><code>factory-evals</code> SKILL.md documents the interface-cost mode and its trigger.</li>
+        <li><code>wiki-search</code> on a zero-result query prints a definitive empty state; on a large query, a total count.</li>
+        <li>The P1 article passes the wiki link-health check.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 11 RISKS -->
+<section id="risks">
+  <h2><span class="sec-num">§11</span> Risks &amp; open questions</h2>
+  <p class="sec-sub">No naked risks — each has a mitigation.</p>
+  <table>
+    <thead><tr><th>Risk</th><th class="col-narrow">Severity</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Supply chain</strong> — <code>gh-axi</code>/<code>chrome-devtools-axi</code> are solo-author global npm</td><td><span class="tag risk">Med</span></td><td>Security vet (P2 precondition) before any global install; the skill markdown itself is inert.</td></tr>
+      <tr><td><strong>Benchmarks are Sonnet 4.6, not Opus</strong></td><td><span class="tag transcript">Med</span></td><td>Relative ranking (MCP ≫ CLI) almost certainly holds; the P2 A/B confirms absolute deltas on our models before we commit.</td></tr>
+      <tr><td><strong>Over-rotating on the github swap</strong></td><td><span class="tag transcript">Med</span></td><td>Grounding shows the factory already uses raw <code>gh</code> — most factory saving is illusory. Scope the github win to interactive use; don't rewire the gate on hype.</td></tr>
+      <tr><td><strong><code>gh-axi</code> write-path coverage</strong> (benchmarks were read-only)</td><td><span class="tag todo">Low</span></td><td>Verify <code>gh pr create</code>/merge parity in the pilot before any deeper wiring.</td></tr>
+      <tr><td><strong>TOON is an external spec</strong></td><td><span class="tag todo">Low</span></td><td>Adopt at output boundaries only; internal logic stays JSON. New dependency surface acknowledged.</td></tr>
+      <tr><td><strong>Committing the harness skill ≠ deploying it</strong></td><td><span class="tag transcript">Med</span></td><td>P3 explicitly runs <code>install-harness.ps1</code>; verification checks the <code>Skill</code> tool lists it.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <div class="lbl">Open question</div>
+    Does the ToolSearch finding (lazy MCP loading is a net-negative for GitHub) generalize to <em>our</em> MCP footprint? Our harness defers MCPs by default — worth a small measurement of its own, possibly folded into the P2 A/B.
+  </div>
+</section>
+
+<!-- 12 NEXT -->
+<section id="next">
+  <h2><span class="sec-num">§12</span> Next session</h2>
+  <p class="sec-sub">If you approve. This plan is <strong>Draft — for review</strong>; nothing is built until you say so.</p>
+  <div class="card">
+    <p>Recommendation: <strong>P1 + the P2 browser pilot first</strong> — cheapest durable win (wiki) plus the highest-ROI measured swap. P3 (harness discipline) follows once the pilot proves out; P4 stays a note. Concrete first prompt:</p>
+    <blockquote>"Do P1: write the <code>agent-experience-axi</code> wiki article (difference-first). Then start the P2 browser pilot — security-vet <code>chrome-devtools-axi</code>, and stand up the A/B on a couple of our real UI-verify tasks on Opus."</blockquote>
+    <p>Or paste back the §09 summary with the phases you want and I'll proceed accordingly. Routing reminder: every item here is <strong>interactive + human/CI</strong> — none of it goes through the autonomous factory.</p>
+  </div>
+</section>
+
+</div>
+
+<script>
+function generateSummary() {
+  const rows = document.querySelectorAll('#steps-list .toggle-row');
+  let on = [], off = [];
+  rows.forEach(r => {
+    const checked = r.querySelector('input[type="checkbox"]').checked;
+    const name = r.querySelector('input[type="text"]').value.trim();
+    const desc = r.querySelectorAll('input[type="text"]')[1].value.trim();
+    const pri = r.querySelector('.pri').textContent.trim();
+    (checked ? on : off).push(`- [${pri}] **${name}** — ${desc}`);
+  });
+  const out =
+`## AXI adoption — selected steps
+
+### Approved
+${on.length ? on.join('\n') : '_(none)_'}
+
+### Deferred / dropped
+${off.length ? off.join('\n') : '_(none)_'}
+
+_Generated from the plan's §09 tuner — paste back to proceed._`;
+  const ta = document.getElementById('summary-out');
+  ta.value = out;
+  ta.style.display = 'block';
+  ta.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  ta.select();
+}
+</script>
+</body>
+</html>

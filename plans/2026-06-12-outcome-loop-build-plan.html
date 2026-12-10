@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build plan &mdash; the outcome-altitude loop (Moves 1&ndash;3) &middot; 2026-06-12</title>
+<style>
+  :root{
+    --bg:#1a1a1a; --surface:#232323; --surface-2:#2a2a2a; --surface-3:#333333;
+    --border:#3a3a3a; --ink:#ebe8df; --ink-muted:#9a948a; --ink-dim:#6e6a63;
+    --accent:#d97757; --accent-hover:#e08860;
+    --investor:#5b9bd5; --success:#7fbf7b; --warn:#e0b34a; --danger:#d96a6a; --neutral:#6e6a63;
+    --radius:10px; --mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.62;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  a{color:var(--accent-hover);text-decoration:none} a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.86em;background:#141414;padding:.12em .42em;border-radius:5px;color:#e6dcc8;border:1px solid #313131}
+  h1,h2,h3,h4{line-height:1.24;font-weight:640}
+  header.hero{padding:60px 0 34px;border-bottom:1px solid var(--border);background:radial-gradient(130% 150% at 0% 0%,#262220 0%,var(--bg) 58%)}
+  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim)}
+  .eyebrow .status{color:var(--warn)}
+  h1.title{font-size:36px;margin:14px 0 12px;letter-spacing:-.012em;max-width:940px}
+  .lede{font-size:18px;color:var(--ink-muted);max-width:880px;margin:0}
+  .lede b{color:var(--ink)}
+  .meta{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:26px;font-size:13.5px;color:var(--ink-dim);font-family:var(--mono)}
+  .meta b{color:var(--ink-muted);font-weight:550}
+  nav.toc{position:sticky;top:0;z-index:30;background:rgba(26,26,26,.93);backdrop-filter:blur(9px);border-bottom:1px solid var(--border);padding:12px 0}
+  nav.toc .wrap{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-family:var(--mono);font-size:12px;padding:5px 11px;border-radius:20px;background:var(--surface);border:1px solid var(--border);color:var(--ink-muted)}
+  .chip:hover{border-color:var(--accent);color:var(--accent-hover);text-decoration:none}
+  section{padding:42px 0;border-bottom:1px solid var(--border)}
+  .sec-no{font-family:var(--mono);color:var(--accent);font-size:13px;letter-spacing:.1em}
+  h2.sec-h{font-size:26px;margin:6px 0 18px}
+  h3{font-size:18px;margin:24px 0 10px}
+  p{margin:12px 0} .muted{color:var(--ink-muted)}
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0;font-family:var(--mono);font-size:12.5px}
+  .flow .node{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px}
+  .flow .node.h{border-color:var(--accent);color:var(--accent-hover)} .flow .node.e{border-color:var(--investor);color:var(--investor)}
+  .flow .arr{color:var(--accent)}
+  .phase{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;margin:18px 0}
+  .phase .ph-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .phase .ph-h h3{margin:0;font-size:19px}
+  .phase .where{font-family:var(--mono);font-size:12px;color:var(--ink-dim);margin-left:auto}
+  .lyr{display:inline-block;font-family:var(--mono);font-size:10.5px;padding:1px 7px;border-radius:5px;font-weight:600}
+  .lyr.h{background:#1d2a33;color:var(--investor);border:1px solid #2c4453}
+  .lyr.p{background:#332a16;color:var(--warn);border:1px solid #54441f}
+  .lyr.c{background:#34201d;color:var(--danger);border:1px solid #532a26}
+  ul.clean{list-style:none;padding-left:0} ul.clean li{padding:7px 0 7px 26px;position:relative;border-bottom:1px solid var(--border)}
+  ul.clean li:before{content:"\2713";position:absolute;left:2px;color:var(--success);font-weight:700}
+  .checkpoint{border-left:3px solid var(--success);background:#1b2017;padding:10px 14px;border-radius:0 8px 8px 0;margin-top:14px;font-size:13.5px}
+  .checkpoint b{color:var(--success);font-family:var(--mono);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
+  .callout{border-left:3px solid var(--accent);background:var(--surface);padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0}
+  .callout.amber{border-color:var(--warn)} .callout.blue{border-color:var(--investor)} .callout.red{border-color:var(--danger)}
+  .callout h4{margin:0 0 6px;font-size:13.5px;font-family:var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-muted)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-dim);font-weight:600;background:var(--surface)}
+  .tree{font-family:var(--mono);font-size:13px;background:#141414;border:1px solid var(--border);border-radius:10px;padding:16px 18px;color:var(--ink-muted);white-space:pre;overflow-x:auto;line-height:1.7}
+  .tree b{color:var(--accent-hover)} .tree .n{color:var(--success)} .tree .c{color:var(--ink-dim)}
+  .pri{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px}
+  .P0{background:#3a201d;color:#f0a085}.P1{background:#33301a;color:var(--warn)}.P2{background:#1f2e1c;color:var(--success)}
+  footer{padding:40px 0 80px;color:var(--ink-dim);font-size:13px}
+  @media(max-width:800px){.wrap{padding:0 16px}h1.title{font-size:28px}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">2026-06-12 &nbsp;&middot;&nbsp; <span class="status" style="color:var(--success)">M1+M2 IMPLEMENTED 2026-06-13 &middot; M3 next wave</span> &nbsp;&middot;&nbsp; sibling of the post-mortem audit</div>
+    <h1 class="title">Build plan &mdash; the outcome-altitude loop (Moves 1&ndash;3)</h1>
+    <p class="lede">The <a href="2026-06-12-factory-postmortem-and-redesign.html">post-mortem audit</a> locked the direction: <b>raise the loop to the outcome altitude and shrink the machine.</b> This is the route-ready implementation of the highest-leverage trio &mdash; <b>(1)</b> a measurable epic Definition-of-Done with an enforced gate, <b>(2)</b> an independent outcome-evaluator that emits a 60-second grokable evidence packet, and <b>(3)</b> the agent re-split, A/B&rsquo;d before it commits, with the <b>no-mistakes</b> pilot as the build&rarr;verify gate. Dependency order is <b>1&rarr;2&rarr;3</b>. <b>This is a plan &mdash; do not auto-execute; route per &sect;05.</b></p>
+    <div class="meta">
+      <span><b>Owner:</b> Donovan</span>
+      <span><b>Locked moves:</b> 1&ndash;7 + no-mistakes pilot (per the audit)</span>
+      <span><b>Routing:</b> interactive &middot; harness deploy + PR/CI + creds &middot; NEVER the autonomous factory</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a class="chip" href="#ctx">01 Why / order</a>
+    <a class="chip" href="#m1">02 Move 1 &middot; DoD gate</a>
+    <a class="chip" href="#m2">03 Move 2 &middot; evaluator + packet</a>
+    <a class="chip" href="#m3">04 Move 3 &middot; re-split + A/B</a>
+    <a class="chip" href="#routing">05 Routing</a>
+    <a class="chip" href="#risks">06 Risks</a>
+    <a class="chip" href="#verify">07 Verification</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section id="ctx">
+  <div class="sec-no">&sect; 01</div>
+  <h2 class="sec-h">Why these three, and why this order</h2>
+  <p>These are the trio that builds the <em>missing outcome-altitude loop</em>. They are strictly ordered by dependency: you cannot evaluate against a Definition-of-Done that does not exist, and you cannot A/B an agent topology without an evaluator to score it.</p>
+  <div class="flow">
+    <span class="node h">M1 &mdash; measurable DoD (the target)</span>
+    <span class="arr">&rarr;</span>
+    <span class="node e">M2 &mdash; independent evaluator + grokable packet (the scorer)</span>
+    <span class="arr">&rarr;</span>
+    <span class="node">M3 &mdash; re-split the agents, A/B&rsquo;d <em>using M2 as the scorer</em></span>
+  </div>
+  <p class="muted">The <b>no-mistakes pilot</b> runs as a parallel track: its security vet + scoped stand-up can begin immediately (independent of M1/M2), and it slots into M3 as the build&rarr;verify gate fed by the M1 DoD. Everything here is harness/process &mdash; <b>interactive + PR/CI, never the autonomous factory</b> (toolchain/infra changes fail environmentally there).</p>
+
+  <h3 id="scope">&sect;01.5 &mdash; Scope: this is the critical path, and nothing else is dropped (your question)</h3>
+  <p class="muted">You&rsquo;re right that the audit surfaced more than three moves. This artifact is deliberately <b>Moves 1&ndash;3 (the measurement spine)</b> &mdash; because everything else <em>depends on being able to measure an outcome first</em>: you can&rsquo;t responsibly deflate context (M6) or collapse agents (M3&rsquo;s A/B) until the DoD + evaluator exist to score the change. The rest is tracked here so it can&rsquo;t silently fall off &mdash; that would be the exact dead-end-output anti-pattern the audit names.</p>
+  <table>
+    <thead><tr><th>From the audit</th><th>Status in this plan</th></tr></thead>
+    <tbody>
+      <tr><td><b>Moves 1&ndash;3</b> + no-mistakes pilot</td><td><span style="color:var(--accent-hover)"><b>THIS PLAN</b></span> &mdash; the critical path (M1&rarr;M2&rarr;M3 above)</td></tr>
+      <tr><td><b>firstmate</b>, <b>superpowers-bench</b>, <b>ProgramBench</b></td><td><b>Already folded in</b> &mdash; firstmate is the reference for M3.1&rsquo;s re-split; superpowers-bench + ProgramBench are the M3.3 A/B rigs</td></tr>
+      <tr><td><b>Move 4</b> &mdash; git-as-state + keep the board (one-way git/PR&rarr;Linear sync)</td><td><b>NEXT WAVE</b> &mdash; depends on M3&rsquo;s topology landing; tracked</td></tr>
+      <tr><td><b>Move 5</b> &mdash; repoint conformance tests to behavioral/visual <em>intent</em></td><td><b>NEXT WAVE</b> &mdash; partially delivered by M1/M2 (journeys + cohesion bar); the explicit test-rewrite is its own pass; tracked</td></tr>
+      <tr><td><b>Move 6</b> &mdash; deflate context (trim CLAUDE.md + skills), cheaper models where parity holds</td><td><b>NEXT WAVE</b> &mdash; <em>gated on</em> the M2 evaluator + a superpowers-bench-style skill eval (can&rsquo;t deflate safely without it); tracked</td></tr>
+      <tr><td><b>Move 7</b> &mdash; wiki: epistemics fix + register the dead watcher + liveness check</td><td><b>NEXT WAVE</b> &mdash; separate track; plus the <b>&ldquo;watch trusted-source repos&rdquo; sensor</b> (finding #4 cure)</td></tr>
+      <tr><td><b>gnhf</b> (overnight runner), <b>harness-exam</b>/<b>org-bench</b></td><td><b>QUEUED EVALS</b> &mdash; gnhf vs <code>factory-heartbeat</code>; harness/org benches mined for eval design</td></tr>
+    </tbody>
+  </table>
+  <p class="muted"><b>Decided (this session): Wave 1 = Moves 1&ndash;3 only.</b> Waves 2+ (Moves 4&ndash;7 + the repo-evals above) get planned <em>after</em> wave 1 ships, <b>informed by wave-1 evidence</b> &mdash; we don&rsquo;t pre-commit a plan the A/B might invalidate.</p>
+  <div class="callout blue">
+    <h4>The reconvene is a tracked trigger, not a sticky note</h4>
+    <p style="margin:0">So &ldquo;plan the rest later&rdquo; can&rsquo;t become a dead-end: <b>wave-1 exit auto-surfaces the reconvene.</b> When M3.3&rsquo;s A/B scorecard lands and the first epic&rsquo;s grokable packet exists, that completion <b>enqueues a &ldquo;plan Wave 2&rdquo; card</b> (the No-Dead-End <code>factory-enqueue</code> sink) carrying the wave-1 evidence &mdash; A/B verdict, DoD-pass trend, loop counts, packet link. The reconvene fires <em>because the evidence arrived</em>, not because someone remembered &mdash; sensor&rarr;actuator applied to our own roadmap.</p>
+  </div>
+</section>
+
+<section id="m1">
+  <div class="sec-no">&sect; 02</div>
+  <h2 class="sec-h">Move 1 &mdash; the measurable epic DoD + enforced gate</h2>
+  <div class="phase">
+    <div class="ph-h"><span class="pri P0">M1.1</span><h3>The DoD artifact (project layer)</h3><span class="where">project &middot; per-epic file</span></div>
+    <p>Add the missing project-layer artifact: a per-epic <code>dod.yaml</code> (lives with the epic; the template lives at <code>.claude/epic-dod.template.yaml</code>). Required fields:</p>
+    <div class="tree"><b>outcome:</b>      <span class="c"># one sentence: what the finished whole must achieve</span>
+<b>journeys:</b>     <span class="c"># named end-to-end paths that MUST pass (each -> a Playwright spec id)</span>
+<b>cohesion_bar:</b> <span class="c"># the visual/UX bar: shared layout, consistent type scale/spacing/tone</span>
+<b>done_looks_like:</b> <span class="c"># concrete, observable end state</span>
+<b>non_goals:</b>    <span class="c"># explicit out-of-scope</span>
+<b>criteria:</b>     <span class="c"># the gate: each criterion has a CHECK</span>
+  - id: c1
+    statement: "..."
+    check: { kind: <span class="n">machine</span>|<span class="n">evaluator</span>, ref: <test-id | evaluator-rubric>, threshold: ... }</div>
+    <p class="muted">Reuse what exists: the prototype already has Playwright e2e + the <code>routeTree</code>-driven smoke spine (regression-spine plan). Journeys reference those spec ids; the DoD does not invent a new test runner.</p>
+  </div>
+  <div class="phase">
+    <div class="ph-h"><span class="pri P0">M1.2</span><h3>The enforced measurability gate (your annotation)</h3><span class="where">harness skill + deterministic linter</span></div>
+    <ul style="margin:.2em 0">
+      <li><b>Kickoff command</b> (harness): a <code>/epic-kickoff</code> skill where human + Claude co-author <code>dod.yaml</code> interactively. Claude&rsquo;s job is to <em>interrogate taste into falsifiable criteria</em>, not accept vibes.</li>
+      <li><b>DoD linter</b> (deterministic, project): <code>eval-suite/dod-lint.mjs</code> &mdash; fails finalization if any <code>criteria[].check</code> is missing, or is <code>kind: machine</code> with no resolvable test-id, or <code>kind: evaluator</code> with no rubric. <b>The escape hatch that keeps taste expressible:</b> a fuzzy criterion is allowed <em>iff</em> it names an <code>evaluator</code> rubric (an LLM-judge owns it) &mdash; so &ldquo;feels cohesive&rdquo; is legal only when an evaluator is assigned to judge it.</li>
+      <li><b>Wire it</b>: the linter blocks the kickoff from completing (and later gates the epic-eval in M2). No crisp measure &rarr; no run.</li>
+    </ul>
+    <div class="checkpoint"><b>Checkpoint</b> &mdash; <code>node eval-suite/dod-lint.mjs fixtures/vague-dod.yaml</code> exits non-zero with the offending criteria; <code>fixtures/measurable-dod.yaml</code> passes. Two golden fixtures committed.</div>
+  </div>
+</section>
+
+<section id="m2">
+  <div class="sec-no">&sect; 03</div>
+  <h2 class="sec-h">Move 2 &mdash; the independent outcome-evaluator + grokable packet</h2>
+  <div class="phase">
+    <div class="ph-h"><span class="pri P0">M2.1</span><h3>The evaluator (harness agent &mdash; elevate <code>implementation-validator</code>)</h3><span class="where">claude-harness/agents</span></div>
+    <p>Elevate the existing independent validator from per-story criticals to <b>whole-product/epic</b> judgment. It is a <b>separate, fresh-context agent that did not build the thing</b> (preserves the independence principle). Inputs: the epic <code>dod.yaml</code> + the merged product. Output: a per-criterion verdict (met / unsure / failed) with confidence + the specific divergences. It runs the named journeys and judges <code>cohesion_bar</code> via its evaluator rubric.</p>
+    <div class="checkpoint"><b>Checkpoint</b> &mdash; on a known-good epic the evaluator returns &ldquo;DoD met&rdquo;; on a seeded regression (e.g. reproduce the <code>/</code>-landing break from the regression-spine plan) it returns &ldquo;failed: journey J1&rdquo; and escalates.</div>
+  </div>
+  <div class="phase">
+    <div class="ph-h"><span class="pri P0">M2.2</span><h3>The 60-second grokable evidence packet (project + Lavish)</h3><span class="where">prototype/e2e driver + Lavish host</span></div>
+    <ul style="margin:.2em 0">
+      <li><b>Walkthrough video</b>: a scripted Playwright run over the DoD <code>journeys</code> with video capture on (Playwright records natively) &mdash; the key paths a real user takes, ~60s, not an exhaustive crawl.</li>
+      <li><b>Curated stills</b>: a <em>handful</em> of before/after screenshots at the cohesion-critical surfaces (not dozens) &mdash; the eye-test for type scale / spacing / tone across stages.</li>
+      <li><b>One-screen verdict</b>: the evaluator&rsquo;s per-criterion table (met / unsure / failed) rendered as the packet&rsquo;s front page.</li>
+      <li><b>Host it in Lavish</b> (the artifact you already use) so you review it in seconds and annotate the exact failing frame.</li>
+    </ul>
+    <div class="checkpoint"><b>Checkpoint</b> &mdash; completing an epic produces <code>packet/&lt;epic&gt;/walkthrough.webm</code> + N curated stills + a one-screen DoD verdict, openable in Lavish. You can tell &ldquo;right / not right&rdquo; in &lt;60s without reading code.</div>
+  </div>
+  <div class="phase">
+    <div class="ph-h"><span class="pri P1">M2.3</span><h3>Wire the outcome loop (orchestrator step)</h3><span class="where">claude-harness/feature-factory</span></div>
+    <p>Add an <b>epic-completion</b> step after all stories merge: run the evaluator + generate the packet; <b>escalate to the human only on divergence or low confidence</b> (Kun Chen&rsquo;s safe-auto / escalate-intent doctrine). On &ldquo;DoD met&rdquo; + your sign-off on the packet, the epic is done. This is the loop&rsquo;s verify+learn edge.</p>
+    <div class="checkpoint"><b>Checkpoint</b> &mdash; a green epic runs to packet + &ldquo;DoD met&rdquo; with no human stop; a divergent epic posts the packet + escalates, and does not self-declare done.</div>
+  </div>
+  <div class="phase">
+    <div class="ph-h"><span class="pri P0">M2.4</span><h3>When the DoD is NOT met &mdash; the loop closes (your question)</h3><span class="where">orchestrator &middot; bounded auto-remediation</span></div>
+    <p>&ldquo;DoD not met&rdquo; is the loop&rsquo;s <em>signal</em>, not a dead-end. The evaluator emits per-criterion <b>divergences</b>, and there are two branches:</p>
+    <ul style="margin:.2em 0">
+      <li><b>Fixable divergence</b> (a journey fails, a cohesion criterion misses) &rarr; feed the <em>specific</em> divergences back to the <b>build thread</b> (it has the context) as a targeted fix list &rarr; it patches &rarr; the evaluator re-judges. <b>Bounded loop, cap N cycles</b> (mirror the current validator loop-guard, cap 3). Keep/rollback per AutoResearch: keep iff DoD-pass <em>strictly improves</em>; if it plateaus before &ldquo;met,&rdquo; stop and escalate.</li>
+      <li><b>Ambiguity / low evaluator confidence</b> (a criterion can&rsquo;t be judged because it&rsquo;s underspecified) &rarr; that&rsquo;s a <em>DoD</em> problem, not a build problem &rarr; <b>escalate to re-sharpen the DoD with you</b> &mdash; don&rsquo;t burn build loops against a bad target.</li>
+    </ul>
+    <p>On cap-exhaustion &rarr; <b>escalate with the packet + the stuck divergences</b> (you see exactly what&rsquo;s stuck, in &lt;60s). This is auto-heal-over-halt + loop-guard&rarr;escalate, lifted to <em>epic</em> altitude &mdash; and it is what makes this a <b>loop</b> (sense&rarr;decide&rarr;act&rarr;learn), not a one-shot gate.</p>
+    <div class="checkpoint"><b>Checkpoint</b> &mdash; a seeded fixable divergence triggers &le;N auto-remediation cycles then converges to &ldquo;DoD met&rdquo;; a deliberately ambiguous criterion escalates as &ldquo;sharpen the DoD,&rdquo; not an infinite build loop; cap-exhaustion escalates with the packet.</div>
+  </div>
+</section>
+
+<section id="m3">
+  <div class="sec-no">&sect; 04</div>
+  <h2 class="sec-h">Move 3 &mdash; re-split the agents, then A/B before committing</h2>
+  <div class="phase">
+    <div class="ph-h"><span class="pri P1">M3.1</span><h3>Build the collapsed topology on a branch</h3><span class="where">claude-harness/agents + orchestrator</span></div>
+    <p>Stand up the 3-role shape next to the current chain (don&rsquo;t delete the 7 agents yet &mdash; the A/B needs both): a parallel read-only <b>research subagent</b> (keep <code>codebase-researcher</code>) &rarr; <b>one shared-context build thread</b> (a single <code>builder</code> that owns schema+API+UI+intent-faithful tests for one coupled feature) &rarr; the <b>independent evaluator</b> (M2). The orchestrator dispatches research(parallel) &rarr; build(one thread) &rarr; evaluate.</p>
+  </div>
+  <div class="phase">
+    <div class="ph-h"><span class="pri P1">M3.2</span><h3>The no-mistakes pilot (parallel track &mdash; LOCKED YES)</h3><span class="where">third-party tool &middot; security-gated</span></div>
+    <ul style="margin:.2em 0">
+      <li><b>Security vet first</b>: run <code>skill-security-auditor</code> over <code>kunchenguid/no-mistakes</code> (it ships <code>--dangerously-skip-permissions</code> + dual install) before it executes anything. Same gate Lavish/AXI passed.</li>
+      <li><b>Scope</b>: pilot it as the build&rarr;verify gate + git-coordination for the build thread &mdash; review&rarr;test&rarr;lint&rarr;clean-PR in a disposable worktree. <b>Feed it the epic DoD as the &ldquo;intent&rdquo;</b> (better than its inference).</li>
+      <li><b>Replace, don&rsquo;t duplicate</b>: where it covers our worktree/auto-PR/CI machinery, retire ours rather than stack both (single-source rule).</li>
+    </ul>
+    <div class="checkpoint"><b>Checkpoint</b> &mdash; security verdict SAFE/conditions; one feature driven through no-mistakes to a clean PR using the DoD as intent; a list of which of our scripts it lets us retire.</div>
+  </div>
+  <div class="phase">
+    <div class="ph-h"><span class="pri P0">M3.3</span><h3>The A/B that decides the collapse (pre-registered)</h3><span class="where">eval-suite/run-model-eval.mjs lineage + factory-evals</span></div>
+    <p>Per the audit&rsquo;s experiment-design rule &mdash; <b>one run is noise.</b> Pre-register, then run:</p>
+    <table>
+      <thead><tr><th>Knob</th><th>Setting</th></tr></thead>
+      <tbody>
+        <tr><td>Conditions</td><td>A = current 7-agent chain &middot; B = research + one build thread + independent evaluator (+ no-mistakes gate)</td></tr>
+        <tr><td>Task set</td><td>one real epic, <b>discriminating</b> (include cohesion-hard + cross-story-coupled features), same tasks both arms</td></tr>
+        <tr><td>Repeats</td><td><b>n &ge; 3&ndash;5</b> per task per arm (LLM stochasticity)</td></tr>
+        <tr><td>Scorer</td><td>the M2 evaluator: DoD-pass rate + the grokable packet (you are the human bit of the convergence test)</td></tr>
+        <tr><td>Decision rule (pre-registered)</td><td><b>default to the chain</b>; adopt B only if it is <em>non-inferior</em> on DoD-pass within a set margin across the whole set <b>and the hard subset</b>, at materially lower cost. One win never flips it.</td></tr>
+        <tr><td>Error analysis</td><td>read the trace on <em>every</em> disagreement &mdash; a B that is &ldquo;equal on average&rdquo; but fails cohesion-hard cases is NOT parity</td></tr>
+        <tr><td>References</td><td>Kun Chen&rsquo;s <code>ProgramBench</code>/<code>superpowers-bench</code> rigs (reproduce his TDD/skill findings on our setup)</td></tr>
+      </tbody>
+    </table>
+    <div class="checkpoint"><b>Checkpoint</b> &mdash; a pre-registered protocol doc + a scorecard (DoD-pass &plusmn; CI, effective $/epic, error-analysis notes per arm). The scorecard &mdash; not a prior &mdash; decides whether the chain collapses.</div>
+  </div>
+</section>
+
+<section id="routing">
+  <div class="sec-no">&sect; 05</div>
+  <h2 class="sec-h">Routing &amp; sequencing</h2>
+  <table>
+    <thead><tr><th>Work</th><th>Layer</th><th>Delivery</th></tr></thead>
+    <tbody>
+      <tr><td>Evaluator agent, <code>/epic-kickoff</code>, builder, orchestrator step</td><td><span class="lyr h">HARNESS</span></td><td>edit in <code>C:\AI Projects\claude-harness</code> &rarr; <code>install-harness.ps1</code> (commit &ne; deploy)</td></tr>
+      <tr><td><code>dod.yaml</code> template, <code>dod-lint.mjs</code>, packet driver, goldens</td><td><span class="lyr p">PROJECT</span></td><td>branch &rarr; PR &rarr; CI</td></tr>
+      <tr><td>no-mistakes binary</td><td><span class="lyr c">3RD-PARTY</span></td><td>security-vet (skill-security-auditor) &rarr; scoped pilot; never auto-installed</td></tr>
+    </tbody>
+  </table>
+  <p class="muted"><b>Order:</b> M1 (DoD + linter) &rarr; M2 (evaluator + packet + loop step) &rarr; M3 (re-split + A/B). no-mistakes security-vet starts in parallel at day 0. <b>None of this runs through the autonomous factory</b> &mdash; it is harness/toolchain/infra/eval work that fails environmentally there (memory: toolchain-changes-human-ci).</p>
+</section>
+
+<section id="risks">
+  <div class="sec-no">&sect; 06</div>
+  <h2 class="sec-h">Risks &amp; mitigations</h2>
+  <table>
+    <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>DoD linter too strict &mdash; blocks legitimate taste-y criteria</td><td>the <code>evaluator</code> check kind is the escape hatch: fuzzy criteria are legal when an LLM-judge rubric owns them (taste stays expressible, just never unmeasured)</td></tr>
+      <tr><td>Grokable packet too heavy/slow to be grokable</td><td>hard caps: ~60s video, key journeys only, a <em>handful</em> of curated stills, one-screen verdict; it&rsquo;s an eye-test, not a crawl</td></tr>
+      <tr><td>Evaluator self-grading bias creeps back</td><td>fresh-context, did-not-build-it agent; the per-feature builder tests are only local feedback, never the epic gate</td></tr>
+      <tr><td>A/B is expensive (real epic &times; 2 arms &times; repeats)</td><td>scope to ONE small epic; pre-register to avoid wasted runs; it sets a structural dial, so the spend is justified once</td></tr>
+      <tr><td>no-mistakes security/operational surface</td><td>skill-security-auditor gate first; pilot in isolation before retiring any of our machinery</td></tr>
+      <tr><td>Harness edit committed but not deployed</td><td>verify on a <code>grep</code> of the deployed <code>~/.claude</code> copy, not the repo (memory: project-harness-deploy &mdash; commit &ne; deploy)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="verify">
+  <div class="sec-no">&sect; 07</div>
+  <h2 class="sec-h">Verification &mdash; the whole trio works when&hellip;</h2>
+  <ul class="clean">
+    <li><b>M1:</b> a vague DoD is rejected by the linter; a measurable one passes; taste-y criteria pass only with a named evaluator.</li>
+    <li><b>M2:</b> a completed epic yields a &lt;60s packet you can judge without reading code; a seeded regression is caught + escalated, not self-declared done.</li>
+    <li><b>M3:</b> a pre-registered A/B scorecard exists; the collapse happens only if B is non-inferior on DoD-pass (whole set + hard subset) at lower cost; the no-mistakes pilot reached a clean PR from the DoD-as-intent and we listed what it retires.</li>
+    <li><b>The convergence test (the real one):</b> on the next epic, &ldquo;factory says DoD met&rdquo; and &ldquo;you, viewing the packet, agree&rdquo; are the <em>same event</em>.</li>
+  </ul>
+  <div class="callout amber">
+    <h4>Stop here &mdash; this is a plan</h4>
+    <p style="margin:0">Per plan-before-execute: review/annotate in Lavish, lock or adjust, <em>then</em> execute. To build: land M1 (one project PR + a harness <code>/epic-kickoff</code> skill), then M2 (harness evaluator + project packet driver + orchestrator step), then M3 (harness branch + the security-vetted no-mistakes pilot + the pre-registered A/B). All interactive &middot; harness deploy + PR/CI &middot; <b>never the factory.</b></p>
+  </div>
+</section>
+
+</main>
+<footer>
+  <div class="wrap">plans/2026-06-12-outcome-loop-build-plan.html &middot; Draft &middot; sibling of the post-mortem audit &middot; Moves 1&ndash;3 + no-mistakes pilot &middot; STOP after review &mdash; do not auto-execute.</div>
+</footer>
+</body>
+</html>

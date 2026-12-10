@@ -1,0 +1,119 @@
+# epic-dod.template.yaml — the per-epic Definition of Done (the missing project-layer artifact)
+#
+# WHY THIS EXISTS (plans/2026-06-12-outcome-loop-build-plan.html · Move 1; root cause in the
+# 2026-06-12 post-mortem): every factory loop (build/test/verify/validate/retro/evals) runs at
+# SINGLE-STORY granularity and is excellent there — but the product only exists at the WHOLE-EPIC
+# altitude, where there was no target, no evaluator, and no definition of done. So the per-component
+# proxy (box-model conformance) saturated at 100% (Goodhart) while the real goal drifted. The DoD is
+# the target the outcome-evaluator (Move 2) scores the finished epic against.
+#
+# HOW IT IS USED:
+#   1. /epic-kickoff   — human + Claude co-author one `dod.yaml` per epic (interrogate taste into
+#                        falsifiable criteria). The file lives WITH the epic (committed in the repo).
+#   2. dod-lint.mjs    — a deterministic gate: finalization is BLOCKED unless every criterion has a
+#                        resolvable `check`. No crisp measure → no run. (node eval-suite/dod-lint.mjs <file>)
+#   3. outcome-evaluator (harness agent) — at epic completion, judges the merged product against THIS
+#                        file and emits the 60-second grokable packet.
+#
+# THE ESCAPE HATCH THAT KEEPS TASTE EXPRESSIBLE: a fuzzy/aesthetic criterion ("feels cohesive") is
+# LEGAL only when it names an `evaluator` rubric — i.e. an LLM-judge is assigned to own it. Taste is
+# never barred; it is just never left UNMEASURED.
+#
+# Copy this file to your epic's `dod.yaml`, fill every field, then run dod-lint before kickoff completes.
+
+# ── outcome ─────────────────────────────────────────────────────────────────
+# ONE sentence: what the finished WHOLE must achieve for a real user. Not a feature list —
+# the user-meaningful end state the whole epic exists to produce.
+outcome: >
+  REPLACE ME — e.g. "A GP can walk a single deal end-to-end (sourcing → LOI → DD → closing) and at
+  every stage sees a coherent, role-correct view that reads as one product, not seven bolted-on screens."
+
+# ── journeys ────────────────────────────────────────────────────────────────
+# Named end-to-end paths that MUST pass. Each references an EXISTING Playwright spec id so the DoD
+# invents no new test runner — it points at prototype/e2e/. `id` is the human name; `spec` is the
+# file; `test` is the exact test title (the string in test('...')). The evaluator RUNS these and the
+# packet records video over them.
+journeys:
+  - id: J1
+    name: "GP sees every in-flight deal at a glance"
+    spec: prototype/e2e/journeys/critical-journeys.spec.ts
+    test: "J1 (GP): the portfolio shows every in-flight deal, with a stage-scanning view"
+  - id: J2
+    name: "LP gets a correctly role-gated view (sponsor-only model withheld)"
+    spec: prototype/e2e/journeys/critical-journeys.spec.ts
+    test: "J2 (LP): the sponsor-only capital structure is gated when viewing as an LP"
+  - id: J3
+    name: "GP underwriter sees a balanced capital structure"
+    spec: prototype/e2e/journeys/critical-journeys.spec.ts
+    test: "J3 (GP underwriter): the deal snapshot shows a balanced capital structure"
+  # Add the journeys THIS epic must keep alive. The route-smoke floor
+  # (prototype/e2e/smoke/routes.smoke.spec.ts) covers "every route mounts" by construction — list it
+  # here only if a specific new route is the epic's point.
+
+# ── cohesion_bar ────────────────────────────────────────────────────────────
+# The visual/UX bar for the epic as a WHOLE — the thing per-component conformance can't see. Owned
+# by an `evaluator` criterion below (this is prose for the human + the judge; the gate is the
+# criterion). Name the surfaces that must read as one product.
+cohesion_bar: >
+  REPLACE ME — e.g. "Across all stage screens the layout grid, type scale, spacing rhythm, and tone
+  are consistent; a user moving sourcing → closing never feels they changed apps. Design-system
+  tokens only; no stage improvises an off-system component. The surface is coherent in BOTH light and
+  dark theme — app-level tokens and any bespoke (non-DS) surfaces re-theme with the DS primitives, so
+  no screen renders half-light/half-dark." (THEMING is part of cohesion — the outcome-evaluator judges
+  the packet's light AND dark stills, per the P1c loop-hardening; a per-component DS-conformance test
+  asserts "uses a token", not "the token has a light value", so it is blind to a broken theme.)
+
+# ── done_looks_like ─────────────────────────────────────────────────────────
+# Concrete, observable end state — what a reviewer SEES when it's done. Bulleted, falsifiable.
+done_looks_like:
+  - "REPLACE ME — e.g. all five personas (investor, broker, lender, attorney, title) have a coherent view of the canonical deal"
+  - "REPLACE ME — e.g. no dead-end screen: every stage links forward to the next"
+
+# ── non_goals ───────────────────────────────────────────────────────────────
+# Explicit out-of-scope — what this epic deliberately does NOT do (prevents scope-drift evaluation).
+non_goals:
+  - "REPLACE ME — e.g. real backend persistence (MSW prototype only)"
+  - "REPLACE ME — e.g. the deal-creation/staging flow (separate epic)"
+
+# ── criteria ────────────────────────────────────────────────────────────────
+# THE GATE. Each criterion is a falsifiable statement + a CHECK. dod-lint REJECTS the file unless
+# EVERY criterion has a resolvable check. Two check kinds:
+#
+#   kind: machine    — a deterministic test owns it. `ref` MUST resolve to a real test:
+#                        * a Playwright spec/journey: "prototype/e2e/<file>.spec.ts"  (optionally "::<test title>")
+#                        * a Vitest file: "prototype/src/.../<x>.test.tsx"
+#                        * a journey id declared above: "journey:J1"
+#                      `threshold` is optional (defaults to "pass"); for machine checks it is "pass".
+#
+#   kind: evaluator  — an LLM-judge (the outcome-evaluator) owns a fuzzy/aesthetic call. `ref` MUST
+#                      name a rubric id (the judge's pass/fail conditions). `threshold` is the bar the
+#                      judge must clear, e.g. confidence >= 0.8, or "no Critical cohesion divergence".
+#                      THIS is the only legal home for taste — it is judged, never unmeasured.
+criteria:
+  - id: c1
+    statement: "REPLACE ME — every named journey passes (the behavioral spine holds)"
+    check:
+      kind: machine
+      ref: "prototype/e2e/journeys/critical-journeys.spec.ts"
+      threshold: pass
+
+  - id: c2
+    statement: "REPLACE ME — the route-smoke floor stays green (no route crashes on mount)"
+    check:
+      kind: machine
+      ref: "prototype/e2e/smoke/routes.smoke.spec.ts"
+      threshold: pass
+
+  - id: c3
+    statement: "REPLACE ME (taste, judged) — the epic reads as one cohesive product across all stage screens"
+    check:
+      kind: evaluator
+      ref: "cohesion-bar"          # the rubric the outcome-evaluator applies to cohesion_bar above
+      threshold: "confidence >= 0.8 AND no Critical cohesion divergence"
+
+  - id: c4
+    statement: "REPLACE ME (taste, judged) — the surface is coherent in BOTH light and dark theme: app-level tokens + any bespoke surfaces re-theme, not only the DS primitives (no half-light/half-dark page)"
+    check:
+      kind: evaluator
+      ref: "cohesion-bar"          # judged on the packet's light AND dark stills (P1c)
+      threshold: "confidence >= 0.8 AND no Critical theming divergence"

@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan — Real Estate Deal Ecosystem · Vertical-Slice Prototype</title>
+<style>
+  :root {
+    --bg: #1a1a1a;
+    --surface: #232323;
+    --surface-2: #2a2a2a;
+    --surface-3: #333;
+    --border: #3a3a3a;
+    --border-soft: #2e2e2e;
+    --text: #ebe8df;
+    --text-muted: #9a948a;
+    --text-dim: #6e6a63;
+    --accent: #d97757;
+    --accent-soft: #f0a988;
+    --accent-bg: rgba(217, 119, 87, 0.12);
+    --success: #7fbf7b;
+    --warn: #e0b34a;
+    --danger: #d96a6a;
+    --sponsor: #c46bd9;
+    --investor: #5b9bd5;
+    --broker: #7cb342;
+    --lender: #e0a834;
+    --attorney: #7e57c2;
+    --title: #26a69a;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6; font-size: 15px; -webkit-font-smoothing: antialiased; }
+  body { max-width: 1100px; margin: 0 auto; padding: 0 32px 96px; }
+  a { color: var(--accent-soft); text-decoration: none; border-bottom: 1px dashed var(--border); }
+  a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  code, pre, .mono { font-family: var(--mono); font-size: 13px; }
+  code { background: var(--surface-2); padding: 2px 6px; border-radius: 4px; color: var(--accent-soft); border: 1px solid var(--border-soft); }
+  pre { background: var(--surface); padding: 16px 20px; border-radius: var(--radius); border: 1px solid var(--border); overflow-x: auto; line-height: 1.55; }
+  pre code { background: transparent; border: 0; padding: 0; color: var(--text); }
+
+  header.hero { padding: 56px 0 32px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+  header.hero .eyebrow { color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; }
+  header.hero h1 { font-size: 38px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 16px; }
+  header.hero p.lede { color: var(--text-muted); font-size: 17px; margin: 0 0 24px; max-width: 720px; }
+  header.hero .meta { display: flex; flex-wrap: wrap; gap: 24px; font-size: 13px; color: var(--text-dim); }
+  header.hero .meta span strong { color: var(--text-muted); font-weight: 600; }
+
+  section { margin-bottom: 56px; }
+  h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 8px; display: flex; align-items: baseline; gap: 12px; }
+  h2 .num { color: var(--accent); font-family: var(--mono); font-size: 14px; font-weight: 500; }
+  h2 + p.section-lede { color: var(--text-muted); margin: 0 0 24px; max-width: 760px; }
+  h3 { font-size: 17px; font-weight: 600; margin: 28px 0 12px; color: var(--text); }
+  h4 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 16px; }
+  .card.compact { padding: 14px 18px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 800px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 14px; }
+  th { text-align: left; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--surface); }
+  td { padding: 12px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+  tr:hover td { background: var(--surface-2); }
+  td.mono { font-family: var(--mono); font-size: 13px; color: var(--accent-soft); }
+  td.center { text-align: center; }
+
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .tag.new { background: var(--accent-bg); color: var(--accent); }
+  .tag.team-os { background: rgba(127, 191, 123, 0.12); color: var(--success); }
+  .tag.transcript { background: rgba(224, 179, 74, 0.12); color: var(--warn); }
+  .tag.installed { background: rgba(127, 191, 123, 0.12); color: var(--success); }
+  .tag.todo { background: rgba(154, 148, 138, 0.15); color: var(--text-muted); }
+  .tag.risk { background: rgba(217, 106, 106, 0.15); color: var(--danger); }
+  .tag.parallel { background: rgba(91, 155, 213, 0.15); color: var(--investor); }
+  .tag.recommended { background: rgba(196, 107, 217, 0.15); color: var(--sponsor); }
+
+  details { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0; margin-bottom: 12px; overflow: hidden; }
+  details[open] { background: var(--surface); }
+  summary { cursor: pointer; padding: 14px 20px; font-weight: 600; font-size: 15px; list-style: none; display: flex; align-items: center; gap: 12px; user-select: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸"; color: var(--accent); transition: transform 0.15s; display: inline-block; }
+  details[open] summary::before { transform: rotate(90deg); }
+  details > *:not(summary) { padding: 0 20px 20px; }
+  details > pre { margin: 0 20px 20px; }
+
+  .file-tree { font-family: var(--mono); font-size: 13px; line-height: 1.7; color: var(--text); background: var(--surface); padding: 20px 24px; border-radius: var(--radius); border: 1px solid var(--border); overflow-x: auto; white-space: pre; }
+  .file-tree .comment { color: var(--text-dim); }
+  .file-tree .new-item { color: var(--accent-soft); }
+  .file-tree .folder { color: var(--text); font-weight: 600; }
+
+  ul.checklist { list-style: none; padding: 0; margin: 12px 0; }
+  ul.checklist li { padding: 8px 0; border-bottom: 1px solid var(--border-soft); display: flex; align-items: flex-start; gap: 12px; }
+  ul.checklist li:last-child { border-bottom: 0; }
+  ul.checklist li::before { content: "□"; color: var(--text-dim); font-family: var(--mono); margin-top: 1px; }
+  ul.checklist li.done::before { content: "✓"; color: var(--success); }
+
+  .editable-block { background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%); border: 1px solid var(--accent); border-radius: var(--radius); padding: 24px 28px; margin: 24px 0; }
+  .editable-block h3 { margin-top: 0; color: var(--accent-soft); display: flex; align-items: center; gap: 10px; }
+  .editable-block h3::before { content: "✎"; color: var(--accent); }
+  .editable-block p.hint { color: var(--text-muted); font-size: 13px; margin: 0 0 16px; }
+  .toggle-row { display: grid; grid-template-columns: 32px 1fr 2fr 80px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
+  .toggle-row:last-child { border-bottom: 0; }
+  .toggle-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  .toggle-row input[type=text] { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 10px; color: var(--text); font-family: var(--sans); font-size: 13px; width: 100%; }
+  .toggle-row input[type=text]:focus { outline: 0; border-color: var(--accent); }
+  .toggle-row .priority { font-family: var(--mono); font-size: 11px; color: var(--text-dim); text-align: center; }
+  .toggle-row .priority.P0 { color: var(--accent); }
+  .toggle-row .priority.P1 { color: var(--warn); }
+  .toggle-row .priority.P2 { color: var(--text-muted); }
+  .toggle-row.disabled { opacity: 0.45; }
+  .editable-block .actions { display: flex; gap: 12px; margin-top: 20px; align-items: center; }
+  button.primary { background: var(--accent); color: #1a1a1a; border: 0; padding: 10px 18px; border-radius: var(--radius-sm); font-weight: 600; font-size: 14px; cursor: pointer; font-family: var(--sans); }
+  button.primary:hover { background: var(--accent-soft); }
+  button.ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); padding: 10px 18px; border-radius: var(--radius-sm); font-weight: 500; font-size: 14px; cursor: pointer; font-family: var(--sans); }
+  button.ghost:hover { color: var(--text); border-color: var(--text-dim); }
+  .output { margin-top: 20px; }
+  .output textarea { width: 100%; min-height: 220px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; color: var(--text); font-family: var(--mono); font-size: 12px; line-height: 1.6; resize: vertical; }
+  .output textarea:focus { outline: 0; border-color: var(--accent); }
+
+  nav.toc { position: sticky; top: 0; background: var(--bg); padding: 12px 0; margin: -12px 0 24px; border-bottom: 1px solid var(--border); z-index: 10; display: flex; gap: 6px; flex-wrap: wrap; }
+  nav.toc a { font-size: 12px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 100px; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+  nav.toc a:hover { color: var(--accent); border-color: var(--accent); }
+
+  .callout { padding: 16px 20px; border-radius: var(--radius); border-left: 3px solid var(--accent); background: var(--accent-bg); margin: 16px 0; font-size: 14px; color: var(--text); }
+  .callout strong { color: var(--accent-soft); }
+  .callout.warn { border-left-color: var(--warn); background: rgba(224, 179, 74, 0.08); }
+  .callout.warn strong { color: var(--warn); }
+  .callout.risk { border-left-color: var(--danger); background: rgba(217, 106, 106, 0.08); }
+  .callout.risk strong { color: var(--danger); }
+
+  .quote { border-left: 2px solid var(--border); padding: 4px 0 4px 16px; color: var(--text-muted); font-style: italic; margin: 12px 0; }
+  .quote cite { display: block; color: var(--text-dim); font-style: normal; font-size: 12px; margin-top: 6px; }
+
+  .phase { display: grid; grid-template-columns: 80px 1fr; gap: 20px; padding: 24px 0; border-bottom: 1px solid var(--border-soft); }
+  .phase:last-child { border-bottom: 0; }
+  .phase .label { color: var(--accent); font-family: var(--mono); font-size: 13px; font-weight: 600; padding-top: 2px; }
+  .phase h3 { margin-top: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .phase ul { margin: 8px 0 12px; padding-left: 18px; color: var(--text); }
+  .phase ul li { margin: 4px 0; }
+  .phase .checkpoint { background: rgba(127, 191, 123, 0.08); border-left: 2px solid var(--success); padding: 8px 14px; margin-top: 10px; font-size: 13px; color: var(--text-muted); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+  .phase .checkpoint strong { color: var(--success); }
+
+  .persona-chip { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-right: 4px; }
+  .persona-chip.sponsor { background: rgba(196, 107, 217, 0.15); color: var(--sponsor); }
+  .persona-chip.investor { background: rgba(91, 155, 213, 0.15); color: var(--investor); }
+  .persona-chip.broker { background: rgba(124, 179, 66, 0.15); color: var(--broker); }
+  .persona-chip.lender { background: rgba(224, 168, 52, 0.15); color: var(--lender); }
+  .persona-chip.attorney { background: rgba(126, 87, 194, 0.15); color: var(--attorney); }
+  .persona-chip.title { background: rgba(38, 166, 154, 0.15); color: var(--title); }
+
+  hr { border: 0; border-top: 1px solid var(--border); margin: 48px 0; }
+
+  footer { color: var(--text-dim); font-size: 12px; padding-top: 32px; border-top: 1px solid var(--border); text-align: center; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="eyebrow">Plan · 2026-05-24 · Status: Approved with Revisions · v2 (Pending Execution)</div>
+  <h1>Real Estate Deal Ecosystem — Vertical-Slice Prototype</h1>
+  <p class="lede">Discovery → design → build, scaffolded as one arc. One canonical apartment-syndication deal followed through 7 lifecycle stages plus 2 parallel surfaces, viewed primarily through the Sponsor/GP's eyes, with named AI teammates at each stage.</p>
+  <div class="meta">
+    <span><strong>Owner</strong> · Donovan Pledoux</span>
+    <span><strong>Workspace</strong> · <code>C:\AI Projects\real-estate-deal-ecosystem</code></span>
+    <span><strong>Audience</strong> · User + 3–5 friendly syndicators (validation)</span>
+    <span><strong>Stack</strong> · React + Vite + TanStack + TS + Zod + Tailwind v4 + shadcn/ui + MSW</span>
+    <span><strong>Cadence</strong> · ~4–6 weeks discovery+design, then AI-coded build per stage</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#context">Context</a>
+  <a href="#goals">Goals</a>
+  <a href="#scope">Confirmed scope</a>
+  <a href="#risks">Risks</a>
+  <a href="#phasemap">Phase map</a>
+  <a href="#phases">Phases</a>
+  <a href="#files">Critical files</a>
+  <a href="#deferred">Open questions</a>
+  <a href="#tweak">Tweak the plan</a>
+  <a href="#verify">Verification</a>
+  <a href="#scope-not">Not in scope</a>
+  <a href="#next">Next session</a>
+</nav>
+
+<!-- ============================================================ -->
+<section id="context">
+  <h2><span class="num">01</span> Context</h2>
+  <p class="section-lede">Why this work, why now.</p>
+
+  <div class="card">
+    <p><strong>Today's reality.</strong> The team-OS foundation is in place — 5 personas defined (Investor, Broker, Lender, Attorney, Title), 5-stage lifecycle documented (Sourcing → LOI → DD → Closing → Asset Mgmt), React+Vite+TanStack+shadcn stack locked, MCPs installed (refero, shadcn, playwright, chrome-devtools, github). But <strong>zero feature work has been done</strong>: no PRDs, no RFCs, no mockups, no React code.</p>
+    <p><strong>The destination.</strong> A clickable React+Vite prototype of one canonical apartment-syndication deal moving through <strong>7 sequential stages</strong> (Sourcing → Underwriting → LOI/Offer → DD → Closing → Asset Mgmt → Exit) and <strong>2 parallel surfaces</strong> (Capital Raise during LOI+DD; Investor Portal persistent from LP commitment onward). Primary lens: Sponsor/GP. Named AI teammates assist at each stage. Polished enough for a friendly syndicator to walk end-to-end.</p>
+    <p><strong>The gap.</strong> The user (an active syndicator with ~40–50 deals in archive, sunbelt focus, standardized "SDA v2.8" underwriting model, JV/co-investor structures) wants to consolidate the SaaS stack syndicators piece together — Dropbox + Monday + SyndicationPro + Excel + Jotform + DocuSign + Yardi — into one AI-native ecosystem usable by humans <em>and</em> AI agents. The repo has all the scaffolding; nothing has been built on it yet. This plan covers the full arc: discovery → PRDs → RFCs → design system → mockups → React build.</p>
+  </div>
+
+  <div class="quote">
+    "Plans matter. PRDs matter. Spec matters. Even as these models get more intelligent, you still feel like that's a really important part of the process."
+    <cite>— Thariq Shihipar, why-claude-code-engineer-uses-html-instead-of-markdown-plans</cite>
+  </div>
+
+  <div class="callout">
+    <strong>Sponsor/GP joins as a 6th persona.</strong> The existing persona doc lists Sponsor/GP as a sub-persona of "Investor" but says v1 targets Sponsor specifically — a confusing collapse. Phase 2 promotes Sponsor to first-class persona with own color/JTBD, reframes "Investor" as "LP Investor," and redesigns the visibility matrix end-to-end (Sponsor sees data — LP commitments, capital raise progress, sponsor-internal underwriting — that no current persona has access to).
+  </div>
+
+  <div class="callout warn">
+    <strong>Revisions in v2 (2026-05-24):</strong>
+    <ol style="margin: 8px 0 0; padding-left: 22px;">
+      <li><strong>P3 expanded with input-variability caveat</strong> — real broker OMs, T-12s, and rent rolls vary dramatically. Canonical deal must include 2–3 format samples. Input normalization becomes a first-class PRD feature in P4.</li>
+      <li><strong>P6 design direction sharpened</strong> — refero MCP is the PRIMARY inspiration source (not just Anthropic). Subtle homage to <a href="https://www.wildoakcapital.com">Wild Oak Capital</a> (user's primary syndicator contact + earliest potential customer/promoter; also a recurring JV partner across deals in the archive — Eric Nelson, Shane Brooks names appear repeatedly) considered IF it doesn't compromise the design system. Design system stands on its own first; homage is icing.</li>
+      <li><strong>P8.5 SKIPPED</strong> — no live syndicator calls during discovery. Deferred-validation risk logged in master PRD (P4). Wild Oak founder named as natural <em>post-build</em> first validator.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="goals">
+  <h2><span class="num">02</span> Goals &amp; success criteria</h2>
+  <p class="section-lede">What "done" looks like for this plan's implementation.</p>
+
+  <ul class="checklist">
+    <li><strong>Persona + lifecycle docs reconciled</strong> — Sponsor/GP added as first-class 6th persona; stage taxonomy validated against archive evidence.</li>
+    <li><strong>Canonical deal exists</strong> — every PRD, mockup, RFC, and mock-data fixture references the same named deal.</li>
+    <li><strong>Master PRD approved</strong> — independent reviewer signs off; magic-moment screen identified.</li>
+    <li><strong>Data model + integration boundaries RFC approved</strong> — state shape locked before any React code.</li>
+    <li><strong>Design system v1 lives in design-system.html</strong> — 6 persona accents, layout primitives, persona switcher pattern; validated by the DD mockup.</li>
+    <li><strong>DD stage clickable</strong> — first React stage shipped, all 6 personas toggle-able, AI DD Agent demoable.</li>
+    <li><strong>Full vertical slice clickable</strong> — friendly syndicator can walk the canonical deal sourcing → exit, switch personas at any stage, see AI teammates' output throughout.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="scope">
+  <h2><span class="num">03</span> Confirmed scope (locked-in from discovery dialogue)</h2>
+  <p class="section-lede">Decisions made before this plan was approved. Anything not listed here is open and resolves in its phase.</p>
+
+  <table>
+    <tr><th>Decision</th><th>Value</th></tr>
+    <tr><td><strong>Prototype shape</strong></td><td>Vertical slice — ONE realistic deal followed through all stages</td></tr>
+    <tr><td><strong>Primary lens</strong></td><td><span class="persona-chip sponsor">SPONSOR/GP</span> as protagonist; other personas appear in context</td></tr>
+    <tr><td><strong>Personas</strong></td><td>6 total: <span class="persona-chip sponsor">SPONSOR/GP</span> (NEW, 6th) + <span class="persona-chip investor">LP INVESTOR</span> (reframed) + <span class="persona-chip broker">BROKER</span> + <span class="persona-chip lender">LENDER</span> + <span class="persona-chip attorney">ATTORNEY</span> + <span class="persona-chip title">TITLE</span></td></tr>
+    <tr><td><strong>Stage model (hypothesis)</strong></td><td>7 sequential (Sourcing → Underwriting → LOI/Offer → DD → Closing → Asset Mgmt → Exit) + 2 parallel surfaces (Capital Raise during LOI+DD; Investor Portal persistent). <span class="tag risk">VALIDATE</span> against Dropbox folder taxonomy in Phase 1a.</td></tr>
+    <tr><td><strong>AI paradigm</strong></td><td>Named AI teammates per stage (Underwriter Agent, DD Agent, Capital Raise Agent, LP Relations Agent, etc.) — produce work the human reviews</td></tr>
+    <tr><td><strong>Tools positioning</strong></td><td>Hybrid — REPLACE front-of-funnel (CRM, underwriting, DD vault, capital raise/PPM ops, LP portal); INTEGRATE back-of-house (Yardi/AppFolio, DocuSign, KYC, email/calendar)</td></tr>
+    <tr><td><strong>Audience</strong></td><td>User + 3–5 friendly syndicators for validation. Medium polish; real workflow fidelity &gt; pitch shine.</td></tr>
+    <tr><td><strong>Discovery inputs</strong></td><td>Claude research + user's iCloud archive + user's Dropbox archive + user's domain expertise. <em>No live interviews at discovery start; recommended insertion as Phase 8.5.</em></td></tr>
+    <tr><td><strong>Cadence</strong></td><td>Steady; ~4–6 weeks discovery+design before React code. AI-coded build is fast in principle but budgeted 2–3× to account for vertical-slice state coupling.</td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ -->
+<section id="risks">
+  <h2><span class="num">04</span> Risks &amp; assumptions to validate during discovery</h2>
+  <p class="section-lede">The five highest-leverage uncertainties. Each has a mitigation tied to a specific phase.</p>
+
+  <table>
+    <tr><th>Risk / assumption</th><th>Why it matters</th><th>Mitigation phase</th></tr>
+    <tr>
+      <td><strong>7+2 stage model is hypothesis, not evidence.</strong></td>
+      <td>User's Dropbox numbers folders to (8): <code>(1) OM</code>, <code>(2) Financials</code>, <code>(3) Debt</code>, <code>5) Lender_Financing</code>, <code>6) Lending</code>, <code>8) Title Company_Closing</code>. Financials/Debt/Lending may deserve first-class workstream treatment.</td>
+      <td><span class="tag new">Phase 1a</span> before Phase 2 locks taxonomy</td>
+    </tr>
+    <tr>
+      <td><strong>Persona visibility matrix needs REDESIGN, not just update.</strong></td>
+      <td>Sponsor sees data no other persona has: LP commitments, capital raise progress, sponsor-internal underwriting. Adding a row isn't enough.</td>
+      <td><span class="tag new">Phase 2</span> — full matrix redesign + LP/Sponsor surface-split decision</td>
+    </tr>
+    <tr>
+      <td><strong>"AI-coded so build is fast" is the most dangerous assumption.</strong></td>
+      <td>6 personas × 7 stages × 2 surfaces × shared deal state = high coupling. AI codegen velocity collapses when state shape changes mid-build.</td>
+      <td><span class="tag new">Phase 5</span> RFC locks data model before any code; budget 2–3× in Phase 10</td>
+    </tr>
+    <tr>
+      <td><strong>Skipping live syndicator interviews defers validation risk.</strong></td>
+      <td>4–6 weeks designing against the user's mental model alone is a known failure mode in multi-persona products.</td>
+      <td><span class="tag recommended">Phase 8.5</span> (recommended) — 2 60-min calls between master PRD &amp; deep PRDs</td>
+    </tr>
+    <tr>
+      <td><strong>Hybrid front/back-of-house positioning is unvalidated.</strong></td>
+      <td>Syndicators on Juniper Square / Cash Flow Portal may resent surface replacement. Lock-in evidence lives in the archive.</td>
+      <td><span class="tag new">Phase 1a</span> — note tool-export/template presence in archive mining</td>
+    </tr>
+    <tr>
+      <td><strong>Broker input format variability (added v2).</strong></td>
+      <td>Real OMs, T-12s, and rent rolls aren't standardized. Different brokers ship different formats, quality levels, completeness. If PRDs assume one ideal input, real-world intake breaks.</td>
+      <td><span class="tag new">Phase 3</span> attaches 2–3 format samples to canonical deal; <span class="tag new">Phase 4</span> master PRD treats input normalization as first-class feature; <span class="tag new">Phase 8c</span> Underwriter Agent owns the normalization layer</td>
+    </tr>
+    <tr>
+      <td><strong>Deferred syndicator validation (added v2 — P8.5 skip).</strong></td>
+      <td>4–6 weeks designing against user's mental model alone without external syndicator input. Real failure mode in multi-persona products.</td>
+      <td><span class="tag new">Master PRD</span> documents risk; Wild Oak Capital founder scheduled as first validator once <span class="tag new">P10 stage 1</span> (DD) is clickable; ongoing iteration based on his feedback</td>
+    </tr>
+  </table>
+</section>
+
+<!-- ============================================================ -->
+<section id="phasemap">
+  <h2><span class="num">05</span> Phase map</h2>
+  <p class="section-lede">Dependency view. Parallel work is grouped; arrows are blockers.</p>
+
+  <pre>Phase 1 (parallel: 1a + 1b + 1c)
+   ↓
+Phase 2 (foundation reconcile — depends on 1a)
+   ↓
+Phase 3 (canonical deal definition)
+   ↓
+Phase 4 (master PRD + thin stage briefs + magic-moment identification)
+   ↓
+Phase 5 ───┬─── Phase 6 (parallel after Phase 4)
+            ↓
+       Phase 7 (DD mockup → token validation)
+            ↓
+   Phase 8 (parallel: 8a + 8b + 8c)
+            ↓
+       Phase 8.5 (syndicator validation calls)  [RECOMMENDED]
+            ↓
+       Phase 9 (per-stage PRDs E2 + remaining mockups H2, just-in-time)
+            ↓
+       Phase 10 (React build, stage-by-stage, with QA gates)</pre>
+</section>
+
+<!-- ============================================================ -->
+<section id="phases">
+  <h2><span class="num">06</span> Phases</h2>
+  <p class="section-lede">Each phase has a Goal, Inputs, Outputs, Agent/Skill, and a green <strong>Checkpoint</strong> (the verifiable signal the phase succeeded).</p>
+
+  <div class="phase">
+    <div class="label">P1</div>
+    <div>
+      <h3>Evidence gathering <span class="tag parallel">PARALLEL: 1a + 1b + 1c</span></h3>
+      <p><strong>Goal:</strong> Replace hypotheses with archive + market evidence. Three parallel tracks, no inter-dependencies.</p>
+
+      <h4>1a — Archive mining</h4>
+      <ul>
+        <li><strong>Agent:</strong> <code>researcher</code></li>
+        <li><strong>Action:</strong> Mine iCloud + Dropbox archives for per-stage artifact shapes; decode Dropbox numbered folder taxonomy <code>(1)..(8)</code>; note tool-export presence (Yardi exports? Juniper Square templates?) for hybrid-positioning evidence.</li>
+        <li><strong>Output:</strong> <code>docs/domain/artifacts-by-stage.md</code> — artifact inventory with sample-file references, stage-by-stage.</li>
+      </ul>
+
+      <h4>1b — SDA v2.8 anatomy</h4>
+      <ul>
+        <li><strong>Agent:</strong> <code>researcher</code></li>
+        <li><strong>Action:</strong> Structural read of one SDA v2.8 file: sheet names, inputs, outputs, derived fields, key assumptions, assumption-toggle UX.</li>
+        <li><strong>Output:</strong> <code>product/strategy/sda-v28-anatomy.md</code> — informs the Underwriter Agent's I/O spec later.</li>
+      </ul>
+
+      <h4>1c — Lightweight competitive map</h4>
+      <ul>
+        <li><strong>Agent:</strong> <code>researcher</code></li>
+        <li><strong>Action:</strong> 1 paragraph per competitor: SyndicationPro, Juniper Square, Cash Flow Portal, InvestNext, RealPage, AppFolio Investment Mgmt, Yardi, Backflip, Bridge, DealCheck, Groundbreaker, Agora, Covercy. Place each on 2-axis grid (front/back-of-house × point/platform).</li>
+        <li><strong>Output:</strong> <code>docs/research/competitive-map.md</code></li>
+      </ul>
+
+      <div class="checkpoint"><strong>Checkpoint:</strong> Stage taxonomy hypothesis confirmed or revised from real folder evidence; SDA's I/O documented; competitive map exists with 12+ tools placed on the grid.</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P2</div>
+    <div>
+      <h3>Foundation alignment <span class="tag new">depends on 1a</span></h3>
+      <p><strong>Goal:</strong> Reconcile persona + lifecycle docs against Phase 1a evidence.</p>
+      <ul>
+        <li><strong>Agent:</strong> <code>product-manager</code> (drafts) + <code>designer</code> (Sponsor accent color) + <code>reviewer</code> (critique)</li>
+        <li><strong>Skill:</strong> <code>persona-empathy</code>, <code>domain-real-estate</code></li>
+        <li><strong>Outputs:</strong>
+          <ul>
+            <li><code>docs/domain/personas.md</code> — UPDATED. Sponsor/GP promoted to first-class persona; "Investor" reframed as "LP Investor"; visibility matrix REDESIGNED (not just updated).</li>
+            <li><code>docs/domain/deal-lifecycle.md</code> — UPDATED. Stage taxonomy reflects Phase 1a evidence.</li>
+            <li>Documented decision: LP/Sponsor surface split — one product with deep role-gating, or two surfaces?</li>
+          </ul>
+        </li>
+      </ul>
+      <div class="checkpoint"><strong>Checkpoint:</strong> <code>personas.md</code> alone answers "what does Sponsor see during DD that no one else sees?"</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P3</div>
+    <div>
+      <h3>Canonical deal definition <span class="tag new">NEW</span></h3>
+      <p><strong>Goal:</strong> Define THE deal every PRD / mockup / RFC / fixture references. Prevents artifact drift.</p>
+      <ul>
+        <li><strong>Agent:</strong> <code>product-manager</code></li>
+        <li><strong>Skill:</strong> <code>mock-data-real-estate</code></li>
+        <li><strong>Output:</strong> <code>product/strategy/canonical-deal.md</code> (1 page): property name, MSA, asset class, unit count, year built, condition; sponsor entity + GP team + JV structure; capital stack (senior debt + pref equity + common equity); pricing + timeline; named broker/lender/attorney/title firms; roster of 3–5 named LPs with check sizes.</li>
+      </ul>
+      <div class="callout warn" style="margin: 12px 0;">
+        <strong>Input variability caveat (v2):</strong> Real broker OMs, T-12s, and rent rolls vary dramatically — different formats, quality levels, completeness. Canonical deal spec must include <strong>2–3 input-format samples</strong> (e.g., Capstone-style polished OM, Marcus &amp; Millichap-style summary, broker-direct PDF dump from the "Dropbox File Dump" pattern in the archive) so downstream PRDs treat <strong>input normalization as a first-class problem</strong>, not an afterthought. The Underwriter Agent's first job (P8c) is normalizing whatever the broker sends into the SDA's expected shape.
+      </div>
+      <div class="checkpoint"><strong>Checkpoint:</strong> Every subsequent artifact references the deal by name. Reviewer sanity-checks numbers against industry norms. <strong>Input-format samples attached</strong> to the canonical deal spec.</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P4</div>
+    <div>
+      <h3>Master PRD + thin stage briefs + magic moment</h3>
+      <p><strong>Goal:</strong> One umbrella PRD. Thin briefs (1–2 pp each) for every stage + surface. Identify the magic moment.</p>
+      <ul>
+        <li><strong>Agent:</strong> <code>product-manager</code> (drafts) + <code>reviewer</code> (critique)</li>
+        <li><strong>Skill:</strong> <code>prd-writer</code>, <code>persona-empathy</code></li>
+        <li><strong>Outputs:</strong>
+          <ul>
+            <li><code>product/PRDs/vertical-slice-prototype-prd.md</code> — master PRD (persona scoring, success criteria, scope boundaries, canonical deal as running example, <strong>input normalization as a first-class feature</strong> per P3 caveat, <strong>deferred-validation risk</strong> per P8.5 skip)</li>
+            <li><code>product/PRDs/{stage}/brief.md</code> — 1–2 pp per stage and surface (sourcing, underwriting, LOI, DD, closing, AM, exit, capital raise, investor portal)</li>
+            <li><code>product/strategy/magic-moment.md</code> — the single screen that makes a friendly syndicator say "I want this." Likely candidates: DD multi-persona doc vault with AI summarization, or live capital-raise progress with LP commitments arriving.</li>
+          </ul>
+        </li>
+      </ul>
+      <div class="checkpoint"><strong>Checkpoint:</strong> Reviewer signs off on master PRD; magic-moment screen identified.</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P5</div>
+    <div>
+      <h3>Data model + integration boundaries RFC <span class="tag parallel">parallel with P6</span></h3>
+      <p><strong>Goal:</strong> Lock data shape and integration approach before any code.</p>
+      <ul>
+        <li><strong>Agent:</strong> <code>architect</code> (drafts) + <code>reviewer</code> (critique)</li>
+        <li><strong>Outputs:</strong>
+          <ul>
+            <li><code>engineering/rfcs/data-model-rfc.md</code> — entities (Deal, Property, Party, Document, Task, Capital Commitment, AI Agent Action), relationships, persona/role gating</li>
+            <li><code>engineering/rfcs/integration-boundaries-rfc.md</code> — for each integrated tool (Yardi, AppFolio, DocuSign, KYC, email/calendar): what shape — read-only mirror, webhook, bi-directional sync? Even MSW-mocked, decide now to avoid rework.</li>
+          </ul>
+        </li>
+      </ul>
+      <div class="checkpoint"><strong>Checkpoint:</strong> Data model can answer "show me LP Sarah's view of the canonical deal's capital raise."</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P6</div>
+    <div>
+      <h3>Design system seeds <span class="tag parallel">parallel with P5</span></h3>
+      <p><strong>Goal:</strong> Tokens, type, spacing, layout primitives — one self-contained source of truth.</p>
+      <ul>
+        <li><strong>Agent:</strong> <code>designer</code></li>
+        <li><strong>Skill:</strong> <code>design-system-html</code></li>
+        <li><strong>Inspiration sources (v2 direction):</strong>
+          <ul>
+            <li><strong>refero MCP — PRIMARY inspiration source.</strong> Use it heavily: pull style references, color palettes, screen examples across SaaS categories (finance dashboards, document collaboration, multi-tenant portals). Anthropic-style is ONE reference, not the destination. Trust the designer's expertise on synthesis.</li>
+            <li><strong>Wild Oak Capital</strong> — <a href="https://www.wildoakcapital.com">wildoakcapital.com</a>. User's primary syndicator contact and earliest potential customer/promoter (also a recurring JV partner across deals in the archive). Designer fetches the site and evaluates: is there a subtle homage opportunity (color cue, photography mood, type pairing) that would feel native to a Wild Oak-adjacent operator? <strong>Hard rule: the design system must stand on its own first. Wild Oak homage is icing, never foundation. If forced to choose between design-system coherence and homage, coherence wins.</strong></li>
+          </ul>
+        </li>
+        <li><strong>Output:</strong> <code>design/design-system.html</code> — tokens (6 persona accents inc. NEW Sponsor color, type, spacing, motion), layout primitives (deal page chrome, stage indicator strip, multi-pane shell, persona switcher).</li>
+      </ul>
+      <div class="checkpoint"><strong>Checkpoint:</strong> Open <code>design-system.html</code> in a browser; every token is visible + labeled. Designer can articulate WHICH refero references shaped which tokens and WHETHER any Wild Oak homage was incorporated (with rationale). Validated for real in P7.</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P7</div>
+    <div>
+      <h3>DD stage mockup → token validation (H1)</h3>
+      <p><strong>Goal:</strong> First clickable mockup. Validates the design system in practice; informs engineering plan.</p>
+      <p><strong>Why DD first:</strong> highest friction (per deal-lifecycle.md), most personas active simultaneously, biggest differentiation, likely magic-moment carrier.</p>
+      <ul>
+        <li><strong>Agent:</strong> <code>designer</code></li>
+        <li><strong>Output:</strong> <code>design/mockups/dd-stage.html</code> — clickable HTML mockup of DD from <span class="persona-chip sponsor">SPONSOR</span> lens, with collapsing panels for <span class="persona-chip lender">LENDER</span> / <span class="persona-chip attorney">ATTORNEY</span> / <span class="persona-chip title">TITLE</span> / <span class="persona-chip broker">BROKER</span> views.</li>
+      </ul>
+      <div class="checkpoint"><strong>Checkpoint:</strong> User clicks through. Design system updated with any tokens that needed revision.</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P8</div>
+    <div>
+      <h3>Specification finalization <span class="tag parallel">PARALLEL: 8a + 8b + 8c</span></h3>
+      <p><strong>Goal:</strong> Three parallel tracks that depend on master PRD + DD mockup + RFC.</p>
+
+      <h4>8a — Engineering plan</h4>
+      <ul>
+        <li><strong>Agent:</strong> <code>architect</code></li>
+        <li><strong>Output:</strong> <code>engineering/plans/vertical-slice-engineering-plan.md</code> — numbered React/TanStack tasks. DD stage detailed; remaining stages templated. Scaffolds <code>prototype/</code> dir, MSW, design-system imports, persona switcher.</li>
+      </ul>
+
+      <h4>8b — Deep competitor dives</h4>
+      <ul>
+        <li><strong>Agent:</strong> <code>researcher</code></li>
+        <li><strong>Action:</strong> Only the 3–4 whose surfaces directly compete with our PRD scope (selected from Phase 1c map).</li>
+        <li><strong>Output:</strong> <code>docs/research/{competitor}-brief.md</code> per deep dive.</li>
+      </ul>
+
+      <h4>8c — AI agent catalog</h4>
+      <ul>
+        <li><strong>Agent:</strong> <code>product-manager</code> + <code>architect</code></li>
+        <li><strong>Output:</strong> <code>product/strategy/ai-agent-catalog.md</code> — named teammates per stage: name, inputs, outputs, decision boundaries, human review checkpoints.</li>
+      </ul>
+
+      <div class="checkpoint"><strong>Checkpoint:</strong> Engineering plan ready to execute; AI agent catalog ready to inform P9 deep PRDs.</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P8.5</div>
+    <div>
+      <h3>Friendly syndicator validation calls <span class="tag risk">SKIPPED in v2 — risk deferred</span></h3>
+      <p><strong>Status (v2):</strong> User opted to skip live syndicator calls during discovery. Validation deferred to <strong>post-build</strong> phase. <strong>Wild Oak Capital founder</strong> identified as the natural first validator and earliest promoter — he's the user's primary syndicator contact and a recurring JV partner across many deals in the archive (Eric Nelson, Shane Brooks names appear repeatedly under <code>Lending/</code> and <code>Capital/</code> folders).</p>
+      <p><strong>Required follow-through:</strong> P4 master PRD MUST document the deferred-validation risk explicitly. After P10 ships the DD stage (or earlier if the magic-moment screen is demoable), schedule a Wild Oak founder walkthrough as the first validation gate.</p>
+      <p><strong>Original goal (kept for reference if reactivated):</strong> 2 60-min calls with friendly syndicators before locking deep PRDs. Validates scope, magic moment, AI agent design, hybrid positioning.</p>
+      <div class="checkpoint"><strong>Checkpoint (v2):</strong> Deferred-validation risk is the FIRST entry in master PRD's risks section. Wild Oak walkthrough scheduling triggered when DD stage (P10 stage 1) is clickable.</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P9</div>
+    <div>
+      <h3>Per-stage deep PRDs + remaining mockups (just-in-time)</h3>
+      <p><strong>Goal:</strong> Per stage, draft deep PRD + mockup just before that stage's React build. Avoids the "10 PRDs at once" trap.</p>
+      <ul>
+        <li><strong>Cadence:</strong> One stage's PRD + mockup pair per iteration, in P10 build order.</li>
+        <li><strong>Agents:</strong> <code>product-manager</code> (PRD), <code>designer</code> (mockup), <code>reviewer</code> (critique each)</li>
+        <li><strong>Skills:</strong> <code>prd-writer</code>, <code>persona-empathy</code>, <code>mock-data-real-estate</code></li>
+        <li><strong>Outputs per stage:</strong> <code>product/PRDs/{stage}/{stage}-prd.md</code> + <code>design/mockups/{stage}.html</code></li>
+      </ul>
+      <div class="checkpoint"><strong>Checkpoint per stage:</strong> PRD + mockup pair approved before that stage's React build begins.</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P10</div>
+    <div>
+      <h3>React build — stage-by-stage with QA gates</h3>
+      <p><strong>Goal:</strong> Ship one fully clickable stage per iteration, NOT "all stages with placeholders."</p>
+      <p><strong>Sequencing — by friction value, NOT lifecycle order:</strong></p>
+      <table>
+        <tr><th>Order</th><th>Stage / Surface</th><th>Why this order</th></tr>
+        <tr><td class="center mono">0</td><td>Scaffold + chrome</td><td><code>prototype/</code>, Vite, MSW, design system, deal page shell, persona switcher, stage indicator (week 1)</td></tr>
+        <tr><td class="center mono">1</td><td>DD</td><td>Highest friction; biggest product value; most personas active; likely magic-moment carrier</td></tr>
+        <tr><td class="center mono">2</td><td>Underwriting</td><td>The SDA replacement — user's daily-tool wedge; Underwriter Agent gets first deep build</td></tr>
+        <tr><td class="center mono">3</td><td>Capital Raise surface</td><td>Key differentiator vs. Juniper Square / SyndicationPro; ties into Investor Portal</td></tr>
+        <tr><td class="center mono">4</td><td>Closing</td><td>Multi-persona coordination peak; closing checklist as canonical view</td></tr>
+        <tr><td class="center mono">5</td><td>Sourcing + LOI</td><td>Earlier in lifecycle but lower per-stage product value than above</td></tr>
+        <tr><td class="center mono">6</td><td>Asset Management + Exit</td><td>Later in lifecycle; partially covered by Yardi/AppFolio integration; build the deltas</td></tr>
+        <tr><td class="center mono">n</td><td>Investor Portal</td><td>Persistent surface; stubbed in P0, grown each iteration from Capital Raise onward</td></tr>
+      </table>
+      <p><strong>Per-stage cycle:</strong></p>
+      <ol>
+        <li>Confirm P9 PRD + mockup approved</li>
+        <li><code>frontend-engineer</code> builds against engineering plan</li>
+        <li><code>qa-tester</code> verifies in browser (Playwright + Chrome DevTools MCPs) — golden path, edge cases, multi-persona view checks</li>
+        <li><code>reviewer</code> does correctness pass on the diff</li>
+        <li>Demo to user; iterate</li>
+        <li>Update <code>feature-index.yaml</code> linking PRD → RFC → plan → built feature</li>
+        <li>Next stage</li>
+      </ol>
+      <div class="checkpoint"><strong>Checkpoint per stage:</strong> Stage is clickable end-to-end in dev server; all personas toggle coherently; AI agent UX demoable. <br><strong>Final checkpoint:</strong> Friendly syndicator can walk canonical deal sourcing → exit, switch personas anywhere, see AI teammate output throughout.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="files">
+  <h2><span class="num">07</span> Critical files (created / modified)</h2>
+  <p class="section-lede">Where each artifact lands. New files in coral; updates in plain text.</p>
+
+  <table>
+    <tr><th>File</th><th>Action</th><th>Phase</th></tr>
+    <tr><td><code>docs/domain/personas.md</code></td><td>UPDATE (add Sponsor, redesign matrix)</td><td>P2</td></tr>
+    <tr><td><code>docs/domain/deal-lifecycle.md</code></td><td>UPDATE (validate/revise 7+2 model)</td><td>P2</td></tr>
+    <tr><td class="mono">docs/domain/artifacts-by-stage.md</td><td><span class="tag new">NEW</span></td><td>P1a</td></tr>
+    <tr><td class="mono">product/strategy/sda-v28-anatomy.md</td><td><span class="tag new">NEW</span></td><td>P1b</td></tr>
+    <tr><td class="mono">product/strategy/canonical-deal.md</td><td><span class="tag new">NEW</span></td><td>P3</td></tr>
+    <tr><td class="mono">product/strategy/magic-moment.md</td><td><span class="tag new">NEW</span></td><td>P4</td></tr>
+    <tr><td class="mono">product/strategy/ai-agent-catalog.md</td><td><span class="tag new">NEW</span></td><td>P8c</td></tr>
+    <tr><td class="mono">product/PRDs/vertical-slice-prototype-prd.md</td><td><span class="tag new">NEW</span> (master)</td><td>P4</td></tr>
+    <tr><td class="mono">product/PRDs/{stage}/brief.md</td><td><span class="tag new">NEW</span> per stage / surface</td><td>P4</td></tr>
+    <tr><td class="mono">product/PRDs/{stage}/{stage}-prd.md</td><td><span class="tag new">NEW</span> per stage (JIT)</td><td>P9</td></tr>
+    <tr><td class="mono">product/customers/synthesis.md</td><td><span class="tag new">NEW</span> (if P8.5 runs)</td><td>P8.5</td></tr>
+    <tr><td class="mono">engineering/rfcs/data-model-rfc.md</td><td><span class="tag new">NEW</span></td><td>P5</td></tr>
+    <tr><td class="mono">engineering/rfcs/integration-boundaries-rfc.md</td><td><span class="tag new">NEW</span></td><td>P5</td></tr>
+    <tr><td class="mono">engineering/plans/vertical-slice-engineering-plan.md</td><td><span class="tag new">NEW</span></td><td>P8a</td></tr>
+    <tr><td class="mono">design/design-system.html</td><td><span class="tag new">NEW</span></td><td>P6</td></tr>
+    <tr><td class="mono">design/mockups/{stage}.html</td><td><span class="tag new">NEW</span> per stage (DD first)</td><td>P7, P9</td></tr>
+    <tr><td class="mono">docs/research/competitive-map.md</td><td><span class="tag new">NEW</span></td><td>P1c</td></tr>
+    <tr><td class="mono">docs/research/{competitor}-brief.md</td><td><span class="tag new">NEW</span> per deep dive (3–4)</td><td>P8b</td></tr>
+    <tr><td class="mono">docs/transcripts/{date}-syndicator-{name}.md</td><td><span class="tag new">NEW</span> per call (if P8.5)</td><td>P8.5</td></tr>
+    <tr><td><code>feature-index.yaml</code></td><td>UPDATE (register vertical-slice + per-stage PRDs)</td><td>P4, P10</td></tr>
+    <tr><td class="mono">prototype/</td><td><span class="tag new">NEW</span> (entire React app scaffold)</td><td>P10</td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ -->
+<section id="deferred">
+  <h2><span class="num">08</span> Open questions deferred to discovery</h2>
+  <p class="section-lede">Intentionally NOT resolved upfront. Each has the phase that resolves it.</p>
+
+  <ul class="checklist">
+    <li><strong>Sponsor/GP accent color</strong> — <code>designer</code> proposes 1–2 candidates in P2 that don't clash with the existing 5. (Placeholder used in this plan: magenta <code>#c46bd9</code>.)</li>
+    <li><strong>LP/Sponsor surface split</strong> — one product with deep role-gating, or two surfaces? Decided in P2 alongside matrix redesign.</li>
+    <li><strong>Capital raise legal structure</strong> — 506(b) vs 506(c) vs Reg A+ vs fund-of-deals. Affects investor portal complexity. P4 or P9.</li>
+    <li><strong>Specific named AI agents</strong> — names, scopes, decision boundaries. P8c.</li>
+    <li><strong>Brand voice / aesthetic direction</strong> — P6, with refero MCP as starting points.</li>
+    <li><strong>Live syndicator validation timing</strong> — <strong>P8.5 SKIPPED in v2.</strong> Wild Oak Capital founder is the natural first validator for post-build feedback (user's primary syndicator contact + recurring JV partner). Deferred-validation risk documented in master PRD. Wild Oak walkthrough scheduled when P10 stage 1 (DD) is clickable.</li>
+    <li><strong>"Magic moment" screen</strong> — identified in P4; pressure-tested in P7.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="tweak">
+  <h2><span class="num">09</span> Tweak the plan</h2>
+  <p class="section-lede">Uncheck phases you want to skip or defer; edit names/descriptions; then click <strong>Generate summary</strong> to get a markdown report you can paste back to revise the plan.</p>
+
+  <div class="editable-block">
+    <h3>Phases</h3>
+    <p class="hint">P0–P10 of the discovery → build arc. Optional phases default off.</p>
+    <div id="phases-list">
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on">
+        <input type="text" value="P1a — Archive mining (iCloud + Dropbox)">
+        <input type="text" value="researcher mines for per-stage artifact shapes; decodes folder taxonomy">
+        <div class="priority P0">P0</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on">
+        <input type="text" value="P1b — SDA v2.8 anatomy">
+        <input type="text" value="structural read of the underwriting model">
+        <div class="priority P0">P0</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on">
+        <input type="text" value="P1c — Lightweight competitive map (12 tools)">
+        <input type="text" value="1 paragraph each; 2-axis grid placement">
+        <div class="priority P0">P0</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on">
+        <input type="text" value="P2 — Foundation alignment (personas + lifecycle)">
+        <input type="text" value="promote Sponsor; redesign visibility matrix; reconcile stage taxonomy">
+        <div class="priority P0">P0</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on">
+        <input type="text" value="P3 — Canonical deal definition">
+        <input type="text" value="1-page spec of THE deal every artifact references">
+        <div class="priority P0">P0</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on">
+        <input type="text" value="P4 — Master PRD + stage briefs + magic moment">
+        <input type="text" value="umbrella PRD, 1-2pp briefs per stage, identify the wow screen">
+        <div class="priority P0">P0</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on">
+        <input type="text" value="P5 — Data model + integration boundaries RFC">
+        <input type="text" value="lock state shape and integration approach before code">
+        <div class="priority P0">P0</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on">
+        <input type="text" value="P6 — Design system seeds (design-system.html)">
+        <input type="text" value="tokens, primitives, 6 persona accents">
+        <div class="priority P0">P0</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on">
+        <input type="text" value="P7 — DD stage mockup (token validation)">
+        <input type="text" value="first clickable mockup; informs engineering plan">
+        <div class="priority P0">P0</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on">
+        <input type="text" value="P8a — Engineering plan">
+        <input type="text" value="numbered React/TanStack tasks; DD detailed, others templated">
+        <div class="priority P0">P0</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on">
+        <input type="text" value="P8b — Deep competitor dives (3-4 tools)">
+        <input type="text" value="only the ones whose surfaces directly compete with master PRD">
+        <div class="priority P1">P1</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on">
+        <input type="text" value="P8c — AI agent catalog">
+        <input type="text" value="named teammates per stage; I/O and decision boundaries">
+        <div class="priority P0">P0</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" data-default="off">
+        <input type="text" value="P8.5 — Friendly syndicator validation calls">
+        <input type="text" value="SKIPPED in v2 — Wild Oak founder is post-build first validator">
+        <div class="priority P1">P1</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on">
+        <input type="text" value="P9 — Per-stage deep PRDs + mockups (just-in-time)">
+        <input type="text" value="one stage's PRD + mockup per iteration, in build order">
+        <div class="priority P0">P0</div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" checked data-default="on">
+        <input type="text" value="P10 — React build (stage-by-stage, QA gates)">
+        <input type="text" value="DD first; then Underwriting; Capital Raise; Closing; Sourcing+LOI; AM+Exit">
+        <div class="priority P0">P0</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="generateSummary()">Generate summary →</button>
+      <button class="ghost" onclick="resetToggles()">Reset to defaults</button>
+    </div>
+    <div class="output">
+      <textarea id="summary-output" readonly placeholder="Click 'Generate summary' to produce a markdown report you can paste back into chat to revise the plan..."></textarea>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="verify">
+  <h2><span class="num">10</span> Verification</h2>
+  <p class="section-lede">Concrete signals that each major piece worked. End-to-end check at the bottom.</p>
+
+  <ul class="checklist">
+    <li><strong>After P2:</strong> <code>personas.md</code> alone answers "what does Sponsor see during DD that no one else sees?"</li>
+    <li><strong>After P3:</strong> Every subsequent artifact references the canonical deal by name.</li>
+    <li><strong>After P4:</strong> Master PRD reviewed; magic-moment screen identified and named.</li>
+    <li><strong>After P5+P6:</strong> RFC + <code>design-system.html</code> committed and reviewable.</li>
+    <li><strong>After P7:</strong> DD mockup opens in a browser and is clickable.</li>
+    <li><strong>After P8.5 (if run):</strong> 2 syndicator quotes baked into master PRD before deep PRDs lock.</li>
+    <li><strong>After P10 stage 1:</strong> DD stage clickable end-to-end in <code>prototype/</code> dev server with all 6 personas working.</li>
+    <li class="done"><strong>Final:</strong> Friendly syndicator walks the canonical deal sourcing → exit, switches personas at any stage, sees AI teammate output throughout.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="scope-not">
+  <h2><span class="num">11</span> What this plan deliberately does NOT cover</h2>
+  <p class="section-lede">Out of scope for the vertical-slice prototype. Documented so future sessions don't re-derive.</p>
+
+  <ul class="checklist">
+    <li>Pricing, packaging, monetization (separate strategy work after validation)</li>
+    <li>Backend / real auth / real persistence (everything is MSW-mocked)</li>
+    <li>Real third-party integrations (Yardi / AppFolio / DocuSign are mocked; integration <em>shape</em> specced in P5, not wired)</li>
+    <li>Multi-tenancy, real users, real LPs (canonical deal's "named LPs" are mock entities)</li>
+    <li>Marketing site, sales surfaces (the prototype IS the artifact)</li>
+    <li>Mobile-first design (desktop-first; responsive later if validation succeeds)</li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="next">
+  <h2><span class="num">12</span> Next session</h2>
+  <p class="section-lede">What to do once this plan ships.</p>
+
+  <div class="card">
+    <p><strong>Option A — Execute as written.</strong> Type: <code>/execute plans/2026-05-24-vertical-slice-prototype.html</code>. This launches Phase 1: three parallel <code>researcher</code> agents (archive mining + SDA anatomy + competitive map).</p>
+    <p><strong>Option B — Revise first.</strong> Use the <strong>Tweak the plan</strong> section above. Click "Generate summary," paste the output back into chat with your edits, and the plan will be revised before execution.</p>
+    <p><strong>Option C — Ultraplan handoff.</strong> Open the plan in Ultraplan for remote refinement, then return with the revised version.</p>
+  </div>
+
+  <div class="callout warn">
+    <strong>Reminder:</strong> Per your standing "plan before execute" rule, no implementation will start without an explicit <code>/execute</code> command or "proceed with the plan" confirmation. The HARD STOP is by design.
+  </div>
+</section>
+
+<footer>
+  Plan generated 2026-05-24 · Real Estate Deal Ecosystem · vertical-slice-prototype
+</footer>
+
+<script>
+function generateSummary() {
+  const rows = document.querySelectorAll('#phases-list .toggle-row');
+  const included = [];
+  const excluded = [];
+  rows.forEach(row => {
+    const checked = row.querySelector('input[type=checkbox]').checked;
+    const name = row.querySelectorAll('input[type=text]')[0].value;
+    const desc = row.querySelectorAll('input[type=text]')[1].value;
+    const priority = row.querySelector('.priority').textContent;
+    const line = `- **${name}** [${priority}] — ${desc}`;
+    if (checked) included.push(line); else excluded.push(line);
+  });
+  let md = `# Plan revision — vertical-slice-prototype\n\n`;
+  md += `Generated from plan toggles on ${new Date().toISOString().slice(0,10)}\n\n`;
+  md += `## Phases to RUN (${included.length})\n\n${included.join('\n')}\n\n`;
+  if (excluded.length) {
+    md += `## Phases to SKIP (${excluded.length})\n\n${excluded.join('\n')}\n\n`;
+  }
+  md += `---\n\nPaste this back into chat to revise the plan, or use /execute plans/2026-05-24-vertical-slice-prototype.html to run as written.\n`;
+  document.getElementById('summary-output').value = md;
+}
+function resetToggles() {
+  document.querySelectorAll('#phases-list .toggle-row').forEach(row => {
+    const cb = row.querySelector('input[type=checkbox]');
+    cb.checked = cb.dataset.default === 'on';
+  });
+  document.getElementById('summary-output').value = '';
+}
+</script>
+
+</body>
+</html>

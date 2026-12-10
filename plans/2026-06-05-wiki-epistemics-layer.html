@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan: The Wiki Epistemics Layer (2026-06-05)</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--ink:#e6e8ec;--muted:#9aa3af;--accent:#c8956b;--line:#272b34;--ok:#5fb37a;--warn:#d9a441;--risk:#d97070;--code:#11141a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;padding:48px 20px}
+  main{max-width:900px;margin:0 auto}
+  .eyebrow{color:var(--muted);font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:28px;margin:0 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:0 0 22px}
+  h2{font-size:19px;margin:36px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  h3{font-size:15px;margin:20px 0 6px;color:var(--accent)}
+  p,li{color:var(--ink)}
+  code{background:var(--code);padding:1px 6px;border-radius:4px;font:13px/1.5 ui-monospace,Consolas,monospace;color:#d7c3a8}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:16px;overflow:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0}
+  .tag{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin-right:6px}
+  .tag.new{color:var(--accent);border-color:var(--accent)}
+  .tag.ok{color:var(--ok);border-color:var(--ok)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .risk{color:var(--risk)}
+  ul{margin:8px 0;padding-left:22px} li{margin:5px 0}
+  table{border-collapse:collapse;width:100%;margin:10px 0}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;font-size:14px;vertical-align:top}
+  th{color:var(--accent);font-weight:600}
+  nav.toc{margin:0 0 8px}
+  nav.toc a{display:inline-block;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 11px;margin:0 6px 6px 0;text-decoration:none}
+  nav.toc a:hover{color:var(--ink);border-color:var(--accent)}
+  .principle{border-left:3px solid var(--accent);padding:6px 0 6px 16px;margin:14px 0}
+  .chk{color:var(--ok);font-weight:600}
+  .new-item{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">2026-06-05 &middot; Status: Implemented 2026-06-06 (behavioral soak) &middot; research-grounded</p>
+  <h1>The Wiki Epistemics Layer</h1>
+  <p class="sub">Give <code>compile-wiki</code> a model of <em>what it currently believes</em> and <em>how that belief changes</em> as sources disagree or time passes &mdash; provenance-weighted, time-aware, adversarial belief revision. The "Judge + Evolve" stages of the <a href="2026-06-05-wiki-frontier-brain-vision.html">frontier-brain vision</a>.</p>
+  <p class="sub" style="margin-top:-12px"><span class="tag">Workspace C:\AI Projects\wiki</span><span class="tag">Touches compile-wiki</span><span class="tag">Interactive, not factory</span><span class="tag">Research: research/2026-06-05-wiki-epistemics-layer.md</span></p>
+
+  <nav class="toc">
+    <a href="#ctx">01 Context</a>
+    <a href="#goals">02 Goals</a>
+    <a href="#model">03 The model</a>
+    <a href="#phases">04 Phases</a>
+    <a href="#files">05 Artifacts</a>
+    <a href="#verify">06 Verification</a>
+    <a href="#risks">07 Risks</a>
+  </nav>
+
+  <h2 id="ctx">01 &middot; Context</h2>
+  <p>Verified against the current skill: <code>compile-wiki</code> step 2 says <em>"if an article exists, MERGE new info,"</em> step 4 flags <em>"contradictory claims &rarr; Open Threads."</em> So today it <strong>accretes</strong> &mdash; all sources equal weight, no recency, contradictions detected but parked in a list that rots. The corpus has nothing on authority or belief-revision (confirmed by wiki-search). This plan is the research-grounded fix. Full sourcing in <code>research/2026-06-05-wiki-epistemics-layer.md</code>.</p>
+  <p class="principle"><strong>Signature of the design:</strong> the wiki updates beliefs <strong>adversarially</strong> &mdash; it never asks "is this popular?", it asks <strong>"can I kill this?"</strong> Agreement is cheap (and forgeable by a clickbait rabble); surviving an attempt to refute it is not.</p>
+
+  <h2 id="goals">02 &middot; Goals &amp; success criteria</h2>
+  <ul>
+    <li>&#9633; Every load-bearing claim carries <strong>provenance</strong> (who/speaker, when, authority tier, corroboration) &mdash; not just a backlink.</li>
+    <li>&#9633; Source authority is <strong>tiered, domain-scoped, and de-biased</strong> (corroboration + lateral reading, never popularity), keyed to the <strong>speaker</strong> not the channel.</li>
+    <li>&#9633; A contradiction <strong>acts</strong>: it either supersedes (with an audit record) or becomes a tracked competing-claim &mdash; <strong>never</strong> a flag-and-forget Open-Threads line.</li>
+    <li>&#9633; Time-sensitive claims <strong>age</strong> (half-life) and route to re-verification; durable principles don't.</li>
+    <li>&#9633; New/contrarian claims must <strong>earn</strong> belief (incubation &rarr; falsification); a manufactured consensus can't stampede the wiki.</li>
+    <li>&#9633; <strong>Simple to start, evolvable</strong> toward learned reputation &mdash; the audit trail generates the track-record data the evolved version needs.</li>
+  </ul>
+
+  <h2 id="model">03 &middot; The model (what we're building)</h2>
+  <h3>Provenance (JTMS-lite)</h3>
+  <p>Each compiled claim records <em>why it's held</em>: <code>speaker</code> entity, <code>asserted</code> date, <code>authority_tier</code>, <code>corroboration</code> (independent count), <code>class: durable|time-sensitive</code>. Revision = recomputing from justifications, never a blind overwrite. (Backbone: justification-based truth maintenance + W3C PROV.)</p>
+  <h3>Authority = tiered &times; domain-scoped &times; de-biased &times; per-speaker</h3>
+  <p>Wikipedia WP:RS model (Generally-Reliable / No-consensus / Generally-Unreliable / Deprecated), <strong>context-dependent</strong> (reliable on one topic, not another). The de-biased signal is <strong>independence-weighted corroboration</strong> + <strong>SIFT lateral reading</strong> &mdash; <em>not</em> views/clicks (Goodhart). Keyed to a <strong>speaker entity registry</strong>: a podcast's guest is judged, not the feed.</p>
+  <h3>Belief revision = entrenchment-gated hybrid</h3>
+  <p><code>entrenchment = f(authority &times; recency &times; corroboration)</code> (AGM epistemic entrenchment &mdash; the less-entrenched belief yields). A new claim <strong>supersedes</strong> only if clearly more entrenched &rarr; write a <code>superseded-beliefs.md</code> audit entry (old&rarr;new&rarr;why&rarr;when&rarr;who). Peer-level/ambiguous &rarr; hold <strong>both as competing claims</strong> + a tracked item. Minimal-change: revise the narrowest claim.</p>
+  <h3>Recency = per-class half-life</h3>
+  <p>Durable principles decay slowly; time-sensitive claims (current model/tooling/benchmark) decay fast (HALO half-life). Past-window time-sensitive &rarr; <strong>stale &rarr; re-verify</strong>, never silently trusted.</p>
+  <h3>Anti-manufactured-consensus (the "rabble" guard)</h3>
+  <p><strong>Independence-weighting</strong> (trace-to-origin, collapse echoes, discount astroturf signatures: bursts / duplicate phrasing / synchronized timing) + <strong>incubation</strong> (novel claims enter <em>provisional</em>) + <strong>fast-track asymmetry</strong> (proven top nodes skip incubation; unknowns earn it) + <strong>extraordinary-claims</strong> (bar scales with what's overturned).</p>
+  <h3>Graduation = active falsification (the sharp end)</h3>
+  <p>A provisional claim graduates by <strong>blend-by-stakes</strong>: low-stakes adds on de-echoed independent corroboration; <strong>high-stakes overturns must SURVIVE an active falsification attempt</strong> (the wiki red-teams it, reusing deep-research / verify-this). Passive time is a reinforcement signal, not a gate.</p>
+
+  <h2 id="phases">04 &middot; Implementation phases</h2>
+  <p>Each phase is an additive change to <code>compile-wiki</code> + small config; each ships behind its own checkpoint. Build bottom-up &mdash; provenance first, falsification last.</p>
+
+  <h3>P1 &middot; Provenance capture (JTMS-lite)</h3>
+  <p>Extend compiled-article frontmatter + per-claim annotation so each load-bearing claim carries <code>speaker</code>, <code>asserted</code>, <code>authority_tier</code>, <code>corroboration</code>, <code>class</code>. Compile-wiki populates them from the raw source's frontmatter (the watcher/notebooklm files already carry <code>channel</code>/<code>url</code>/<code>captured</code>).</p>
+  <p><span class="chk">Checkpoint:</span> a freshly compiled article shows per-claim provenance; the lint pass fails an article whose load-bearing claims lack it.</p>
+
+  <h3>P2 &middot; Authority registry + de-biased weight</h3>
+  <p>New <code>config/source-authority.yaml</code>: <code>entity &rarr; topic &rarr; tier</code>, seeded (Karpathy, Anthropic-official = high) + a weak channel-level prior. Compile-wiki computes a claim's authority from <em>registry &times; corroboration-in-corpus</em> (independence-weighted), never raw count or popularity.</p>
+  <p><span class="chk">Checkpoint:</span> two claims, same topic, different speakers &rarr; the higher-authority speaker's claim gets the higher computed weight; an echo-burst of one origin counts as ~1, not N.</p>
+
+  <h3>P3 &middot; Entrenchment-gated revision + audit log</h3>
+  <p>Replace step-2 flat MERGE and step-4 flag-and-forget. On contradiction compute entrenchment; supersede (write <code>compiled/superseded-beliefs.md</code>) <em>or</em> hold competing claims + emit a tracked item. <strong>No contradiction may terminate in an Open-Threads-only line.</strong></p>
+  <p><span class="chk">Checkpoint:</span> a seeded contradiction produces either a supersession+audit entry or a competing-claims block + tracked item; the dead Open-Threads path is gone.</p>
+
+  <h3>P4 &middot; Temporal / half-life recency</h3>
+  <p>Tag claims <code>durable|time-sensitive</code>; apply a coarse 2-class half-life; a past-window time-sensitive claim is marked <code>stale</code> and routed to re-verification (SIFT "find trusted coverage"). Durable principles don't age out.</p>
+  <p><span class="chk">Checkpoint:</span> an aged time-sensitive claim is flagged stale + enqueued for re-verify; a durable principle of the same age is untouched.</p>
+
+  <h3>P5 &middot; Anti-rabble: independence-weighting + incubation</h3>
+  <p>Implement echo-collapse (trace-to-origin) + astroturf-signature discount; route novel/contrarian claims into a <strong>provisional</strong> state (recorded, not yet "current belief") with the fast-track asymmetry for top authority.</p>
+  <p><span class="chk">Checkpoint:</span> a burst of near-duplicate claims from one origin does <em>not</em> promote a belief; a novel claim from an unknown source lands provisional; a high-authority equivalent is believed immediately.</p>
+
+  <h3>P6 &middot; Falsification graduation gate</h3>
+  <p>A high-stakes overturn (toppling an entrenched belief) graduates only after surviving an <strong>active falsification attempt</strong> (a targeted search for the strongest rebuttal, reusing the deep-research / verify-this machinery), logged. Low-stakes adds graduate on corroboration; passive time demoted to reinforcement.</p>
+  <p><span class="chk">Checkpoint:</span> a high-stakes overturn is promoted only with a logged falsification attempt it survived; a fabricated/echo "consensus" fails the gate.</p>
+
+  <h2 id="files">05 &middot; Artifacts</h2>
+  <table>
+    <tr><th>File</th><th>Change</th></tr>
+    <tr><td><code>wiki/.claude/skills/compile-wiki/SKILL.md</code></td><td>The core edits &mdash; steps 2 &amp; 4 gain provenance, entrenchment-gated revision, recency, anti-rabble, falsification. The LLM still owns the write path.</td></tr>
+    <tr><td class="new-item"><code>wiki/config/source-authority.yaml</code></td><td>Per-speaker (entity &times; topic) authority tiers + channel-level prior. Seeded small.</td></tr>
+    <tr><td class="new-item"><code>wiki/compiled/superseded-beliefs.md</code></td><td>The audit log: every belief change as old&rarr;new&rarr;why&rarr;when&rarr;who. The system's memory of how it changed its mind.</td></tr>
+    <tr><td class="new-item"><code>wiki/compiled/.usage-ledger.jsonl</code></td><td>Deterministic per-run cost log (shared system-wide; spec in the vision's cost posture). Each compile appends {ts, job, sessions, duration, items, est-tokens} so the epistemics token-delta is measurable.</td></tr>
+    <tr><td>Provenance frontmatter convention</td><td>Documented in the skill; populated from feeder frontmatter (channel/url/captured already present).</td></tr>
+  </table>
+  <p><span class="tag new">cost</span> Detection (echo-collapse, staleness, contradiction) is deterministic; tokens go to authority assessment + synthesis + falsification (gated to rare high-stakes overturns). Each compile appends to the shared <strong>usage ledger</strong> (<code>compiled/.usage-ledger.jsonl</code>, spec'd in the <a href="2026-06-05-wiki-frontier-brain-vision.html#cost">vision's cost posture</a>), so the per-phase token delta &mdash; and any falsification spike &mdash; is a visible curve, not a guess. <strong>Cost checkpoint per phase:</strong> the ledger shows the delta is within budget before the next phase ships.</p>
+
+  <h2 id="verify">06 &middot; Verification</h2>
+  <ul>
+    <li><span class="ok">Provenance:</span> compiled claims carry speaker/date/tier/corroboration; lint enforces it.</li>
+    <li><span class="ok">Authority:</span> per-speaker weighting beats per-channel; popularity is never the signal; echo collapses to origin.</li>
+    <li><span class="ok">Revision:</span> seed a contradiction &rarr; get a supersession+audit entry OR a competing-claim+tracked item (never a dead flag).</li>
+    <li><span class="ok">Recency:</span> aged time-sensitive claim &rarr; stale + re-verify; durable principle untouched.</li>
+    <li><span class="ok">Anti-rabble:</span> an echo-burst doesn't move a belief; novel-unknown lands provisional; high-authority fast-tracks.</li>
+    <li><span class="ok">Falsification:</span> a high-stakes overturn promotes only after surviving a logged refutation attempt.</li>
+    <li><span class="ok">Idempotency &amp; cost:</span> re-compile unchanged raw &rarr; no churn; token delta measured + acceptable.</li>
+  </ul>
+
+  <h2 id="risks">07 &middot; Risks &amp; mitigations</h2>
+  <table>
+    <tr><th>Risk</th><th>Mitigation</th></tr>
+    <tr><td>Speaker extraction from transcripts is hard (host vs guest)</td><td>Start with <strong>named-guest-only + channel prior</strong>; diarization is a later refinement. Don't block the layer on it.</td></tr>
+    <tr><td>Entrenchment formula / thresholds are guesses</td><td>Calibrate on real wiki contradictions; thresholds are config, not code. Start conservative (prefer competing-claims over auto-supersede).</td></tr>
+    <tr><td>Competing-claims confuse Q&amp;A / wiki-search</td><td>Render "current best belief + dissent"; Q&amp;A reads the current belief, surfaces dissent on request.</td></tr>
+    <tr><td>Cost creep in compile-wiki</td><td>Deterministic detection; falsification gated to high-stakes only; measure token delta as a P-by-P checkpoint.</td></tr>
+    <tr><td>Auto-revising toward a wrong authoritative source</td><td>Audit trail = reversible; low-confidence reversals surface via Telegram veto (auto-heal + human-in-loop for the uncertain residue).</td></tr>
+  </table>
+
+  <h2>Build &amp; next</h2>
+  <p>Built <strong>directly in the wiki</strong> (self-contained, interactive &mdash; not the factory; it's a reasoning change to compile-wiki, environmental + judgment-bound). Sequence: after the <a href="2026-06-05-youtube-channel-wiki-watcher.html">watcher</a> is feeding the corpus. Then it unlocks <a href="2026-06-05-wiki-source-discovery.html">source discovery</a> (which needs the authority model). To execute: <code>/execute plans\2026-06-05-wiki-epistemics-layer.html</code> &mdash; start at P1.</p>
+</main>
+</body>
+</html>

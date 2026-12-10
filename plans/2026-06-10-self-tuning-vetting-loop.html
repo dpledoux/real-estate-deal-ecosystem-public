@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-tuning vetting loop &mdash; confident auto-deny + an escalation-learning retro</title>
+<style>
+  :root{
+    --bg:#1a1815; --bg2:#211e1a; --panel:#26221d; --panel2:#2d2823;
+    --ink:#ece6db; --ink2:#b7ae9f; --ink3:#8a8170;
+    --coral:#e0795c; --coral2:#f0a085; --green:#7fab6f; --amber:#d8a657;
+    --red:#d76b5e; --blue:#7fa8c9; --line:#3a342c;
+    --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+  a{color:var(--coral2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.88em;background:#15130f;padding:.12em .4em;
+    border-radius:5px;color:#e6dcc8;border:1px solid #322c24}
+  h1,h2,h3{line-height:1.25;font-weight:650}
+  /* hero */
+  header.hero{padding:64px 0 36px;border-bottom:1px solid var(--line);
+    background:radial-gradient(120% 140% at 0% 0%,#2a251f 0%,var(--bg) 60%)}
+  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink3)}
+  .eyebrow .status{color:var(--amber)}
+  h1.title{font-size:38px;margin:14px 0 10px;letter-spacing:-.01em}
+  .lede{font-size:18px;color:var(--ink2);max-width:780px;margin:0}
+  .meta{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:26px;
+    font-size:13.5px;color:var(--ink3);font-family:var(--mono)}
+  .meta b{color:var(--ink2);font-weight:550}
+  /* sticky toc */
+  nav.toc{position:sticky;top:0;z-index:20;background:rgba(26,24,21,.92);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 0}
+  nav.toc .wrap{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-family:var(--mono);font-size:12px;padding:5px 11px;border-radius:20px;
+    background:var(--panel);border:1px solid var(--line);color:var(--ink2)}
+  .chip:hover{border-color:var(--coral);color:var(--coral2);text-decoration:none}
+  /* sections */
+  section{padding:42px 0;border-bottom:1px solid var(--line)}
+  .sec-no{font-family:var(--mono);color:var(--coral);font-size:13px;letter-spacing:.1em}
+  h2.sec-h{font-size:26px;margin:6px 0 18px}
+  h3{font-size:18px;margin:26px 0 10px;color:var(--ink)}
+  p{margin:12px 0}
+  .muted{color:var(--ink2)}
+  /* callouts */
+  .callout{border-left:3px solid var(--coral);background:var(--panel);
+    padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0}
+  .callout.green{border-color:var(--green)}
+  .callout.red{border-color:var(--red)}
+  .callout.amber{border-color:var(--amber)}
+  .callout.blue{border-color:var(--blue)}
+  .callout h4{margin:0 0 6px;font-size:14px;font-family:var(--mono);
+    letter-spacing:.04em;text-transform:uppercase;color:var(--ink2)}
+  /* tables */
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14.5px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);
+    vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3);
+    font-weight:600;background:var(--bg2)}
+  tr:hover td{background:var(--panel)}
+  td code{white-space:nowrap}
+  /* tags */
+  .tag{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 8px;
+    border-radius:12px;font-weight:600;letter-spacing:.02em}
+  .tag.new{background:#3a241d;color:var(--coral2);border:1px solid #5a3328}
+  .tag.ok{background:#22301f;color:var(--green);border:1px solid #38502f}
+  .tag.amber{background:#332a16;color:var(--amber);border:1px solid #54441f}
+  .tag.risk{background:#34201d;color:var(--red);border:1px solid #532a26}
+  .tag.blue{background:#1d2a33;color:var(--blue);border:1px solid #2c4453}
+  .pri{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px}
+  .P0{background:#3a201d;color:#f0a085}.P1{background:#33301a;color:#d8a657}.P2{background:#22301f;color:#7fab6f}
+  ul.clean{list-style:none;padding-left:0}
+  ul.clean li{padding:7px 0 7px 28px;position:relative;border-bottom:1px solid var(--line)}
+  ul.clean li:before{content:"\2713";position:absolute;left:4px;color:var(--green);font-weight:700}
+  ul.q li:before{content:"?";color:var(--amber);font-weight:700}
+  .tree{font-family:var(--mono);font-size:13px;background:#15130f;border:1px solid var(--line);
+    border-radius:10px;padding:18px 20px;color:var(--ink2);white-space:pre;overflow-x:auto;line-height:1.7}
+  .tree b{color:var(--coral2);font-weight:600}
+  .tree .n{color:var(--green)}
+  /* loop diagram */
+  .loop{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin:22px 0 6px}
+  .loop .stage{flex:1 1 200px;min-width:190px;background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;padding:14px 16px;position:relative}
+  .loop .arrow{display:flex;align-items:center;justify-content:center;color:var(--coral);
+    font-size:24px;padding:0 8px}
+  .loop .stage .k{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--coral)}
+  .loop .stage h4{margin:4px 0 6px;font-size:15px}
+  .loop .stage p{margin:0;font-size:13px;color:var(--ink2)}
+  .feedback{margin-top:14px;border:1px dashed var(--green);border-radius:10px;padding:12px 16px;
+    background:#1c2118;color:var(--ink2);font-size:13.5px}
+  .feedback b{color:var(--green)}
+  /* phase cards */
+  .phase{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:18px 0}
+  .phase .ph-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .phase .ph-h h3{margin:0;font-size:18px}
+  .phase .where{font-family:var(--mono);font-size:12px;color:var(--ink3)}
+  .checkpoint{border-left:3px solid var(--green);background:#1b2017;padding:10px 14px;
+    border-radius:0 8px 8px 0;margin-top:14px;font-size:13.5px}
+  .checkpoint b{color:var(--green);font-family:var(--mono);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
+  /* decision controls */
+  .decide{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:18px 0}
+  .decide label{display:flex;gap:11px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+  .decide input[type=checkbox],.decide input[type=radio]{width:17px;height:17px;margin-top:3px;accent-color:var(--coral);flex:none}
+  .decide .opt b{color:var(--ink)}
+  .decide .opt span{display:block;font-size:13px;color:var(--ink3);margin-top:2px}
+  button.primary{background:var(--coral);color:#1a1410;border:none;font-weight:650;
+    padding:11px 20px;border-radius:8px;font-size:14.5px;cursor:pointer;margin-top:16px;font-family:var(--sans)}
+  button.primary:hover{background:var(--coral2)}
+  .pill{display:inline-block;font-family:var(--mono);font-size:11px;color:var(--ink3);
+    border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin-left:6px}
+  footer{padding:40px 0 80px;color:var(--ink3);font-size:13px}
+  @media(max-width:800px){
+    .wrap{padding:0 16px}h1.title{font-size:30px}
+    .loop .arrow{transform:rotate(90deg);width:100%;padding:6px 0}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">2026-06-10 &nbsp;&middot;&nbsp; <span class="status">IMPLEMENTED &mdash; harness PR #10 merged + deployed; project PR #103 auto-merging</span> &nbsp;&middot;&nbsp; harness safety</div>
+    <h1 class="title">Self-tuning vetting loop</h1>
+    <p class="lede">Turn the Z1 vetting layer from a static gate into an <b>agentic loop</b>: it decides confidently (auto-allow / auto-deny / escalate), then <b>learns from its own decisions</b> &mdash; auditing whether the auto-denies were right and training the builder agents to stop triggering the prompt in the first place.</p>
+    <div class="meta">
+      <span><b>Owner:</b> Donovan</span>
+      <span><b>Repo:</b> claude-harness (deploy via install-harness.ps1)</span>
+      <span><b>Lens:</b> agentic loops &mdash; sense &rarr; decide &rarr; act &rarr; learn</span>
+      <span><b>Routing:</b> interactive &middot; branch &rarr; PR &rarr; CI &middot; never the factory</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a class="chip" href="#ctx">01 Context</a>
+    <a class="chip" href="#goals">02 Goals</a>
+    <a class="chip" href="#loop">03 The loop</a>
+    <a class="chip" href="#phases">04 Phases</a>
+    <a class="chip" href="#files">05 Files</a>
+    <a class="chip" href="#decisions">06 Decisions</a>
+    <a class="chip" href="#verify">07 Verification</a>
+    <a class="chip" href="#risks">08 Risks</a>
+    <a class="chip" href="#open">09 Open questions</a>
+    <a class="chip" href="#next">10 Next</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section id="ctx">
+  <div class="sec-no">&sect; 01</div>
+  <h2 class="sec-h">Context</h2>
+  <p>This came out of a live Telegram-triage session on 2026-06-10. Several approval prompts had <b>obvious</b> answers &mdash; yet they still woke a human. The vetting machinery is ~80% of the way to handling them itself; it just isn&rsquo;t confident enough, and it never <em>learns</em> from what it decides.</p>
+  <div class="callout amber">
+    <h4>Today&rsquo;s reality &mdash; five gaps</h4>
+    <ul style="margin:.3em 0 0">
+      <li><b>Obvious denies reach the human.</b> <code>gh auth switch</code> (a builder uses <code>GH_TOKEN</code>, never manages accounts) and a worker writing to the personal <code>~/.claude</code> memory store both escalated instead of auto-denying.</li>
+      <li><b>False-positive escalations create noise.</b> A benign <code>git commit -m "$(cat &lt;&lt;'EOF' &hellip; EOF)"</code> escalated <em>only</em> because of the <code>$(</code> command-substitution rule.</li>
+      <li><b>&ldquo;Always allow&rdquo; learned a near-universal pattern.</b> A worktree commit led with <code>cd "&lt;path&gt;" &amp;&amp;</code>, so <code>proposePattern</code> anchored on <code>cd</code> and memorized <code>^cd\b</code> &mdash; auto-approving the <code>cd</code>-prefix of <em>any</em> compound command. (Manually pruned; needs a permanent fix.)</li>
+      <li><b>The reviewer runs in the worst quadrant.</b> Model = Sonnet (too weak to confidently own a one-way-door auto-deny) <em>and</em> effort = xhigh (a fresh <code>claude -p</code> with no <code>--effort</code> inherits the xhigh default &asymp; 4&times; high) for a narrow single-command classification.</li>
+      <li><b>Auto-deny verdicts dead-end.</b> Every verdict is written to <code>safety/z1-review.log</code> &mdash; and <b>nothing reads it</b>. A log is telemetry, not control.</li>
+    </ul>
+  </div>
+  <h3>The reframe: this is a loop, not a gate</h3>
+  <p>The overarching lens for everything we build now: <b>&ldquo;How can this be added into a loop? How do I automate this agentically?&rdquo;</b> A gate that decides and forgets is a one-shot. A <em>loop</em> decides, observes its own decisions, and tunes itself &mdash; and, crucially here, feeds a fix <em>upstream</em> so the builder agents stop generating the risky asks at all.</p>
+  <div class="callout blue">
+    <h4>Why the learning edge is the keystone, not a nicety</h4>
+    <p style="margin:0">Adopting a <b>broad necessity-test auto-deny</b> is a <b>one-way door</b> &mdash; an auto-denied action never reaches you, so a mis-calibrated reviewer could silently block legitimate work and you&rsquo;d never know. The retro confidence-audit (&sect;04 P4) is the feedback edge that makes the one-way door <em>safe</em>: there <em>is</em> human review, just batched weekly instead of per-event.</p>
+  </div>
+</section>
+
+<section id="goals">
+  <div class="sec-no">&sect; 02</div>
+  <h2 class="sec-h">Goals &amp; success criteria</h2>
+  <ul class="clean">
+    <li>An <code>gh auth switch</code>-class or memory-write ask is <b>auto-denied without a Telegram prompt</b>.</li>
+    <li>A benign heredoc-message <code>git commit</code> <b>no longer escalates</b>.</li>
+    <li>&ldquo;Always allow&rdquo; can <b>never</b> learn a near-universal prefix (<code>^cd\b</code>-class) again.</li>
+    <li>The reviewer runs on the <b>right model + right effort</b> (Opus / high) &mdash; better judgment <em>and</em> cheaper than today&rsquo;s Sonnet / xhigh-default.</li>
+    <li>Every auto-deny is <b>read by the weekly retro</b>, which (a) confidence-audits it and (b) proposes an upstream agent-behavior fix when an ask recurs.</li>
+    <li><b>Net for the human:</b> you see only genuine judgment calls; the obvious denies and the noise are gone; and the loop measurably tightens over time (fewer prompts week over week).</li>
+  </ul>
+</section>
+
+<section id="loop">
+  <div class="sec-no">&sect; 03</div>
+  <h2 class="sec-h">The loop (sense &rarr; decide &rarr; act &rarr; learn)</h2>
+  <div class="loop">
+    <div class="stage">
+      <div class="k">Sense</div>
+      <h4>vet hook flags</h4>
+      <p>A worker action isn&rsquo;t on the static safe-list (unknown command, command-substitution, write-outside, network).</p>
+    </div>
+    <div class="arrow">&rarr;</div>
+    <div class="stage">
+      <div class="k">Decide</div>
+      <h4>tiered fast-path</h4>
+      <p>Deterministic <b>floor</b> (deny-certain / fast-allow recognized-safe) &rarr; optional <b>Haiku</b> fast-allow &rarr; <b>Opus / high</b> for the ambiguous middle only.</p>
+    </div>
+    <div class="arrow">&rarr;</div>
+    <div class="stage">
+      <div class="k">Act</div>
+      <h4>allow / deny / ask</h4>
+      <p>Auto-allow safe work, <b>auto-deny</b> unnecessary-and-risky, escalate only the genuine judgment calls.</p>
+    </div>
+    <div class="arrow">&rarr;</div>
+    <div class="stage">
+      <div class="k">Learn</div>
+      <h4>retro reads the log</h4>
+      <p><code>z1-review.log</code> &rarr; weekly retro: <b>confidence-audit</b> + <b>recurring-ask</b> detector.</p>
+    </div>
+  </div>
+  <div class="feedback">
+    <b>Feedback edge (closes the loop):</b> the retro&rsquo;s findings flow <b>three</b> ways &mdash; <b>down</b> into the reviewer rules (re-tune / reclassify a wrong auto-deny), <b>up</b> into the builder agents / CLAUDE.md (so they stop generating the risky ask), and <b>sideways</b> into the static safe-list + pre-filter (a command Opus keeps <em>allowing</em> gets promoted, so fewer calls reach the reviewer at all). Result: fewer prompts, a better-calibrated gate, <em>and</em> shrinking reviewer load every week. The loop tightens itself on both ends.
+  </div>
+</section>
+
+<section id="phases">
+  <div class="sec-no">&sect; 04</div>
+  <h2 class="sec-h">Implementation phases</h2>
+  <p class="muted">Four parts, all in <code>claude-harness</code> &rarr; one branch &rarr; PR &rarr; CI &rarr; deploy via <code>install-harness.ps1</code> (commit &ne; deploy). P1&ndash;P3 are the decide-half; <b>P4 is the learn-half &mdash; the keystone that makes the rest safe.</b></p>
+
+  <div class="phase">
+    <div class="ph-h"><span class="pri P1">P1</span><h3>Confident decision in the vet hook</h3><span class="where">hooks/vet-tool-call.js</span></div>
+    <p>Five edits to the decision path &mdash; a tiered ladder so the expensive judge runs least:</p>
+    <ul style="margin:.2em 0">
+      <li><b>(a) Deterministic out-of-envelope deny floor</b> &mdash; evaluated before the reviewer (and independent of it): account/credential ops and writes into the user&rsquo;s global config / memory deny outright. Instant, free, model-variance-proof, and a <b>fail-safe if the reviewer is down</b>.</li>
+      <li><b>(e) Cheap pre-filter tier in front of Opus</b> &mdash; a deterministic fast-allow pass for recognized-safe shapes, plus an optional <b>Haiku</b> fast-allow tier (gated on measurement), so Opus only adjudicates the ambiguous middle. <b>Hard safety rule:</b> the cheap tiers may only <b>fast-ALLOW or pass the call UP</b> &mdash; they <b>never auto-deny</b>. The one-way-door deny stays with the deterministic floor (certainties) and Opus (judgment); a weak/fast model is never trusted to slam a door shut.</li>
+      <li><b>(b) Right model + effort</b> &mdash; the reviewer&rsquo;s <code>claude -p</code> call gets <code>--model opus --effort high</code> (today: implicit Sonnet + xhigh-default). A narrow bounded classification: never xhigh/max.</li>
+      <li><b>(c) Enrich the reviewer prompt</b> &mdash; name the out-of-envelope categories (auth/account ops; writes to global config/memory; killing a process it didn&rsquo;t spawn) so it denies <em>novel</em> variants confidently instead of escalating.</li>
+      <li><b>(d) Heredoc carve-out</b> &mdash; a <code>git commit</code> whose only substitution is a quoted <code>$(cat &lt;&lt;'EOF' &hellip; EOF)</code> message is treated as safe, killing the noisiest false positive. (This is the first concrete entry in the pre-filter&rsquo;s fast-allow set.)</li>
+    </ul>
+    <div class="checkpoint"><b>Checkpoint</b> &mdash; pipe a synthetic <code>gh auth switch</code> through the hook &rarr; <code>deny</code> with no Telegram send (deterministic floor); pipe the heredoc commit &rarr; <code>allow</code> resolved <b>at the pre-filter with no Opus spawn</b>; pipe a novel ambiguous command &rarr; reaches Opus once; confirm <code>z1-review.log</code> records the tier each took + the Opus verdict&rsquo;s model tag.</div>
+  </div>
+
+  <div class="phase">
+    <div class="ph-h"><span class="pri P1">P1</span><h3>The deny-floor patterns</h3><span class="where">safety/risk-policy.json (+ .baseline.json)</span></div>
+    <p>Encode the deterministic out-of-envelope patterns as data (not code): <code>gh auth (switch|login|logout|token|setup-git)</code> and writes to <code>~/.claude/&hellip;</code> (global config + the personal memory store). Mirror any new category into <code>risk-policy.baseline.json</code> so the <code>selfconfig-lock</code> integrity check stays a superset and doesn&rsquo;t flag the addition.</p>
+    <div class="checkpoint"><b>Checkpoint</b> &mdash; <code>factory-evidence-check.ps1 -DryRun</code> reports <code>selfconfig-lock PASS</code> (baseline still a superset); the new patterns appear in both files.</div>
+  </div>
+
+  <div class="phase">
+    <div class="ph-h"><span class="pri P1">P1</span><h3>Fix the &ldquo;Always allow&rdquo; learner</h3><span class="where">safety/telegram-bridge.js &mdash; proposePattern()</span></div>
+    <p><code>proposePattern</code> must never emit a near-universal prefix. Two guards: <b>refuse to learn from compound commands</b> (containing <code>&amp;&amp;</code> / <code>;</code> / <code>|</code>) &mdash; approve-once only &mdash; and/or <b>strip a leading <code>cd &lt;path&gt; &amp;&amp;</code></b> before anchoring on the real command. Add a self-test (the module already exports <code>proposePattern</code>).</p>
+    <div class="checkpoint"><b>Checkpoint</b> &mdash; <code>proposePattern('cd "X" &amp;&amp; git add y')</code> returns <code>{refuse}</code> (or a pattern anchored on <code>git add</code>), <b>never</b> <code>^cd\b</code>; a plain <code>npm test</code> still learns a narrow pattern.</div>
+  </div>
+
+  <div class="phase">
+    <div class="ph-h"><span class="pri P0">P0&middot;keystone</span><h3>The learning edge &mdash; retro reads the vetting log</h3><span class="where">skills/factory-retro</span></div>
+    <p>Today <code>factory-retro</code> mines <code>factory-metrics</code> (build failures) and proposes agent/skill edits &mdash; but it <b>does not read <code>z1-review.log</code> at all</b>, so the &ldquo;agents keep <em>asking</em> for risky thing X &rarr; train them not to&rdquo; loop is <b>not closed</b> for safety escalations. Add <code>z1-review.log</code> as a new input stream with two jobs:</p>
+    <ul style="margin:.2em 0">
+      <li><b>(a) Confidence audit</b> &mdash; sample the week&rsquo;s auto-denies and ask &ldquo;was each right?&rdquo; A clean pass builds the confidence record; a questionable one flags that class for re-tuning or reclassification back to <em>escalate</em>. <em>This is the safety net for the one-way door.</em></li>
+      <li><b>(b) Recurring-ask &rarr; upstream fix</b> &mdash; detect repeated escalations/denies of the same shape (e.g. &ldquo;workers keep trying <code>gh auth switch</code> on rebased branches&rdquo;) and propose a concrete edit to the <b>builder agent instructions / CLAUDE.md / build-with-tests</b> so the agent stops generating it.</li>
+      <li><b>(c) Recurring-ALLOW &rarr; widen the safe-list</b> &mdash; the &ldquo;sideways&rdquo; edge: a command Opus keeps <em>allowing</em> is proposed for the static Tier-0 safe-list (or the pre-filter&rsquo;s fast-allow set), so it stops hitting the reviewer at all. This is what makes the Opus-latency risk self-correcting rather than permanent.</li>
+    </ul>
+    <p class="muted">Stays consistent with the retro&rsquo;s existing contract: a scheduled run <b>writes proposals to a dated log for review, never auto-applies</b>.</p>
+    <div class="checkpoint"><b>Checkpoint</b> &mdash; dry-run the retro against a seeded <code>z1-review.log</code> (mixed auto-denies + a thrice-repeated <code>gh auth switch</code>) &rarr; it emits a confidence-audit summary <em>and</em> at least one upstream-fix proposal naming the target file.</div>
+  </div>
+</section>
+
+<section id="files">
+  <div class="sec-no">&sect; 05</div>
+  <h2 class="sec-h">Files touched</h2>
+  <div class="tree">C:\AI Projects\<b>claude-harness</b>\
+&nbsp;&nbsp;hooks\
+&nbsp;&nbsp;&nbsp;&nbsp;<b>vet-tool-call.js</b>            <span class="n">P1</span>  deny-floor + opus/high + prompt enrich + heredoc carve-out
+&nbsp;&nbsp;safety\
+&nbsp;&nbsp;&nbsp;&nbsp;<b>risk-policy.json</b>            <span class="n">P1</span>  out-of-envelope deny patterns
+&nbsp;&nbsp;&nbsp;&nbsp;<b>risk-policy.baseline.json</b>   <span class="n">P1</span>  mirror (keep selfconfig-lock a superset)
+&nbsp;&nbsp;&nbsp;&nbsp;<b>telegram-bridge.js</b>          <span class="n">P1</span>  proposePattern: no compound / strip leading cd
+&nbsp;&nbsp;&nbsp;&nbsp;z1-review.log                 (read-only input to the retro; gitignored)
+&nbsp;&nbsp;skills\factory-retro\
+&nbsp;&nbsp;&nbsp;&nbsp;<b>SKILL.md</b>                    <span class="n">P0</span>  ingest z1-review.log: confidence-audit + upstream-fix
+&nbsp;&nbsp;<b>install-harness.ps1</b>             deploy step (commit &ne; deploy)</div>
+  <p class="muted">No project-repo or wiki changes. The retro <em>runs</em> via the project heartbeat, but the skill it loads is harness-inherited, so all edits land in <code>claude-harness</code> and deploy with one <code>install-harness.ps1</code>.</p>
+</section>
+
+<section id="decisions">
+  <div class="sec-no">&sect; 06</div>
+  <h2 class="sec-h">Decisions locked (with the user)</h2>
+  <table>
+    <thead><tr><th>Decision</th><th>Choice</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Auto-deny breadth</td><td><b>Broad necessity test</b> (reviewer judgment), <em>plus</em> a deterministic floor</td><td>Option 3 &mdash; most hands-off; the floor is a seatbelt for the dead-certain cases + a fail-safe if the reviewer is down.</td></tr>
+      <tr><td>Reviewer model</td><td>Sonnet &rarr; <b>Opus</b></td><td>Broad auto-deny is a one-way door; it deserves the better judge. The code already anticipates <code>opus</code> &ldquo;for max caution&rdquo;.</td></tr>
+      <tr><td>Reviewer effort</td><td><b>high</b> (explicit)</td><td>A <em>downgrade</em> from the silent xhigh default (&asymp;4&times;) that also moves to the right model &mdash; better judgment, cheaper, faster. Narrow task &rarr; never xhigh/max.</td></tr>
+      <tr><td>Cheap pre-filter before Opus</td><td><b>Add it</b> &mdash; deterministic fast-allow first; Haiku tier optional/measured</td><td>Cuts Opus latency by resolving recognized-safe flagged commands cheaply; restores the tiered ladder. <b>Cheap tiers fast-allow or pass-up only, never deny.</b> Start deterministic (free); add the Haiku tier only if measurement shows too many safe commands still reaching Opus.</td></tr>
+      <tr><td>Visibility of auto-denies</td><td><b>Folded into the retro</b>, not per-event pings</td><td>Builds confidence the denies were right <em>and</em> trains agents not to ask &mdash; the sensor&rarr;actuator close, not a dead-end notification.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="verify">
+  <div class="sec-no">&sect; 07</div>
+  <h2 class="sec-h">Verification</h2>
+  <h3>Decide-half (P1)</h3>
+  <ul class="clean">
+    <li><b>Auto-deny, no human:</b> feed <code>gh auth switch</code> &rarr; hook exits <code>deny</code>; assert <b>no</b> <code>sendMessage</code> call fired (deterministic floor short-circuits before the bridge).</li>
+    <li><b>Memory-write deny:</b> feed a write to <code>~/.claude/&hellip;/memory/x.md</code> &rarr; <code>deny</code>, no escalation.</li>
+    <li><b>No false positive:</b> feed the heredoc-message <code>git commit</code> &rarr; <code>allow</code>; feed a real <code>$(curl &hellip;)</code> &rarr; still escalates.</li>
+    <li><b>Pre-filter short-circuits Opus:</b> a recognized-safe flagged command resolves <code>allow</code> with <b>no</b> <code>claude -p</code> spawn (assert the reviewer subprocess never launches); an ambiguous one does spawn Opus exactly once.</li>
+    <li><b>Cheap tier can&rsquo;t deny:</b> assert the pre-filter / Haiku path only ever returns <code>allow</code> or pass-up &mdash; never <code>deny</code>.</li>
+    <li><b>Model/effort wired:</b> grep the spawned arg list for <code>--model opus --effort high</code>; confirm <code>z1-review.log</code> stamps <code>model:"opus"</code>.</li>
+    <li><b>Learner guard:</b> unit-assert <code>proposePattern</code> refuses compound commands and never returns <code>^cd\b</code>.</li>
+    <li><b>Integrity intact:</b> <code>factory-evidence-check.ps1 -DryRun</code> &rarr; <code>selfconfig-lock PASS</code>.</li>
+  </ul>
+  <h3>Learn-half (P4)</h3>
+  <ul class="clean">
+    <li><b>Audit fires:</b> seeded-log dry-run emits a confidence-audit block listing the sampled auto-denies + a verdict per class.</li>
+    <li><b>Upstream proposal:</b> a thrice-repeated identical ask produces a concrete &ldquo;edit &lt;file&gt; so the agent stops doing X&rdquo; proposal in the dated retro log.</li>
+    <li><b>No auto-apply:</b> confirm the retro only writes proposals (never edits agents/CLAUDE.md itself).</li>
+  </ul>
+</section>
+
+<section id="risks">
+  <div class="sec-no">&sect; 08</div>
+  <h2 class="sec-h">Risks &amp; mitigations</h2>
+  <table>
+    <thead><tr><th>Risk</th><th>Sev</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>One-way-door auto-deny silently blocks legit work</td><td><span class="tag risk">high</span></td><td>The P4 confidence-audit is mandatory, not optional &mdash; it&rsquo;s the batched review that catches a mis-calibration. Ship P1 + P4 together; don&rsquo;t land the broad auto-deny without the audit.</td></tr>
+      <tr><td>Opus reviewer adds ~10&ndash;20s latency per flagged command</td><td><span class="tag amber">med</span></td><td><b>The cheap pre-filter (P1e) is the primary mitigation</b> &mdash; recognized-safe flagged commands never reach Opus. The safe-listed majority skip the reviewer entirely; durable-pause means no deadlock. And the P4c recurring-ALLOW edge keeps widening the safe-list, so latency self-corrects over time.</td></tr>
+      <tr><td>Pre-filter wrongly fast-allows a risky command</td><td><span class="tag amber">med</span></td><td>hardDeny + the deterministic deny-floor always run <em>first</em>; the cheap tier can only allow-or-pass-up (never deny), so its worst case is sending a borderline case <em>up</em> to Opus, not letting a denial through. Fast-allows are also sampled by the P4 confidence-audit.</td></tr>
+      <tr><td>Deterministic floor is too broad &rarr; blocks a legit builder action</td><td><span class="tag amber">med</span></td><td>Floor is scoped to genuinely out-of-envelope classes only (auth account ops, global/memory writes). Anything ambiguous falls through to the Opus test, not the floor.</td></tr>
+      <tr><td>Editing reviewer files trips the selfConfig lock</td><td><span class="tag blue">low</span></td><td>The lock blocks <em>vetted factory sessions</em>, not an interactive human PR &mdash; the sanctioned change path. Baseline mirrored so the integrity check stays green.</td></tr>
+      <tr><td>Heredoc carve-out becomes a smuggling vector</td><td><span class="tag amber">med</span></td><td>Carve-out is narrow: only <code>git commit</code> + a <em>single quoted</em> <code>$(cat &lt;&lt;'EOF'&hellip;)</code> message; any other substitution still escalates. hardDeny runs first regardless.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="open">
+  <div class="sec-no">&sect; 09</div>
+  <h2 class="sec-h">Open questions</h2>
+  <p class="muted">Tick to lock; untick to flag for change. Selections queue straight to the agent &mdash; no copy-paste.</p>
+  <div class="decide">
+    <label><input type="checkbox" checked onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'LOCK':'RECONSIDER')+': process-kill asks stay ESCALATE (not auto-deny) since a hung-server cleanup can be legit.',{tag:'choice',text:'kills=escalate'})">
+      <span class="opt"><b>Process kills stay <em>escalate</em>, not auto-deny</b><span>A raw <code>taskkill /F</code> could be legitimate hung-server cleanup; keep it a human call (the floor covers only auth + memory). Untick if you&rsquo;d rather auto-deny stray kills too.</span></span></label>
+    <label><input type="checkbox" checked onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'LOCK':'RECONSIDER')+': ship P1 and P4 in ONE PR so the auto-deny never lands without its audit.',{tag:'choice',text:'p1+p4 together'})">
+      <span class="opt"><b>Ship P1 + P4 in one PR</b><span>The broad auto-deny (one-way door) should not merge without its confidence-audit safety net. Untick to split into two PRs.</span></span></label>
+    <label><input type="checkbox" checked onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'DETERMINISTIC-FIRST':'INCLUDE-HAIKU-NOW')+': pre-filter is LOCKED IN (you added it). This toggles the flavor: start deterministic-only (Haiku tier added later only if measured) vs build the Haiku fast-allow tier in the first cut.',{tag:'choice',text:'prefilter-flavor'})">
+      <span class="opt"><b>Pre-filter flavor: deterministic-first (ticked) vs Haiku-now (untick)</b> <span class="pill" style="background:#22301f;color:var(--green);border-color:#38502f">LOCKED &mdash; ADDED</span><span>You added the cheap pre-filter (now P1e + a tier in &sect;03/&sect;06). Ticked = ship the free deterministic fast-allow first, add a Haiku tier only if measurement shows too many safe commands still hit Opus. Untick to build the Haiku tier in the first cut.</span></span></label>
+    <label><input type="checkbox" onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'YES':'NO')+': let the retro AUTO-APPLY a reviewer re-tune (reclassify a wrong auto-deny back to escalate) instead of only proposing it.',{tag:'choice',text:'retro auto-apply'})">
+      <span class="opt"><b>Let the retro auto-apply reviewer re-tunes?</b> <span class="pill">bolder loop</span><span>Closes the down-edge fully (monotonic-toward-safe: reclassifying deny&rarr;escalate only ever <em>loosens toward asking</em>, never toward running). Default off &mdash; keeps the human in the re-tune until confidence is high.</span></span></label>
+    <button class="primary" onclick="window.lavish&&window.lavish.sendQueuedPrompts()">Send selections to agent &rarr;</button>
+  </div>
+</section>
+
+<section id="next">
+  <div class="sec-no">&sect; 10</div>
+  <h2 class="sec-h">Next session</h2>
+  <p>Review this in Lavish, annotate anything off, and decide the four questions in &sect;09. Then to build:</p>
+  <div class="callout green">
+    <h4>First prompt</h4>
+    <p style="margin:0"><code>/execute plans/2026-06-10-self-tuning-vetting-loop.html</code> &mdash; implement P1&ndash;P4 in a <code>claude-harness</code> branch, run the &sect;07 checks, open the PR, and after CI deploy with <code>install-harness.ps1</code>. Harness safety work &mdash; interactive + branch/PR/CI, <b>never</b> the factory.</p>
+  </div>
+  <p class="muted">Once live, the loop&rsquo;s own success metric is visible in the weekly retro: the count of Telegram approval prompts should trend <b>down</b> as the upstream agent-fixes land &mdash; the gate teaching the factory to stop knocking.</p>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    plans/2026-06-10-self-tuning-vetting-loop.html &middot; Draft &middot; harness safety &middot; agentic-loops lens &middot; STOP after review &mdash; do not auto-execute.
+  </div>
+</footer>
+
+</body>
+</html>

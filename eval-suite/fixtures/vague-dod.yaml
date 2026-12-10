@@ -1,0 +1,43 @@
+# GOLDEN FIXTURE — a VAGUE epic DoD. dod-lint.mjs MUST exit NON-ZERO on this file.
+# It is the failure the gate exists to catch: criteria that assert taste with no falsifiable check.
+# Each criterion below trips a distinct rule, so the linter's error report is exercised end-to-end.
+outcome: >
+  Make the deal hub feel great and look really polished.
+
+journeys:
+  - id: J1
+    name: "the app works"
+    spec: prototype/e2e/journeys/critical-journeys.spec.ts
+    test: "J1 (GP): the portfolio shows every in-flight deal, with a stage-scanning view"
+
+cohesion_bar: >
+  It should look nice and consistent.
+
+done_looks_like:
+  - "it feels done"
+
+non_goals:
+  - "nothing in particular"
+
+criteria:
+  # c1 — pure vibes: NO check at all (the classic un-measurable criterion).
+  - id: c1
+    statement: "The UI feels polished and cohesive"
+  # c2 — has a check block, but no `kind` (un-resolvable: which judge owns it?).
+  - id: c2
+    statement: "It generally works well"
+    check:
+      ref: "somewhere"
+  # c3 — taste WITHOUT a judge: kind:evaluator but no rubric ref (the escape hatch requires a named rubric).
+  - id: c3
+    statement: "It looks cohesive across screens"
+    check:
+      kind: evaluator
+      threshold: "looks good"
+  # c4 — machine check whose ref does NOT resolve to a real test on disk.
+  - id: c4
+    statement: "The reporting screen loads"
+    check:
+      kind: machine
+      ref: "prototype/e2e/this-spec-does-not-exist.spec.ts"
+      threshold: pass

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Merge gate fix + B15 code-enforced pipeline gates</title>
+<style>
+  :root { --bg:#0f1115; --fg:#e6e8ee; --mut:#9aa3b2; --acc:#6ea8fe; --ok:#3fb950; --bad:#f85149; --card:#171a21; --line:#262b36; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+  .wrap { max-width:920px; margin:0 auto; padding:40px 24px 80px; }
+  h1 { font-size:28px; line-height:1.25; margin:0 0 6px; }
+  h2 { font-size:20px; margin:36px 0 10px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  h3 { font-size:16px; margin:20px 0 6px; }
+  .badge { display:inline-block; font-size:12px; font-weight:600; padding:3px 10px; border-radius:999px; background:rgba(63,185,80,.15); color:var(--ok); border:1px solid rgba(63,185,80,.4); }
+  .sub { color:var(--mut); margin:4px 0 0; }
+  code { background:#11141a; border:1px solid var(--line); border-radius:5px; padding:1px 5px; font-size:13px; }
+  pre { background:#11141a; border:1px solid var(--line); border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:14px 0; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .mut { color:var(--mut); }
+  ul { margin:8px 0; padding-left:22px; } li { margin:4px 0; }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:14px; }
+  th,td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#11141a; }
+  .pill { font-size:11px; padding:2px 7px; border-radius:999px; border:1px solid var(--line); color:var(--mut); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">Implemented &mdash; 2026-06-04</span>
+  <h1>Close the red-CI merge gate + B15 code-enforced pipeline gates</h1>
+  <p class="sub">Stop the factory auto-merging PRs with failing GitHub Actions, and make the two highest-risk factory step-transitions non-bypassable in code (backlog item <strong>B15</strong>). Tight scope per the backlog skeptic note: &ldquo;do the simple thing,&rdquo; not a state-machine rewrite.</p>
+
+  <h2>Context &mdash; what was broken</h2>
+  <div class="card">
+    <p>PRs #23/24/31/32/33 merged with a <span class="bad">red</span> <code>prototype (e2e &middot; qa)</code> check. Two root causes:</p>
+    <ul>
+      <li><strong>The merge gate was effectively open.</strong> Protection on <code>main</code> is a <strong>repo ruleset</strong> named &ldquo;Claude&rdquo; (not classic branch protection &mdash; so <code>gh api .../branches/main/protection</code> 404s; probe the <em>rulesets</em> API). Its required-checks list omitted <code>prototype (e2e &middot; qa)</code>, the one job that was failing &mdash; so <code>gh pr merge --auto</code> had nothing to wait on.</li>
+      <li><strong>The failing check was a genuinely broken test.</strong> <code>prototype/e2e/rea-27-infra.acceptance.spec.ts</code> asserted <code>retries === 0</code> and <code>reuseExistingServer</code> truthy &mdash; true only locally. <code>playwright.config.ts</code> derives both from <code>process.env.CI</code> (<code>retries: CI ? 2 : 0</code>, <code>reuseExistingServer: !CI</code>), so it failed every CI run (<code>2 failed / 43 passed</code>).</li>
+    </ul>
+    <p class="mut">B15 framing: the factory sequences via an orchestrator <em>prompt</em> the model can &ldquo;decide not to&rdquo; follow. The red merges are a concrete instance of the prompt-driven <code>merged</code> gate (&ldquo;never mark Done while red&rdquo;) being bypassed. GitHub protection enforces the git <em>merge</em>; it does not stop the orchestrator writing Linear state directly.</p>
+  </div>
+
+  <h2>Part 1 &mdash; Fix the CI-unaware test <span class="pill">PR #34 &middot; merged</span></h2>
+  <p>Made the two assertions read <code>process.env.CI</code>, mirroring the config. Verified locally green both with <code>CI=true</code> and unset. Landed via PR (a direct push is now rejected by the ruleset); PR #34 went green on all four checks and merged &mdash; the live proof the completed gate passes a genuinely-green PR, and it heals <code>main</code>.</p>
+
+  <h2>Part 2 &mdash; Complete the merge gate <span class="pill ok">done by user</span></h2>
+  <p>The &ldquo;Claude&rdquo; ruleset now requires <strong>all four</strong> checks (strict / up-to-date, empty bypass list): <code>design-system (typecheck &middot; lint &middot; test)</code>, <code>prototype (typecheck &middot; lint &middot; test)</code>, <code>design-system (e2e &middot; conformance)</code>, <code>prototype (e2e &middot; qa)</code>. A red/pending required check can no longer <code>--auto</code>-merge.</p>
+
+  <h2>Part 3 &mdash; B15 transition-gate hook <span class="pill">harness PR / project PR #37</span></h2>
+  <p>A PreToolUse hook, <code>factory-transition-gate.js</code>, enforcing two transitions deterministically (deny = exit code 2, authoritative &mdash; beats <code>permissions.allow</code>; silent exit 0 = defer):</p>
+  <table>
+    <tr><th>Gate</th><th>Fires on</th><th>Denies unless</th></tr>
+    <tr><td><strong>PR gate</strong></td><td><code>Bash gh pr create</code> on a <code>factory/*</code> branch</td><td>the branch diff vs <code>origin/main</code> has a committed test file (verify ran) &rarr; blocks &ldquo;validate/merge without verify&rdquo;</td></tr>
+    <tr><td><strong>Done gate</strong></td><td><code>save_issue</code> setting state &rarr; Done</td><td>the issue&rsquo;s PR (<code>factory/&lt;id&gt;</code>) is actually <code>MERGED</code> &rarr; blocks &ldquo;mark Done while open/red&rdquo;</td></tr>
+  </table>
+  <p>Inert unless <code>Z1_VET=1</code> (factory goal-sessions only); fail-closed on the two gated actions, defer otherwise; reads <code>factory.config.json</code> <code>states.Done</code>.</p>
+
+  <h3>Design decision &mdash; single source of truth (no cargo-cult)</h3>
+  <div class="card">
+    <p>First instinct was to copy the hook into both the harness and the project (mirroring <code>vet-tool-call.js</code>, which actually lives in <em>three</em> places). Rejected: &ldquo;the same file in N places, update-both-or-drift&rdquo; is the smell, not a pattern to copy.</p>
+    <p><strong>Adopted:</strong> one source (<code>claude-harness/hooks/</code>) &rarr; one deploy (<code>install-harness.ps1</code> &rarr; <code>~/.claude</code>) &rarr; one reference (the heartbeat binds <code>$FACTORY_GATE_HOOK</code> to the <code>~/.claude</code> copy). Registration is also harness-shipped: a generic <code>settings-automation.json</code> (registering the Z1 vet hook <em>and</em> this gate) installs to <code>~/.claude</code>; the project no longer carries its own. <code>vet-tool-call.js</code> stays project-wired because it owns project-layer safety state (FREEZE kill-switch, learned-allows, review log).</p>
+  </div>
+
+  <h2>Verification (evidence)</h2>
+  <ul>
+    <li><span class="ok">PR gate</span>: in a throwaway <code>factory/*</code> worktree &mdash; deny (exit 2) with no test in the diff; defer (exit 0) once a <code>.spec.ts</code> is committed.</li>
+    <li><span class="ok">Done gate</span>: real OPEN PR &rarr; deny (exit 2, &ldquo;PR is OPEN, not MERGED&rdquo;); real MERGED PR (#33) &rarr; defer; no-PR (research-lane) &rarr; defer; non-Done state &rarr; defer; <code>Z1_VET</code> unset &rarr; inert. All throwaway PRs/branches/worktrees cleaned up.</li>
+    <li><span class="ok">Deploy</span>: <code>install-harness.ps1</code> copied the hook + settings to <code>~/.claude</code>; the <code>~/.claude</code> copy runs and the overlay is valid JSON registering both hooks.</li>
+    <li><span class="ok">Heartbeat</span>: parses cleanly (PS 5.1 tokenizer); all 3 launch sites bind <code>$FACTORY_GATE_HOOK</code> + the <code>~/.claude</code> overlay.</li>
+  </ul>
+
+  <h2>Files</h2>
+  <ul>
+    <li><code>prototype/e2e/rea-27-infra.acceptance.spec.ts</code> &mdash; CI-aware asserts (PR #34, merged).</li>
+    <li><code>claude-harness/hooks/factory-transition-gate.js</code> &mdash; new gate hook.</li>
+    <li><code>claude-harness/settings-automation.json</code> &mdash; new harness-shipped overlay (both hooks).</li>
+    <li><code>claude-harness/install-harness.ps1</code> &mdash; deploy root overlay file.</li>
+    <li><code>claude-harness/skills/feature-factory/SKILL.md</code> &mdash; pr/merged rows annotated code-enforced.</li>
+    <li><code>.claude/scripts/factory-heartbeat.ps1</code> &mdash; bind gate hook + overlay from <code>~/.claude</code> (PR #37).</li>
+    <li><code>.claude/settings-automation.json</code> &mdash; <span class="bad">deleted</span> (now harness-shipped).</li>
+  </ul>
+  <p class="mut">The merge gate (ruleset) and B15 gate are what make resuming the factory safe. Note: the &ldquo;factory PAUSED pending validation&rdquo; memory is stale &mdash; the factory was live this session (REA-32 merged minutes before).</p>
+</div>
+</body>
+</html>

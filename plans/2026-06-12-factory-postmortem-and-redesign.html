@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Post-Mortem &amp; Frontier Audit &mdash; why 30 green stories left you dissatisfied (2026-06-12)</title>
+<style>
+  :root{
+    /* canonical design-system.html tokens */
+    --bg:#1a1a1a; --surface:#232323; --surface-2:#2a2a2a; --surface-3:#333333;
+    --border:#3a3a3a; --border-soft:#2e2e2e;
+    --ink:#ebe8df; --ink-muted:#9a948a; --ink-dim:#6e6a63;
+    --accent:#d97757; --accent-hover:#e08860;
+    --sponsor:#e0546b; --investor:#5b9bd5; --broker:#7cb342; --lender:#e0a834; --attorney:#7e57c2; --title:#26a69a;
+    --success:#7fbf7b; --warn:#e0b34a; --danger:#d96a6a; --neutral:#6e6a63;
+    --radius:10px; --radius-sm:6px; --radius-xs:4px;
+    --mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:16px;line-height:1.62;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  a{color:var(--accent-hover);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.86em;background:#141414;padding:.12em .42em;
+    border-radius:5px;color:#e6dcc8;border:1px solid #313131}
+  h1,h2,h3,h4{line-height:1.24;font-weight:640}
+  header.hero{padding:66px 0 38px;border-bottom:1px solid var(--border);
+    background:radial-gradient(130% 150% at 0% 0%,#262220 0%,var(--bg) 58%)}
+  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink-dim)}
+  .eyebrow .status{color:var(--warn)}
+  h1.title{font-size:39px;margin:14px 0 12px;letter-spacing:-.012em;max-width:960px}
+  .lede{font-size:18px;color:var(--ink-muted);max-width:880px;margin:0}
+  .lede b{color:var(--ink)}
+  .meta{display:flex;flex-wrap:wrap;gap:10px 30px;margin-top:28px;
+    font-size:13.5px;color:var(--ink-dim);font-family:var(--mono)}
+  .meta b{color:var(--ink-muted);font-weight:550}
+  nav.toc{position:sticky;top:0;z-index:30;background:rgba(26,26,26,.93);
+    backdrop-filter:blur(9px);border-bottom:1px solid var(--border);padding:12px 0}
+  nav.toc .wrap{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-family:var(--mono);font-size:12px;padding:5px 11px;border-radius:20px;
+    background:var(--surface);border:1px solid var(--border);color:var(--ink-muted)}
+  .chip:hover{border-color:var(--accent);color:var(--accent-hover);text-decoration:none}
+  section{padding:44px 0;border-bottom:1px solid var(--border)}
+  .sec-no{font-family:var(--mono);color:var(--accent);font-size:13px;letter-spacing:.1em}
+  h2.sec-h{font-size:27px;margin:6px 0 18px}
+  h3{font-size:18.5px;margin:28px 0 10px;color:var(--ink)}
+  p{margin:12px 0}
+  .muted{color:var(--ink-muted)}
+  .big-claim{font-size:21px;line-height:1.5;color:var(--ink);border-left:3px solid var(--accent);
+    padding:6px 0 6px 20px;margin:22px 0;max-width:880px}
+  .callout{border-left:3px solid var(--accent);background:var(--surface);
+    padding:15px 18px;border-radius:0 8px 8px 0;margin:18px 0}
+  .callout.green{border-color:var(--success)} .callout.red{border-color:var(--danger)}
+  .callout.amber{border-color:var(--warn)} .callout.blue{border-color:var(--investor)}
+  .callout h4{margin:0 0 6px;font-size:13.5px;font-family:var(--mono);
+    letter-spacing:.04em;text-transform:uppercase;color:var(--ink-muted)}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-dim);
+    font-weight:600;background:var(--surface)}
+  tr:hover td{background:var(--surface)}
+  td.num{font-family:var(--mono);white-space:nowrap;color:var(--ink)}
+  .v{display:inline-block;font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:12px;font-weight:700;letter-spacing:.02em}
+  .v.val{background:#33201d;color:var(--accent-hover);border:1px solid #5a3328}
+  .v.part{background:#332a16;color:var(--warn);border:1px solid #54441f}
+  .v.root{background:#3a1d1d;color:var(--danger);border:1px solid #5a2c2c}
+  .v.ok{background:#1f2e1c;color:var(--success);border:1px solid #36502f}
+  .v.dec{background:#1d2733;color:var(--investor);border:1px solid #2c4453}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px}
+  .card h4{margin:0 0 8px;font-size:15px}
+  .card.bad{border-top:2px solid var(--danger)} .card.good{border-top:2px solid var(--success)}
+  .alt{display:flex;flex-wrap:wrap;gap:0;margin:22px 0 6px;align-items:stretch}
+  .alt .lane{flex:1 1 300px;min-width:280px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+  .alt .lane .k{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  .alt .lane.story{border-left:3px solid var(--neutral)} .alt .lane.story .k{color:var(--ink-dim)}
+  .alt .lane.outcome{border-left:3px solid var(--accent)} .alt .lane.outcome .k{color:var(--accent)}
+  .alt .lane h4{margin:6px 0 8px;font-size:16px}
+  .alt .lane p{margin:0;font-size:13.5px;color:var(--ink-muted)}
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0;font-family:var(--mono);font-size:12.5px}
+  .flow .node{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--ink)}
+  .flow .node.human{border-color:var(--accent);color:var(--accent-hover)}
+  .flow .node.eval{border-color:var(--investor);color:var(--investor)}
+  .flow .arr{color:var(--accent)}
+  ul.clean{list-style:none;padding-left:0}
+  ul.clean li{padding:8px 0 8px 28px;position:relative;border-bottom:1px solid var(--border)}
+  ul.clean li:before{content:"\2713";position:absolute;left:4px;color:var(--success);font-weight:700}
+  .pri{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;margin-right:8px}
+  .P0{background:#3a201d;color:#f0a085}.P1{background:#33301a;color:var(--warn)}.P2{background:#1f2e1c;color:var(--success)}
+  .step{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin:14px 0}
+  .step .h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .step .h h3{margin:0;font-size:16.5px}
+  .step .src{font-family:var(--mono);font-size:11.5px;color:var(--ink-dim);margin-left:auto}
+  .decide{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;margin:18px 0}
+  .decide label{display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--border);cursor:pointer}
+  .decide input[type=checkbox]{width:17px;height:17px;margin-top:3px;accent-color:var(--accent);flex:none}
+  .decide .opt b{color:var(--ink)} .decide .opt span{display:block;font-size:13px;color:var(--ink-dim);margin-top:3px}
+  button.primary{background:var(--accent);color:#1a1410;border:none;font-weight:650;
+    padding:11px 20px;border-radius:8px;font-size:14.5px;cursor:pointer;margin-top:16px;font-family:var(--sans)}
+  button.primary:hover{background:var(--accent-hover)}
+  .pill{display:inline-block;font-family:var(--mono);font-size:11px;color:var(--ink-dim);
+    border:1px solid var(--border);border-radius:5px;padding:1px 6px;margin-left:6px}
+  .srcdate{font-family:var(--mono);font-size:11px;color:var(--warn)}
+  footer{padding:42px 0 90px;color:var(--ink-dim);font-size:13px}
+  @media(max-width:820px){.wrap{padding:0 16px}h1.title{font-size:30px}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">2026-06-12 &nbsp;&middot;&nbsp; <span class="status" style="color:var(--success)">MOVES 1&ndash;2 SHIPPED 2026-06-13 &middot; MOVE 5 PARTIAL &middot; MOVES 3,4,6,7 NEXT WAVES</span> &nbsp;&middot;&nbsp; post-mortem + harness/factory/wiki audit + redesign direction</div>
+    <h1 class="title">Why 30 green stories left you dissatisfied</h1>
+    <p class="lede">The factory reported total success &mdash; <b>23/23 stories pass, evals 1.00, all merged</b> &mdash; yet the product is unsatisfying and the run cost <b>~$10,260 in 7 days</b>. This is not a bug in any agent. It is a <b>structural</b> property: every loop in the factory runs at <b>single-story altitude</b> and is excellent there, while the product you care about only exists at the <b>whole-product altitude</b> &mdash; where there is no generator, no evaluator, no definition of done, and no taste. Goodhart does the rest. The fix is to <b>raise the loop&rsquo;s altitude and shrink the machine.</b></p>
+    <div class="meta">
+      <span><b>Owner:</b> Donovan</span>
+      <span><b>Scope:</b> harness / wiki / project &mdash; not overfit to REDE</span>
+      <span><b>Sources:</b> Kun Chen, Pocock, AI Engineer, Anthropic, Karpathy (2026-validated)</span>
+      <span><b>Routing:</b> diagnosis + direction only &mdash; no code/config changes here</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a class="chip" href="#ctx">01 Context</a>
+    <a class="chip" href="#postmortem">02 Post-mortem</a>
+    <a class="chip" href="#verdicts">03 Your hypotheses</a>
+    <a class="chip" href="#systems">04 Three systems</a>
+    <a class="chip" href="#reframe">05 The reframe</a>
+    <a class="chip" href="#accountability">06 Accountability map</a>
+    <a class="chip" href="#direction">07 Direction</a>
+    <a class="chip" href="#verify">08 Verification</a>
+    <a class="chip" href="#sources">09 Sources</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section id="ctx">
+  <div class="sec-no">&sect; 01</div>
+  <h2 class="sec-h">Context &mdash; the contradiction this audit exists to explain</h2>
+  <p>~30 stories ran through the factory over several days to &ldquo;completely refactor the prototype onto the design system.&rdquo; The machine reports total success: <b>23/23 stories pass C1&ndash;C4, evals 1.00, 93.6&nbsp;% cache, all merged.</b> The 2026-06-12 retro&rsquo;s own headline is literally <em>&ldquo;the product was never the problem &mdash; the harness was.&rdquo;</em> Yet you &mdash; looking at the actual product &mdash; are <b>dissatisfied</b>, and the run cost <b>~$10,260 effective / 7 days (~$446/story; $9,733 of it opus)</b>.</p>
+  <div class="big-claim">That contradiction is the entire subject. The system certified itself green against a target that was never the goal. Your dissatisfaction is the <em>only</em> sensor in the loop that was actually pointed at the product &mdash; and it sits <em>outside</em> the machine.</div>
+  <p class="muted">Your stated operating point shapes the redesign: <b>come in at the start to set expectations with a Claude partner &rarr; walk away &rarr; return to fast, highly-grokable evidence (think short video / a few curated screenshots, not a wall of green checks) where you can tell in seconds whether it&rsquo;s right &rarr; continuous review on completion without becoming the bottleneck.</b> The current system fails this completely: its only &ldquo;review artifact&rdquo; is 23 green CI checks and a conformance suite &mdash; zero behavioral grokability.</p>
+</section>
+
+<section id="postmortem">
+  <div class="sec-no">&sect; 02</div>
+  <h2 class="sec-h">Post-mortem of the last run</h2>
+
+  <h3>What it produced</h3>
+  <p>23 single-component DS-conformance refactors (REA-48&rarr;86: <code>UnderwritingStage</code>, <code>SDAViewer</code>, <code>CapitalCallTracker</code>, <code>ClosingStage</code>, <code>PropertySummary</code>, &hellip;). Each swapped hardcoded literals &rarr; DS tokens/primitives and shipped <b>one <code>*.conformance.test.tsx</code></b> asserting computed-style token equality + ARIA-role preservation. A <code>DealPage</code> shell + <code>routeTree</code> compose the 8 stages; 3 behavioral e2e journeys (J1&ndash;J3) exist; J4 is deliberately omitted.</p>
+
+  <h3>What it cost</h3>
+  <table>
+    <thead><tr><th>Metric</th><th>Value</th><th>Read</th></tr></thead>
+    <tbody>
+      <tr><td>Effective spend (7d window)</td><td class="num">~$10,260</td><td>opus-dominant</td></tr>
+      <tr><td>&nbsp;&nbsp;&middot; opus-4-8</td><td class="num">$9,733</td><td>94.9% of spend</td></tr>
+      <tr><td>&nbsp;&nbsp;&middot; sonnet / haiku / other</td><td class="num">$499 / $9 / $19</td><td>the rest</td></tr>
+      <tr><td>Effective cost / story</td><td class="num">~$446</td><td>23 stories</td></tr>
+      <tr><td>Cache hit ratio</td><td class="num">93.6%</td><td>healthy</td></tr>
+      <tr><td>Wall-clock</td><td class="num">~8 days</td><td>&le;3 concurrent</td></tr>
+      <tr><td>Loop-backs</td><td class="num">5 (4 stories)</td><td>REA-53/62/68/76</td></tr>
+      <tr><td>Loops caused by a <em>product</em> defect</td><td class="num">0</td><td>see below</td></tr>
+    </tbody>
+  </table>
+  <p>Every loop&rsquo;s root cause was <b>test-authoring or infra-auth</b> &mdash; a Playwright click-intercept, an unscoped <code>getByRole</code>, a missing PAT scope, a docs no-op. The one genuine product bug (REA-50&rsquo;s dropped heading role) auto-healed. <b>The ~$1.8k loop cost bought tooling fixes, not product.</b></p>
+
+  <h3>The paradox, precisely</h3>
+  <p>Every gate in the system &mdash; build, unit test, acceptance test (<code>test-verifier</code>), validation (<code>implementation-validator</code>), evals (<code>run-evals.mjs</code>), the retro &mdash; operates at <b>single-story granularity</b> and is <em>mechanically excellent there</em>. <b>No gate, no test, no metric, and no agent operates at the whole-product altitude.</b> Nothing answers: <em>do these 23 components feel like one designed product? Is type scale / spacing / tone consistent across the 8 stages? Does a persona switch behave coherently end-to-end?</em></p>
+  <div class="callout amber">
+    <h4>The eval itself was hand-rescued</h4>
+    <p style="margin:0">The scorer <b>SKIPs 21/23 stories</b> (its <code>touchesDS</code> gate misses <code>prototype/src/features/**</code>) and scored <b>0.66 raw</b> vs the human-judged <b>1.00</b>. The green number you were shown required manual rescue &mdash; the automated measure of the refactor couldn&rsquo;t even see the class of work it was built for.</p>
+  </div>
+
+  <h3>Diagnosis &mdash; proxy saturation (Goodhart)</h3>
+  <p>The factory optimized a narrow proxy (per-component box-model conformance) to 100&nbsp;%. A saturated proxy stops discriminating, and the real goal &mdash; a cohesive designed product, never measured &mdash; drifts free. The retro concluding <em>&ldquo;the product was never the problem&rdquo;</em> is the tell: <b>the system cannot see the product, so it reported the product as fine.</b></p>
+</section>
+
+<section id="verdicts">
+  <div class="sec-no">&sect; 03</div>
+  <h2 class="sec-h">Your hypotheses, adjudicated with evidence</h2>
+  <p class="muted">You named the suspects. Most check out &mdash; one is reframed, and validating it surfaced an error in our own wiki.</p>
+  <table>
+    <thead><tr><th style="width:24%">Your hypothesis</th><th style="width:13%">Verdict</th><th>Evidence (2026-current where noted)</th></tr></thead>
+    <tbody>
+      <tr><td><b>&ldquo;Frankenstein &mdash; piecemeal, never nailed it&rdquo;</b></td><td><span class="v val">VALIDATED</span></td><td>Skill/agent/context bloat. You adopted <em>fragments</em> of Kun Chen&rsquo;s coherent system (Lavish in, one No-Mistakes hook, AXI shelved, Treehouse rejected) rather than his <em>method</em>. Frontier 2026: Nick Nisi cut skills 10k&rarr;553 lines and found <b>77% with-skill vs 97% without</b> &mdash; a skill made the model <em>worse</em>. &ldquo;A skill is a manual, not a textbook.&rdquo;</td></tr>
+      <tr><td><b>&ldquo;I left the image of success vague&rdquo;</b></td><td><span class="v root">ROOT CAUSE</span></td><td>No epic-level definition-of-done. <code>/factory plan</code> approves a <em>story list</em>, never &ldquo;what the finished whole must be.&rdquo; Kun Chen&rsquo;s <b>OPINIONS.md</b>: <em>&ldquo;a lot of agentic work fails because the agent does not understand what I care about.&rdquo;</em> Anthropic evals canon: <em>&ldquo;the eval is the PRD.&rdquo;</em> You never wrote the outcome eval &mdash; so nothing could target it.</td></tr>
+      <tr><td><b>&ldquo;Our TDD approach is flawed&rdquo;</b></td><td><span class="v part">REFRAMED</span></td><td>Not TDD itself. Kun Chen&rsquo;s <em>actual</em> position (primary source, not our wiki&rsquo;s paraphrase): TDD helps <em>when requirements are clear</em> (tests encode intent); it hurts when <b>tests encode a proxy and &ldquo;tests pass&rdquo; is treated as &ldquo;done&rdquo; &rarr; incomplete solutions.</b> That is exactly our failure. Keep TDD; make tests encode <em>true</em> (behavioral/visual) intent.</td></tr>
+      <tr><td><b>&ldquo;Serializing all PRs isn&rsquo;t working&rdquo;</b></td><td><span class="v part">PARTIAL</span></td><td>Slow/expensive but not <em>why it&rsquo;s unsatisfying</em>. The deeper issues are (a) splitting one <em>coupled</em> build across many agents and (b) no holistic gate. Frontier runs 5&ndash;20 parallel lanes &mdash; but those are <em>independent</em> lanes, not one coupled feature fanned across agents.</td></tr>
+      <tr><td><b>&ldquo;Maybe we&rsquo;re not measuring enough&rdquo;</b></td><td><span class="v part">INVERTED</span></td><td>You measure <em>a lot</em> (loops, captures, conformance, billing) &mdash; at the <b>wrong altitude</b>: activity and proxies, never outcomes. Karpathy&rsquo;s AutoResearch loop works because it optimizes a <b>crisp objective measure</b> (did performance improve? keep/rollback). The factory loop has <b>no outcome fitness function.</b></td></tr>
+      <tr><td><b>&ldquo;Do we even need Linear?&rdquo;</b></td><td><span class="v dec">DECISION</span></td><td>Linear&rsquo;s real value is <b>crash-safe autonomous resumability</b> (a dead session loses &le;1 step). Its cost: it pulls the agent <em>off the code</em> (reads tickets) and adds ceremony. Frontier alt: <b>git is the state machine</b> (Kun Chen&rsquo;s no-mistakes: local proxy remote + disposable worktree; &ldquo;nothing reaches your real remote until every check is green&rdquo;). Recommendation: <b>demote Linear to an optional human board.</b></td></tr>
+      <tr><td><b>&ldquo;We overestimated our versions of Kun Chen&rsquo;s work&rdquo;</b></td><td><span class="v val">VALIDATED</span></td><td>You reimplemented thin versions and shelved/rejected the coherent method. His system is <em>human-orchestrated, planning-heavy, git-coordinated, taste-encoded</em> &mdash; the opposite of our <em>fully-autonomous, Linear-ledgered, proxy-gated</em> build. Adopt the <b>method</b>, not just the tools.</td></tr>
+      <tr><td><b>&ldquo;Agents aren&rsquo;t well-built / accountable&rdquo;</b></td><td><span class="v root">STRUCTURAL</span></td><td><b>No agent is accountable for the outcome.</b> Each optimizes a <em>local</em> gate. A 7-opus-agent chain for a <em>coupled</em> coding task is the <b>named anti-pattern</b>: Anthropic (2024) <em>&ldquo;coding&hellip; fails [the multi-agent] test&rdquo;</em>; <b>2026-current</b>: <em>&ldquo;if two tasks need to share state, do not split them into subagents &mdash; coupled work belongs on the main thread.&rdquo;</em> Multi-agent &asymp; <b>15&times; tokens</b> &mdash; most of your $9.7k opus bill.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="systems">
+  <div class="sec-no">&sect; 04</div>
+  <h2 class="sec-h">The three-system separation (harness / wiki / project)</h2>
+  <div class="callout green">
+    <h4>Verdict: the separation is sound &mdash; keep it</h4>
+    <p style="margin:0">It matches frontier practice (the harness co-evolves with the model independently of any one product; the project supplies only its shape). It is a genuine strength and <em>not</em> a cause of the dissatisfaction. Three findings live <em>inside</em> it:</p>
+  </div>
+  <div class="grid2">
+    <div class="card bad">
+      <h4>1 &middot; The PROJECT layer is missing its most important file</h4>
+      <p class="muted">There&rsquo;s <code>factory.config.json</code> (IDs/wiring) and <code>project-profile.yaml</code> (personas, packages, designSystemGate) &mdash; but <b>no per-epic Definition-of-Done / taste spec</b>: no &ldquo;what the finished product must look/behave like, and how we know.&rdquo; That is where your front-loaded taste belongs; its absence is the proximate cause of the whole-product blind spot.</p>
+    </div>
+    <div class="card bad">
+      <h4>2 &middot; The WIKI has an epistemics leak</h4>
+      <p class="muted">It compressed Kun Chen&rsquo;s <em>conditional</em> TDD claim into an unconditional &ldquo;DON&rsquo;T DO TDD&rdquo; directive, dropping the condition (&ldquo;&hellip;<em>when requirements are clear</em>&rdquo;). Because the wiki is consulted <em>before</em> the web, lossy compression of conditions silently propagates wrong priors into every project. Prescriptive claims must carry their <b>conditions + confidence</b>, not just the punchline.</p>
+    </div>
+  </div>
+  <div class="card bad" style="border-top-color:var(--warn)">
+    <h4>3 &middot; Bloat lives across all three layers</h4>
+    <p class="muted">A very large root <code>CLAUDE.md</code>, ~40+ skills, dozens of memory files, four stacked plugin layers. Frontier 2026 is uniform: <b>minimalism wins</b> (Pocock: &ldquo;never run /init,&rdquo; keep CLAUDE.md near-empty, trust the model; Nisi: delete skills and measure). Big static context also pushes agents into 12-factor&rsquo;s <b>&ldquo;dumb zone&rdquo;</b> (the middle 40&ndash;60% of a large window where recall degrades) &mdash; you pay tokens to <em>degrade</em> reasoning.</p>
+  </div>
+  <div class="card bad" style="border-top-color:var(--danger)">
+    <h4>4 &middot; The wiki&rsquo;s self-updating loop is OFF (verified this session) &mdash; the same disease as the factory</h4>
+    <p class="muted">The YouTube watcher exists (<code>tools/poll-youtube.ps1</code>) but <b>no ingestion cron is registered</b> (<code>schtasks</code> shows none). A followed channel (AI Engineer) hasn&rsquo;t auto-ingested recent uploads, and the &ldquo;CI/CD is dead&rdquo; talk (~4 weeks old, your annotation) is <b>missing</b>. A built mechanism with no liveness check, dying silently &mdash; so the &ldquo;first source of truth&rdquo; is quietly stale on the very frontier we lean on. <em>This is precisely why this audit went to primary web sources &mdash; and why it caught the TDD mis-compile.</em> Fixed in Move 7.</p>
+  </div>
+
+  <h3 id="same-mistake">&sect;04.1 &mdash; The same mistake, elsewhere (you asked)</h3>
+  <p class="muted">The pattern behind your dissatisfaction has a name: <b>we adopt the <em>form</em> of a frontier idea but skip the <em>discipline</em> that makes it work &mdash; and prefer a homegrown reimplementation over the coherent upstream.</b> It is not isolated to Kun Chen&rsquo;s repos. Where it recurs:</p>
+  <table>
+    <thead><tr><th>System</th><th>The form we adopted</th><th>The method/discipline we skipped</th><th>Same mistake?</th></tr></thead>
+    <tbody>
+      <tr><td><b>The factory</b> (7-agent chain)</td><td>&ldquo;multi-agent orchestration&rdquo;</td><td>simple composable patterns; coupled-work-on-one-thread; subagents only for separable work</td><td><span class="v root">YES &mdash; the central case</span> (this whole doc)</td></tr>
+      <tr><td><b>Evals</b> (<code>run-evals.mjs</code>)</td><td>&ldquo;we have evals&rdquo; &mdash; a computed conformance script</td><td>the evals <em>practice</em>: discriminating sets, n-repeats, <b>error analysis</b>, calibration, LLM-judge (&ldquo;the eval is the PRD&rdquo;)</td><td><span class="v root">YES &mdash; and it&rsquo;s the keystone</span> (scorer SKIPs 21/23, scored 0.66 vs judged 1.00)</td></tr>
+      <tr><td><b>Skills + CLAUDE.md</b></td><td>&ldquo;we have skills&rdquo; (~40 + a large CLAUDE.md)</td><td>skill-minimalism: &ldquo;a skill is a manual, not a textbook,&rdquo; delete-and-measure (Nisi 77% vs 97%), &ldquo;never run /init&rdquo;</td><td><span class="v val">YES</span> &mdash; this is Move 6</td></tr>
+      <tr><td><b>The wiki</b> (compile/watcher/epistemics)</td><td>&ldquo;a self-updating knowledge base&rdquo;</td><td>the self-updating part must actually <em>run</em> + a liveness check; claims must carry conditions</td><td><span class="v val">YES</span> &mdash; findings #4 (loop OFF) + #2 (epistemics leak)</td></tr>
+      <tr><td><b>no-mistakes</b></td><td>harvested 6 patterns</td><td>the coherent git-gate <em>method</em></td><td><span class="v part">YES &mdash; reopened</span> in &sect;07.1</td></tr>
+    </tbody>
+  </table>
+  <div class="callout green">
+    <h4>You <em>have</em> done it right &mdash; these are the template to copy</h4>
+    <p style="margin:0"><b>Lavish</b> (you replaced the homegrown static plan-render with the method wholesale &mdash; you&rsquo;re using it now). <b>doc-author</b> (vendored Mintlify <em>verbatim</em> + a sibling overlay via the <code>vendor-skill</code> pattern &mdash; drift-checked, not reinvented). <b>Grep-over-vector-RAG</b> (a principled adoption of Anthropic&rsquo;s tool-design guidance, not a bespoke RAG build). The discipline exists in the shop &mdash; it just isn&rsquo;t applied uniformly.</p>
+  </div>
+  <p><b>Root cause:</b> a Not-Invented-Here reflex + adopting the shape without the discipline &mdash; <em>masked by the absence of an eval that would tell us the homegrown version is worse</em> (circular with the evals gap above). <b>Cure (the same one this whole plan turns on):</b> (1) eval homegrown-vs-upstream <em>before</em> committing; (2) prefer adopting the coherent method; (3) when you adopt, <b>vendor-verbatim + overlay</b> (single-source), don&rsquo;t fork-and-drift; (4) copy the three green examples above. Moves 3/5/6/7 + the &sect;07.1 no-mistakes pilot are this cure applied.</p>
+</section>
+
+<section id="reframe">
+  <div class="sec-no">&sect; 05</div>
+  <h2 class="sec-h">The reframe &mdash; raise the altitude, shrink the machine</h2>
+  <div class="big-claim">The factory optimizes the right thing at the wrong altitude, with too many pieces, and with the autonomy slider turned past where its verification can be trusted.</div>
+  <p>Three mutually-reinforcing frontier principles &mdash; all <b>2026-current</b> &mdash; converge on the same correction:</p>
+  <ul class="clean">
+    <li><b>Karpathy (autonomy slider + AutoResearch, 2026):</b> raise autonomy only as far as <em>verification is trustworthy</em>, and let the loop optimize a <em>crisp outcome measure</em> (keep/rollback). &rarr; Add an outcome-altitude fitness signal; don&rsquo;t run 30 stories ahead of anything that can verify the whole.</li>
+    <li><b>Anthropic + 2026 subagent practice:</b> coupled, state-sharing work belongs on <em>one thread</em>; subagents are for <em>parallel/read-heavy/isolation</em> work; add complexity <em>only when it demonstrably improves outcomes</em>. &rarr; Collapse the coupled build chain; keep subagents only where they earn it.</li>
+    <li><b>Kun Chen (OPINIONS.md + no-mistakes):</b> <em>encode taste/intent</em> so the agent knows what &ldquo;good&rdquo; is; <em>auto-fix the safe/mechanical, escalate only what touches intent</em>; use <em>git as the gate</em>. &rarr; Front-load a taste spec; make completion produce a human-grokable, intent-level review.</li>
+  </ul>
+
+  <h3>The two altitudes &mdash; one exists, one was never built</h3>
+  <div class="alt">
+    <div class="lane story">
+      <div class="k">Story altitude &mdash; EXISTS, saturated</div>
+      <h4>Per-story loop (build &rarr; test &rarr; verify &rarr; validate)</h4>
+      <p>Mechanically excellent. 23/23 green. Optimizes per-component conformance. <b>Cannot see the product.</b> This is where all current measurement lives.</p>
+    </div>
+    <div class="lane outcome">
+      <div class="k">Outcome altitude &mdash; MISSING</div>
+      <h4>Per-epic loop (define &rarr; build &rarr; <em>evaluate the whole</em> &rarr; learn)</h4>
+      <p>No generator, no evaluator, no definition-of-done, no taste injection, no fitness function. <b>This is the layer your dissatisfaction lives in</b> &mdash; and the one this redesign adds.</p>
+    </div>
+  </div>
+
+  <h3>Move 1 &mdash; add the missing outcome-altitude loop (wired to your operating point)</h3>
+  <div class="flow">
+    <span class="node human">front-load: human + Claude co-author the epic Definition-of-Done / taste spec</span>
+    <span class="arr">&rarr;</span>
+    <span class="node">autonomous build (walk away &mdash; now aimed at a real target)</span>
+    <span class="arr">&rarr;</span>
+    <span class="node eval">outcome-evaluator judges the whole vs the DoD</span>
+    <span class="arr">&rarr;</span>
+    <span class="node">grokable packet: 60-sec walkthrough video + few curated screenshots + DoD verdict</span>
+    <span class="arr">&rarr;</span>
+    <span class="node human">you review on completion; escalate-on-divergence only</span>
+  </div>
+  <p><b>Fitness function (the AutoResearch shape, lifted to product altitude):</b> the epic&rsquo;s keep/rollback decision is &ldquo;evaluator says DoD met <em>and</em> the human, viewing the 60-second packet, agrees.&rdquo; The evaluator is Anthropic&rsquo;s <em>Evaluator-Optimizer</em> pattern applied at the <b>epic</b> grain &mdash; and it is a <b>separate, independent agent with fresh context</b> (self-review is biased &mdash; see &sect;05.1), not the build thread grading its own work.</p>
+  <div class="callout red">
+    <h4>The DoD must be loopable, or it isn&rsquo;t a DoD &mdash; enforced, not hoped</h4>
+    <p style="margin:0">Per your annotation: the kickoff gate <b>refuses to finalize a DoD whose criteria aren&rsquo;t machine-checkable or assigned a named evaluator.</b> A vague &ldquo;looks good&rdquo; is rejected at the door, because the autonomous loop has nothing to optimize against until every criterion can be tested. This is the AutoResearch discipline made structural: <em>no crisp measure &rarr; no loop &rarr; no run.</em> Claude-the-partner&rsquo;s job at kickoff is to <em>interrogate your taste into falsifiable criteria</em> &mdash; not to accept a paragraph of vibes.</p>
+  </div>
+  <div class="callout">
+    <h4>Why this respects your standing rules</h4>
+    <p style="margin:0">The human effort is <b>front-loaded and one-time-per-epic</b> (the taste spec) plus <b>completion review of a fast artifact</b>. It adds <em>no new standing per-step touches</em> &mdash; it is the sensor&rarr;actuator doctrine applied at the right altitude. The grokable packet <em>is</em> the actuator that closes the loop to you.</p>
+  </div>
+
+  <h3>Move 2 &mdash; shrink the machine (all three pillars on the table, per your call)</h3>
+  <div class="grid2">
+    <div class="card good">
+      <h4>Re-split agents on the right axis (not &ldquo;fewer is better&rdquo;)</h4>
+      <p class="muted">The axis is <b>coupling + independence</b>, not headcount. <em>Keep</em> specialization where work is separable (parallel read-only <b>research subagents</b>) and <em>keep</em> an <b>independent evaluator</b> with fresh eyes at the verify boundary. But stop fragmenting <em>one coupled feature</em> (schema&rarr;API&rarr;component&rarr;test) across isolated agents passing lossy summaries &mdash; that build belongs on <b>one shared-context thread</b>. ~3 = the three real boundaries (research / build / verify). <b>A/B it before committing</b> &mdash; see &sect;05.1.</p>
+    </div>
+    <div class="card good">
+      <h4>Linear &rarr; demote (but keep your board)</h4>
+      <p class="muted"><b>You keep the board</b> &mdash; cards still move, progress stays visible (your call, locked). The only change: <b>git becomes the agent&rsquo;s source of truth</b> (branch + commit trailers + a tiny local crash-safety ledger); a cheap <b>one-way git/PR&rarr;Linear sync</b> drives the cards, so the board reflects reality without the agent reading tickets per-step. Your visibility, off the agent&rsquo;s critical path.</p>
+    </div>
+    <div class="card good">
+      <h4>Per-story gates &rarr; subordinate &amp; repoint</h4>
+      <p class="muted">Keep tests, but (a) make them encode <b>true intent</b> (behavioral/journey/visual), not a saturable box-model proxy; (b) gate the <b>epic</b> on the outcome eval, with fast per-story checks as <em>local feedback</em>, not the definition of done.</p>
+    </div>
+    <div class="card good">
+      <h4>Token efficiency &mdash; falls out of the above</h4>
+      <p class="muted">Fewer opus hand-offs, leaner context, drop default-xhigh, cheaper models wherever an A/B eval proves parity. 2026 is &ldquo;token efficiency,&rdquo; not &ldquo;token-maxing.&rdquo;</p>
+    </div>
+  </div>
+
+  <h3 id="specialization">&sect;05.1 &mdash; Addressing the specialization pushback (your two questions, with the evidence)</h3>
+  <p class="muted">You pushed on Move 2: <em>&ldquo;the whole point was dedicated agents doing small tasks &rarr; higher quality; one agent wearing too many hats drops quality&rdquo;</em> and <em>&ldquo;don&rsquo;t you need an independent agent to review another&rsquo;s work?&rdquo;</em> Both instincts are correct. The recommendation is not what it first looks like &mdash; here is the precise distinction, the sources, and the honest uncertainty.</p>
+
+  <div class="callout green">
+    <h4>Where you are right &mdash; specialization genuinely improves quality</h4>
+    <p style="margin:0">A focused agent with a clean, narrow context <em>does</em> beat a single agent juggling everything. Anthropic&rsquo;s own multi-agent research system <b>beat single-agent Opus by 90.2%</b> on research tasks &mdash; precisely because parallel subagents with isolated context windows <em>&ldquo;structurally prevent contamination&rdquo;</em> (failed approaches don&rsquo;t pollute each other). So the &ldquo;one agent, too many hats, bloated context&rdquo; failure mode you fear is <b>real</b> &mdash; and the redesign does <em>not</em> ask for that.</p>
+  </div>
+
+  <div class="callout">
+    <h4>The axis is COUPLING, not specialization</h4>
+    <p style="margin:0">Specialization wins when subtasks are <b>separable / parallel / mostly read-only</b> (research 5 libraries at once; explore the codebase 10 ways). It <b>loses</b> when the task is <b>coupled and shares state</b> &mdash; because the cost of the lossy hand-off exceeds the benefit of focus. Anthropic, who <em>built</em> a winning multi-agent system, draws the line explicitly: <em>&ldquo;Domains that require all agents to share the same context or involve many dependencies between agents are not a good fit for multi-agent systems today. <b>Coding, debugging, and most agentic workflows fail this test.</b>&rdquo;</em> The 2026-current guidance is the same: <em>&ldquo;if two tasks need to share state, do not split them into subagents &mdash; coupled work belongs on the main thread.&rdquo;</em></p>
+  </div>
+
+  <p>Building one feature is <b>coupled</b> work: the component must consume the <em>exact</em> API the schema/handler produced, and the test must encode the <em>real</em> intent of what was built. In the current factory each boundary is a wall: the frontend-builder gets the backend-builder&rsquo;s <em>written summary</em>, not its rich mental model; the test-verifier <em>never built the thing</em>, so it encodes its own guess at intent &mdash; which is literally the row in the &sect;06 map (<em>&ldquo;test encodes a proxy, not the intent&rdquo;</em>) and the mechanism behind your dissatisfaction. The seams also re-derive context from scratch &mdash; the ~15&times; token multiplier. So here, splitting the <em>build</em> bought tokens + a new failure surface, not quality.</p>
+
+  <div class="callout blue">
+    <h4>Your second question &mdash; YES, the evaluator must be independent (and that&rsquo;s a different boundary)</h4>
+    <p style="margin:0">You&rsquo;re right that an agent reviewing its own work is biased toward it. That principle is real and it is <b>preserved</b>: the outcome-evaluator is a <b>separate agent with fresh context that did not build the thing</b> &mdash; Anthropic&rsquo;s Evaluator-Optimizer uses a <em>separate</em> LLM call; Kun Chen&rsquo;s no-mistakes runs review in a <em>fresh-context</em> pipeline; and our own <code>implementation-validator</code> already says it out loud: <em>&ldquo;a self-graded paper is worthless.&rdquo;</em> The subtlety is that <b>independence and shared-context apply at different boundaries</b>:</p>
+  </div>
+  <div class="grid2">
+    <div class="card good"><h4>WITHIN the build &rarr; shared context</h4><p class="muted">schema, API, component, test-of-this-feature are one coupled task &mdash; no lossy internal seams. One coherent thread (which can still spawn read-only subagents for hygiene).</p></div>
+    <div class="card good"><h4>ACROSS build&rarr;verify &rarr; independence</h4><p class="muted">the evaluator is a fresh, separate agent (no bias toward the build). This is the boundary where &ldquo;independent reviewer beats self-review&rdquo; correctly applies.</p></div>
+  </div>
+  <p>The current 7-agent chain splits on the <b>wrong axis</b> (sub-steps of one coupled build) <em>and</em> happens to keep one right split (the independent validator). The redesign keeps the right splits (parallel research; independent verify) and removes the wrong ones (fragmented build).</p>
+
+  <div class="callout amber">
+    <h4>The honest part: don&rsquo;t take this on faith &mdash; make it an eval</h4>
+    <p style="margin:0">We have <em>strong priors</em> (primary sources above + our own $9.7k/zero-product-defect/seam-only-loops evidence) but <b>not proof for our codebase.</b> So the recommendation is not &ldquo;collapse blindly&rdquo; &mdash; it is <b>run one epic both ways</b> (the 7-agent chain vs research&nbsp;+&nbsp;one-build-thread&nbsp;+&nbsp;independent-evaluator), score DoD-pass and cost, and let the data decide. That is the <code>factory-evals</code> keystone doing its job, and it directly answers <em>&ldquo;does specialization help <b>here</b>?&rdquo;</em> &mdash; hold the harness constant, prove it, don&rsquo;t guess. If specialization wins on the data, we keep more of it.</p>
+  </div>
+</section>
+
+<section id="accountability">
+  <div class="sec-no">&sect; 06</div>
+  <h2 class="sec-h">Appendix &mdash; the accountability map (why no one owns the product)</h2>
+  <p class="muted">Each agent optimizes a <em>local</em> signal. Read the last row.</p>
+  <table>
+    <thead><tr><th>Agent</th><th>Model</th><th>Optimizes</th><th>Pass signal</th><th>Invisible failure</th></tr></thead>
+    <tbody>
+      <tr><td>codebase-researcher</td><td>sonnet</td><td>existing code understood</td><td>findings handed off</td><td>&mdash; (read-only)</td></tr>
+      <tr><td>story-writer</td><td>opus</td><td>story is testable</td><td>plan-level human approval</td><td>journey wrong, ACs look falsifiable</td></tr>
+      <tr><td>spec-writer</td><td>opus</td><td>brief is sound</td><td>handed to builders</td><td>per-story; no epic coherence</td></tr>
+      <tr><td>backend-builder</td><td>opus</td><td>data lane gates green</td><td>typecheck/lint/test</td><td>contract correct but unused by siblings</td></tr>
+      <tr><td>frontend-builder</td><td>opus</td><td>UI lane gates green</td><td>typecheck/lint/test + conformance</td><td>works alone, breaks when paired</td></tr>
+      <tr><td>test-verifier</td><td>opus</td><td>each AC has a passing test</td><td>PASS per criterion</td><td>test encodes a proxy, not the intent</td></tr>
+      <tr><td>implementation-validator</td><td>opus</td><td>no Critical gaps <em>in the story</em></td><td>no Criticals &rarr; PR opens</td><td>cross-story breaks, epic misses goal</td></tr>
+      <tr style="background:#2a1d1a"><td><b>(missing)</b></td><td><b>&mdash;</b></td><td><b>the epic is done + cohesive</b></td><td><b>no such gate exists</b></td><td><b>30 stories pass, product is unsatisfying</b></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="direction">
+  <div class="sec-no">&sect; 07</div>
+  <h2 class="sec-h">Recommended direction (decision-ready &mdash; not yet a build plan)</h2>
+  <p class="muted">Sequenced cheapest-leverage-first. Tick to lock each move; untick to flag for change. This is the <em>direction</em> to approve &mdash; the concrete build plan follows separately.</p>
+
+  <div class="callout green">
+    <h4>Implementation status &mdash; updated 2026-06-13 (pick up the next wave here)</h4>
+    <p style="margin:0 0 8px">The build plan <a href="2026-06-12-outcome-loop-build-plan.html">2026-06-12-outcome-loop-build-plan.html</a> turned Moves 1&ndash;3 into a route-ready spec; <b>Wave 1 (Moves 1&ndash;2) was executed via <code>/execute</code> on 2026-06-13</b> and is in PRs. Per-move state below (and on each step's chip):</p>
+    <ul style="margin:.2em 0">
+      <li><span class="v ok">SHIPPED</span> <b>Move 1 &mdash; epic DoD + measurability gate.</b> <code>.claude/epic-dod.template.yaml</code> + zero-dep <code>eval-suite/dod-lint.mjs</code> (golden fixtures: vague&rarr;exit 1, measurable&rarr;exit 0) + harness <code>/epic-kickoff</code>. Project PR #142, harness PR #13.</li>
+      <li><span class="v ok">SHIPPED</span> <b>Move 2 &mdash; outcome-evaluator + grokable packet.</b> Harness <code>outcome-evaluator</code> agent (elevated <code>implementation-validator</code>) + <code>eval-suite/epic-packet.mjs</code> (proven end-to-end: walkthrough <code>.webm</code> + curated stills + one-screen DoD verdict) + the <code>feature-factory</code> epic-completion loop + heartbeat auto-launch (<code>Invoke-EpicEvalScan</code>, PR #143). Project PRs #142/#143, harness PR #13.</li>
+      <li><span class="v part">PARTIAL</span> <b>Move 5 &mdash; repoint the gates.</b> Move 1/2 already added the epic-gate on the outcome eval + named journeys/cohesion bar; the explicit <em>per-story</em> conformance&rarr;behavioral-intent test-rewrite is its own pass &mdash; <b>not done.</b></li>
+      <li><span class="v dec">NEXT WAVE</span> <b>Moves 3, 4, 6, 7</b> &mdash; deferred, to be planned <em>after</em> Wave-1 evidence (the A/B in Move 3 could invalidate a pre-committed plan). Move 3 = the build plan's M3 (re-split + no-mistakes pilot + pre-registered A/B).</li>
+    </ul>
+    <p style="margin:8px 0 0"><b>Deploy gate before the loop is live:</b> merge harness PR #13 &rarr; <code>install-harness.ps1</code> &rarr; then merge project PR #143 (the heartbeat trigger is inert until a DoD exists, but ordering keeps it clean).</p>
+  </div>
+
+  <div class="step"><div class="h"><span class="pri P0">1</span><h3>Author the epic Definition-of-Done / taste spec format</h3><span class="v ok">SHIPPED 2026-06-13</span><span class="src">PROJECT layer &mdash; the missing artifact</span></div>
+    <p>A short template co-authored human+Claude at kickoff: outcome statement &middot; the journeys that must pass &middot; the visual/cohesion bar &middot; &ldquo;done looks like ___&rdquo; &middot; explicit non-goals. This is where your taste lives. (Kun Chen OPINIONS.md + &ldquo;the eval is the PRD.&rdquo;)</p>
+    <p><b>Enforced measurability (your annotation):</b> the kickoff <em>gate</em> won&rsquo;t let you finalize a DoD whose criteria aren&rsquo;t machine-checkable or assigned a named evaluator. Claude-the-partner interrogates each &ldquo;good&rdquo; into a falsifiable check the agents can loop against until met &mdash; a vague DoD is rejected, not accepted. No crisp measure &rarr; no run.</p></div>
+
+  <div class="step"><div class="h"><span class="pri P0">2</span><h3>Add the outcome-evaluator + grokable-evidence step</h3><span class="v ok">SHIPPED 2026-06-13</span><span class="src">replaces &ldquo;23 green checks&rdquo; as the completion signal</span></div>
+    <p>A scripted Playwright walkthrough <b>video</b> of the key journeys + a <em>handful</em> of curated before/after screenshots + a one-screen DoD self-assessment (&ldquo;met? where am I unsure?&rdquo;). Escalate-on-divergence only. This is the artifact you actually review.</p></div>
+
+  <div class="step"><div class="h"><span class="pri P1">3</span><h3>Re-split the agents on the right axis &mdash; then A/B it</h3><span class="v dec">NEXT WAVE</span><span class="src">parallel research subagents &rarr; one shared-context build thread &rarr; independent evaluator</span></div>
+    <p>Retire only the <em>wrong</em> split (backend/frontend/test hand-off seams on one coupled feature); <b>keep</b> parallel research subagents and the <b>independent</b> fresh-context evaluator (&sect;05.1). <b>Validate by A/B, don&rsquo;t collapse on faith</b> &mdash; run one epic both topologies, score DoD-pass + cost, let the data decide (the <code>factory-evals</code> keystone; directly answers &ldquo;does specialization help <em>here</em>?&rdquo;). Expected payoff if priors hold: the ~15&times; token tax + the seam-failure surface drop, with quality held.</p>
+    <p class="muted" style="margin-top:14px"><b>The explicit map &mdash; your 7 agents today &rarr; the proposed set:</b></p>
+    <table>
+      <thead><tr><th>Today (7 agents)</th><th>Becomes</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td><b>codebase-researcher</b> <span class="pill">sonnet, read-only</span></td><td><b>Research subagent(s)</b> &mdash; KEEP, run in parallel</td><td>Separable, read-only, context-hygiene &mdash; the <em>endorsed</em> subagent use. Unchanged (maybe more of them).</td></tr>
+        <tr><td><b>story-writer</b> <span class="pill">opus</span></td><td>Folds into the <b>front-load DoD / taste kickoff</b> (human + Claude)</td><td>The story + ACs <em>become</em> the measurable epic Definition-of-Done &mdash; elevated from story-altitude to outcome-altitude, and now co-authored with you, not produced in isolation.</td></tr>
+        <tr><td><b>spec-writer</b> <span class="pill">opus</span></td><td><b>Planning phase</b> at the head of the build thread (same context)</td><td>Spec and build are coupled; doing them in one context kills the lossy hand-off. (Plan&rarr;implement can still be sequential <em>phases</em>, just not walled-off agents.)</td></tr>
+        <tr><td><b>backend-builder</b> <span class="pill">opus</span></td><td rowspan="2" style="vertical-align:middle"><b>One shared-context build thread</b></td><td rowspan="2" style="vertical-align:middle">Building one feature is coupled, state-sharing work &mdash; it belongs on one thread so no context is lost between schema, API, and UI.</td></tr>
+        <tr><td><b>frontend-builder</b> <span class="pill">opus</span></td></tr>
+        <tr><td><b>test-verifier</b> <span class="pill">opus</span></td><td><b>SPLITS</b>: intent-faithful per-feature tests &rarr; the build thread; independent acceptance/DoD check &rarr; the evaluator</td><td>The builder (full context) writes tests that encode the <em>real</em> intent (fixes &ldquo;test encodes a proxy&rdquo;); <em>independent</em> verification stays at the verify boundary.</td></tr>
+        <tr><td><b>implementation-validator</b> <span class="pill">opus, read-only</span></td><td><b>Independent outcome-evaluator</b> &mdash; ELEVATED to whole-product/epic + owns the grokable evidence packet</td><td>Already independent (&ldquo;a self-graded paper is worthless&rdquo;); now judges the <em>whole</em> product vs the DoD, not just per-story criticals.</td></tr>
+      </tbody>
+    </table>
+    <p class="muted"><b>Result: 3 standing roles</b> (parallel <b>research subagent</b> &middot; one <b>build thread</b> &middot; <b>independent evaluator</b>) <b>+ 1 collaborative front-load step</b> (the DoD kickoff). <b>On the self-grading worry you raised:</b> the build thread writing its own per-feature tests is only <em>fast local feedback</em> &mdash; the real gate is the <b>independent</b> evaluator owning the epic-level acceptance journeys + DoD check, so a builder can&rsquo;t pass by grading its own homework.</p></div>
+
+  <div class="step"><div class="h"><span class="pri P1">4</span><h3>Demote Linear off the agent&rsquo;s critical path &mdash; keep your board</h3><span class="v dec">NEXT WAVE</span><span class="src">git = agent truth; one-way sync feeds the cards</span></div>
+    <p><b>Resolved with you:</b> you keep the board (cards moving = progress at a glance). Git becomes the agent&rsquo;s source of truth; a one-way git/PR&rarr;Linear sync keeps the cards current. The agent simply stops <em>reading</em> tickets as its per-step ledger &mdash; that&rsquo;s the only behavioral change.</p></div>
+
+  <div class="step"><div class="h"><span class="pri P1">5</span><h3>Repoint the gates</h3><span class="v part">PARTIAL</span><span class="src">tests encode behavioral/visual intent; epic-gated on the outcome eval</span></div>
+    <p>Per-story checks become fast local feedback, not the definition of done.</p></div>
+
+  <div class="step"><div class="h"><span class="pri P2">6</span><h3>Deflate context</h3><span class="v dec">NEXT WAVE</span><span class="src">trim CLAUDE.md + skills to &ldquo;manuals, not textbooks&rdquo;</span></div>
+    <p>Measure with an A/B eval that a removed skill/agent doesn&rsquo;t drop quality (Nisi method); pick the cheaper model only where the eval <em>robustly</em> proves parity (see the experiment-design callout below &mdash; one win is not parity).</p></div>
+
+  <div class="callout blue">
+    <h4>Experiment design &mdash; how an A/B earns confidence (applies to Moves 3 &amp; 6)</h4>
+    <p style="margin:0 0 6px">Your annotation is right: <b>one &ldquo;parity&rdquo; run is noise, not evidence.</b> LLM runs are stochastic and the saturated DS cohort can&rsquo;t discriminate. An honest A/B:</p>
+    <ul style="margin:.2em 0">
+      <li><b>Pre-register the decision rule + margin</b> before running (e.g. &ldquo;keep opus unless the cheaper config is <em>non-inferior</em> within X pp&rdquo;) &mdash; no moving goalposts.</li>
+      <li><b>Paired, on a DISCRIMINATING set</b> &mdash; same tasks both ways, deliberately including <em>hard</em> cases (the saturated cohort proves nothing).</li>
+      <li><b>n &ge; 3&ndash;5 repeats per task</b> to estimate run-to-run variance; report a pass-rate <em>with a confidence interval / non-inferiority test</em>, never a single point.</li>
+      <li><b>Default to the more capable config;</b> the cheaper one must clear the bar across the <em>whole</em> set <b>and the hard subset</b> &mdash; one win never flips the dial (quality is the target; cost is the tiebreaker only at a statistical tie).</li>
+      <li><b>Error-analysis every disagreement</b> (read the trace, don&rsquo;t trust the average): a model &ldquo;equal on average&rdquo; that fails the cases you care about is <em>not</em> parity. This is the evals discipline &mdash; &ldquo;the eval is the PRD&rdquo; + error analysis.</li>
+    </ul>
+    <p style="margin:6px 0 0">The same rig answers Move 3 (&ldquo;does specialization help <em>here</em>?&rdquo;) and Move 6 (&ldquo;does this cheaper model / removed skill hold quality?&rdquo;) &mdash; the <code>factory-evals</code> keystone.</p>
+  </div>
+
+  <div class="step"><div class="h"><span class="pri P2">7</span><h3>Wiki: fix the epistemics leak AND the dead acquisition loop</h3><span class="v dec">NEXT WAVE</span><span class="src">claims carry conditions + confidence; the watcher must actually run</span></div>
+    <p><b>Epistemics:</b> stop the lossy compression that turned &ldquo;TDD when requirements are clear&rdquo; into &ldquo;don&rsquo;t do TDD&rdquo; &mdash; prescriptive claims carry their conditions + confidence.</p>
+    <p><b>Acquisition loop is OFF (verified, your annotation confirmed):</b> the YouTube watcher (<code>tools/poll-youtube.ps1</code>) exists but <b>no ingestion cron is registered</b>, so AI Engineer&rsquo;s recent uploads &mdash; incl. the &ldquo;CI/CD is dead&rdquo; talk &mdash; never got in. Fix: register/verify the watcher, backfill the followed channels, add a <b>liveness check</b> (a followed channel with zero ingests in N days &rarr; alarm&rarr;auto-heal &mdash; the same sensor&rarr;actuator doctrine), and pull the &ldquo;CI/CD is dead&rdquo; talk now &mdash; it&rsquo;s directly topical to this redesign (our CI-gated auto-merge). <em>A &ldquo;first source of truth&rdquo; that doesn&rsquo;t self-update is a slowly-poisoning prior.</em></p></div>
+
+  <div class="callout amber">
+    <h4>How this relates to the retro action plan you&rsquo;re already running</h4>
+    <p style="margin:0">Keep running <code>2026-06-12-factory-retro-action-plan.html</code> &mdash; it correctly fixes the <em>loop layer</em> (test-authoring patterns, gh-auth/PAT, scorer calibration, billing rotation). But know its ceiling: <b>it will not move your dissatisfaction</b>, because every one of its fixes lives <em>inside the single-story frame</em>. This audit is the <b>layer above it</b> &mdash; the retro makes the existing machine cleaner; this redesign points the machine at the goal.</p>
+  </div>
+
+  <h3 id="adoption">&sect;07.1 &mdash; Build vs adopt: Kun Chen&rsquo;s repos, reconsidered under the new design</h3>
+  <p class="muted">You&rsquo;re right to press this &mdash; your original complaint was &ldquo;we adapted fragments instead of adopting the method.&rdquo; The honest point: the prior adopt/decline calls were made under the <em>old</em> architecture (fully-autonomous auto-merge, no human at the ends). This redesign changes the inputs &mdash; so here is each repo re-judged against the <b>new</b> design, with the <code>no-mistakes</code> decision explicitly reopened.</p>
+  <table>
+    <thead><tr><th>Repo</th><th>Prior verdict (old architecture)</th><th>Under THIS design &rarr; recommendation</th></tr></thead>
+    <tbody>
+      <tr><td><b>Lavish</b> (lavish-axi)</td><td><span class="v ok">ADOPTED</span> &mdash; the plan engine</td><td>Unchanged &mdash; it <em>is</em> the review surface (you&rsquo;re using it on this doc right now). Full adoption stands. It also becomes the natural host for the <b>grokable evidence packet</b> (Move 2).</td></tr>
+      <tr><td><b>AXI</b></td><td><span class="v part">APPROVED, staged</span> &mdash; interface-cost standard</td><td>Complementary and now <em>more</em> relevant: the grokable packet and the &ldquo;deflate context&rdquo; move both want token-cheap tool output. Keep the staged adoption.</td></tr>
+      <tr><td><b>Treehouse</b></td><td><span class="v root">REJECTED</span> &mdash; detached-HEAD <code>reset-on-return</code> discards branch work; redundant; cold install only 31s</td><td>The incompatibility still holds (we branch&rarr;PR; we don&rsquo;t want reset-on-return). The <em>idea</em> (warm worktree pool) gets marginally more relevant if Move 3 runs more parallel lanes &mdash; but the documented revisit trigger (worktree provisioning becomes a <em>measured</em> bottleneck &rarr; a pnpm content-addressed store) hasn&rsquo;t fired. <b>Stay rejected.</b></td></tr>
+      <tr style="background:#2a1d1a"><td><b>no-mistakes</b></td><td><span class="v root">DECLINED the tool</span> (harvested 6 patterns) &mdash; it was built for a <em>human-in-the-loop, intent-inferred</em> flow and clashed with our fully-autonomous auto-merge factory; adds a daemon; overlapped our worktree/PR/CI</td><td><b>Reopened &mdash; the gaps that drove the decline have largely closed.</b> This redesign now <em>wants</em> exactly what no-mistakes is: <b>git-as-state/gate</b> (Move 4), an <b>independent fresh-context review</b> (Move 2/3), <b>auto-fix-safe / escalate-intent</b> (Kun Chen&rsquo;s own doctrine), <b>clean-PR-by-default + evidence</b> (Move 5) &mdash; and we re-introduce a <b>human at the ends</b>. So instead of <em>building</em> the build&rarr;verify gate from scratch, <b>scope a pilot of no-mistakes as that layer</b> &mdash; feeding it the explicit <b>DoD as the &ldquo;intent&rdquo;</b> (better than its inference).</td></tr>
+    </tbody>
+  </table>
+  <div class="callout amber">
+    <h4>The honest verdict on no-mistakes &mdash; and its limits</h4>
+    <p style="margin:0 0 6px">It is a strong <b>adopt-not-rebuild</b> candidate for the <b>build&rarr;verify gate + git-coordination half</b> of the new design (review&rarr;test&rarr;lint&rarr;clean-PR in a disposable worktree, git proxy remote, safe-fix-auto/escalate-intent). Adopting it is the <em>method</em> adoption you said we keep dodging. But three honest limits keep it a <b>scoped pilot, not a blind swap</b>:</p>
+    <ul style="margin:.2em 0">
+      <li><b>It covers only the verify half.</b> Move 1 (front-load DoD/taste) and the <em>whole-product / grokable-video</em> half of Move 2 are <b>net-new</b> &mdash; outside no-mistakes&rsquo; last-mile-per-diff scope. It gates a diff; it doesn&rsquo;t judge epic cohesion.</li>
+      <li><b>Adopt = REPLACE, don&rsquo;t duplicate.</b> It overlaps our worktree/auto-PR/CI machinery; piloting it means retiring ours, not stacking both (the single-source rule).</li>
+      <li><b>Security gate first.</b> It ships <code>--dangerously-skip-permissions</code> + a dual install &mdash; must clear <code>skill-security-auditor</code> before it runs (same precondition we held Lavish/AXI to).</li>
+    </ul>
+    <p style="margin:6px 0 0">So: not &ldquo;reject by habit,&rdquo; and not &ldquo;adopt on faith&rdquo; &mdash; <b>pilot it for the gate half, prove it replaces more than it costs, keep building the net-new outcome-altitude parts ourselves.</b></p>
+  </div>
+
+  <p class="muted" style="margin-top:18px"><b>You asked: are there OTHER Kun Chen repos beyond the four?</b> Yes &mdash; his profile has ~30 repos, and three <em>brand-new</em> ones (Jun 10&ndash;12) are squarely in our wheelhouse and were never evaluated. Ranked by relevance to this redesign:</p>
+  <table>
+    <thead><tr><th>Repo (new to us)</th><th>What it is</th><th>Relevance &rarr; action</th></tr></thead>
+    <tbody>
+      <tr style="background:#2a1d1a"><td><b>gnhf</b> <span class="pill">2,028&#9733;</span></td><td>&ldquo;Before I go to bed, I tell my agents: good night, have fun&rdquo; &mdash; an <b>overnight / unattended agent runner</b></td><td><b>HIGH</b> &mdash; this <em>is</em> our <code>factory-heartbeat.ps1</code>&rsquo;s job (autonomous overnight runs). Almost certainly another &ldquo;we built our own thin version&rdquo; case. <b>Evaluate vs the heartbeat before extending ours.</b></td></tr>
+      <tr style="background:#2a1d1a"><td><b>firstmate</b> <span class="pill">new</span></td><td>&ldquo;Talk to one agent. Ship with a crew.&rdquo; &mdash; a single coordinator fronting a crew</td><td><b>HIGH</b> &mdash; literally the Move 3 topology (one build thread + research subagents + evaluator, one agent you talk to). <b>Evaluate as the reference for the re-split.</b></td></tr>
+      <tr style="background:#2a1d1a"><td><b>superpowers-bench</b> <span class="pill">34&#9733;</span></td><td>&ldquo;Can your agent use the right skills for the right tasks?&rdquo; &mdash; a <b>skill-selection eval</b></td><td><b>HIGH</b> &mdash; exactly the Move 6 measurement (does a skill help, or hurt?). <b>Adopt/adapt as the eval for skill deflation.</b></td></tr>
+      <tr><td><b>ProgramBench</b> / <b>programbench-bench</b></td><td>&ldquo;Can LLMs rebuild programs from scratch?&rdquo; &mdash; the rig <em>behind his TDD eval</em></td><td><b>MED-HIGH</b> &mdash; the evals keystone; lets us <em>reproduce his TDD finding on our own setup</em> rather than trust the (mis-compiled) wiki paraphrase.</td></tr>
+      <tr><td><b>harness-exam</b>, <b>org-bench</b></td><td>harness- and org-level benches</td><td><b>MED</b> &mdash; mine for eval design (the <code>factory-evals</code> keystone).</td></tr>
+      <tr><td><b>gsh</b>, <b>acp-mock</b>/<b>acpx</b>, the <code>*-axi</code> wrappers</td><td>generative shell; ACP interop + <em>token-free</em> agent testing; AXI CLI wrappers</td><td><b>LOW / already-covered</b> &mdash; <code>chrome-devtools-axi</code>/<code>gh-axi</code> are already in the AXI plan; <code>acp-mock</code>&rsquo;s &ldquo;test without spending tokens&rdquo; is a nice cost-discipline idea to borrow.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout red">
+    <h4>Why we hadn&rsquo;t seen these &mdash; finding #4, again</h4>
+    <p style="margin:0">gnhf, firstmate, and superpowers-bench are <b>days old</b> and we had no idea they existed &mdash; because nothing watches our trusted sources&rsquo; <em>repos</em> (the same dead-acquisition-loop disease as the wiki&rsquo;s YouTube watcher). A standing <b>&ldquo;watch trusted-source GitHub orgs&rdquo;</b> sensor (release/repo feed &rarr; triage card) would have surfaced all three the day they shipped. <em>Cure it once</em> (sensor&rarr;actuator) and we stop re-discovering the frontier by accident in a post-mortem.</p>
+  </div>
+
+  <h3>Lock the direction</h3>
+  <div class="decide">
+    <label><input type="checkbox" checked onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'LOCK':'DROP')+': Move 1 — author a per-epic Definition-of-Done / taste spec format in the project layer.',{tag:'choice',text:'Move 1 DoD/taste spec'})">
+      <span class="opt"><b>Move 1 &mdash; epic Definition-of-Done / taste spec</b><span>The missing artifact. Front-loaded, one-time-per-epic, co-authored with a Claude partner.</span></span></label>
+    <label><input type="checkbox" checked onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'LOCK':'DROP')+': Move 2 — outcome-evaluator + grokable evidence packet (walkthrough video + curated screenshots + DoD verdict) as the completion signal.',{tag:'choice',text:'Move 2 evaluator + grokable packet'})">
+      <span class="opt"><b>Move 2 &mdash; outcome-evaluator + grokable evidence packet</b><span>Replaces &ldquo;23 green checks&rdquo; with a 60-second, behavior-level artifact you can grok and trust.</span></span></label>
+    <label><input type="checkbox" checked onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'LOCK':'DROP')+': Move 3 — re-split agents on the coupling/independence axis (parallel research subagents + one shared-context build thread + independent outcome-evaluator), and A/B the topology vs the current 7-agent chain before committing.',{tag:'choice',text:'Move 3 re-split + A/B'})">
+      <span class="opt"><b>Move 3 &mdash; re-split on the right axis (research / build / verify), A/B before committing</b><span>Not &ldquo;fewer is better&rdquo;: keep parallel research subagents + an independent evaluator; stop fragmenting one coupled feature across lossy hand-offs. Prove it with an A/B eval (&sect;05.1).</span></span></label>
+    <label><input type="checkbox" checked onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'LOCK':'DROP')+': Move 4 — git becomes the agent state of truth; KEEP the Linear board for the human via a one-way git/PR->Linear sync (cards still move).',{tag:'choice',text:'Move 4 git-truth + keep board'})">
+      <span class="opt"><b>Move 4 &mdash; git = agent truth, keep your Linear board</b> <span class="v ok" style="font-size:10px">RESOLVED &mdash; you keep the board</span><span>Cards still move (one-way sync); the agent just stops reading tickets as its per-step ledger.</span></span></label>
+    <label><input type="checkbox" checked onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'LOCK':'DROP')+': Move 5 — repoint gates: tests encode behavioral/visual intent; gate the epic on the outcome eval, per-story checks as local feedback.',{tag:'choice',text:'Move 5 repoint gates'})">
+      <span class="opt"><b>Move 5 &mdash; repoint the gates to true intent</b><span>Keep TDD; stop encoding a saturable proxy as &ldquo;done.&rdquo;</span></span></label>
+    <label><input type="checkbox" checked onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'LOCK':'DROP')+': Move 6 — deflate context (trim CLAUDE.md + skills), measure removals with an A/B eval, cheaper models where parity holds.',{tag:'choice',text:'Move 6 deflate context'})">
+      <span class="opt"><b>Move 6 &mdash; deflate context, measure removals</b><span>Minimalism + the Nisi delete-and-measure discipline.</span></span></label>
+    <label><input type="checkbox" checked onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'LOCK':'DROP')+': Move 7 — wiki epistemics fix: prescriptive claims carry conditions + confidence (separate track).',{tag:'choice',text:'Move 7 wiki epistemics'})">
+      <span class="opt"><b>Move 7 &mdash; wiki epistemics fix</b><span>Separate track; stops wrong priors propagating from the &ldquo;first source of truth.&rdquo;</span></span></label>
+    <label><input type="checkbox" checked onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'YES':'NO')+': re-evaluate/pilot kunchenguid/no-mistakes as the build->verify gate + git-coordination layer of the new design (replace our worktree/PR/CI machinery, not duplicate; security-vet first; feed it the explicit DoD as intent).',{tag:'choice',text:'pilot no-mistakes as the gate'})">
+      <span class="opt"><b>Re-evaluate no-mistakes as the build&rarr;verify gate</b> <span class="v ok" style="font-size:10px">LOCKED &mdash; YES</span><span>The redesign closed the gaps that drove the prior decline. Pilot scoped (&sect;07.1). Untick to reconsider.</span></span></label>
+    <label><input type="checkbox" onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'YES':'NO')+': after locking the direction, produce a concrete sequenced build plan for Moves 1–3 (the highest-leverage trio).',{tag:'choice',text:'produce build plan for 1-3'})">
+      <span class="opt"><b>Next: produce the Moves 1&ndash;3 build plan</b> <span class="v ok" style="font-size:10px">LOCKED &mdash; DONE</span><span>Delivered as the sibling artifact <code>plans/2026-06-12-outcome-loop-build-plan.html</code> (M1 DoD gate &rarr; M2 evaluator+packet &rarr; M3 re-split+A/B + no-mistakes pilot). Untick to revisit.</span></span></label>
+    <button class="primary" onclick="window.lavish&&window.lavish.sendQueuedPrompts()">Send selections to agent &rarr;</button>
+  </div>
+</section>
+
+<section id="verify">
+  <div class="sec-no">&sect; 08</div>
+  <h2 class="sec-h">Verification &mdash; how we&rsquo;ll know the redesign worked (falsifiable)</h2>
+  <ul class="clean">
+    <li><b>The convergence test (Kun Chen&rsquo;s bar):</b> run one small epic under the new shape. You view the 60-second grokable packet and <em>agree</em> with the evaluator&rsquo;s &ldquo;DoD met&rdquo; verdict. If &ldquo;factory says done&rdquo; and &ldquo;you&rsquo;re satisfied&rdquo; become the <em>same event</em>, the altitude fix worked.</li>
+    <li><b>Outcome&ndash;taste correlation:</b> over a few epics, does the evaluator&rsquo;s verdict track your judgment? Measure disagreement; drive it toward zero &mdash; that is the trust that lets you raise the autonomy slider.</li>
+    <li><b>Token efficiency:</b> effective $/epic drops materially after the chain collapse, with quality held per the eval.</li>
+    <li><b>No new standing human touches:</b> human time is front-load + completion-review only; no per-step approvals introduced.</li>
+  </ul>
+  <div class="callout blue">
+    <h4>The honest framing</h4>
+    <p style="margin:0">If you <em>still</em> see incoherence the evaluator missed, the DoD/eval needs sharpening &mdash; that&rsquo;s the loop working, not failing. The whole point is to move your dissatisfaction <em>inside</em> the machine, where it becomes a measurable, improvable signal instead of a verdict delivered after $10k is spent.</p>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="sec-no">&sect; 09</div>
+  <h2 class="sec-h">Sources (primary, with currency noted)</h2>
+  <p class="muted">Per your caveat: conclusions from the aging Anthropic-2024 essay are kept <em>only</em> where current 2026 primary data reinforces them.</p>
+  <table>
+    <thead><tr><th>Source</th><th>Date</th><th>What it grounds</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://github.com/kunchenguid/no-mistakes">Kun Chen &mdash; no-mistakes</a> &middot; <a href="https://blog.kunchenguid.com/p/everyone-should-have-an-opinionsmd">OPINIONS.md</a> &middot; <a href="https://github.com/kunchenguid">GitHub</a></td><td class="srcdate">2026 (current)</td><td>encode taste/intent; git-as-gate; auto-fix-safe/escalate-intent; the nuanced TDD position</td></tr>
+      <tr><td><a href="https://www.anthropic.com/research/building-effective-agents">Anthropic &mdash; Building Effective Agents</a></td><td class="srcdate">Dec 2024 &mdash; aging</td><td>simple patterns &gt; frameworks; Evaluator-Optimizer; complexity only if it improves outcomes &mdash; <b>kept only where 2026 data reinforces</b></td></tr>
+      <tr><td><a href="https://www.anthropic.com/engineering/built-multi-agent-research-system">Anthropic &mdash; Multi-Agent Research System</a></td><td class="srcdate">mid-2025</td><td>coding fails the multi-agent test; ~15&times; tokens &mdash; reinforced below</td></tr>
+      <tr><td><a href="https://www.tembo.io/blog/claude-code-subagents">Tembo</a> &middot; <a href="https://smartscope.blog/en/generative-ai/claude/claude-code-best-practices-advanced-2026/">SmartScope</a> (2026 subagent practice)</td><td class="srcdate">2026 (current)</td><td><b>&ldquo;coupled work belongs on one thread&rdquo;</b>; subagents for parallel/isolation only &mdash; the current reinforcement of the 2024/25 claims</td></tr>
+      <tr><td><a href="https://medium.com/@kansm/andrej-karpathy-software-in-the-era-of-ai-657ba46d7a21">Karpathy &mdash; autonomy slider</a> &middot; <a href="https://www.nextbigfuture.com/2026/03/andrej-karpathy-on-code-agents-autoresearch-and-the-self-improvement-loopy-era-of-ai.html">AutoResearch</a> &middot; <a href="https://nikubaba.com/blog/coding-agents-self-verification-loops/">self-verification loops</a></td><td class="srcdate">Feb&ndash;Mar 2026</td><td>raise autonomy only as far as verification is trustworthy; loops optimize a crisp outcome measure; &ldquo;agentic engineering = orchestrate + oversight&rdquo;</td></tr>
+      <tr><td><a href="https://www.humanlayer.dev/blog/12-factor-agents">Dex Horthy / HumanLayer &mdash; 12-Factor Agents</a></td><td class="srcdate">2025&ndash;26</td><td>own your context/control flow; the &ldquo;dumb zone&rdquo; (40&ndash;60% context recall degradation)</td></tr>
+      <tr><td>Matt Pocock &amp; AI Engineer 2026 talks (skill-minimalism, TDD-as-intent, swim-lanes)</td><td class="srcdate">2026</td><td>via wiki <code>compiled/concepts/{skill-minimalism,red-green-refactor,parallel-agent-management,evals}.md</code></td></tr>
+      <tr><td>Internal evidence</td><td class="srcdate">2026-06</td><td><code>factory-retro-2026-06-12.md</code>, <code>factory-evals-2026-06-12.md</code>, <code>factory-metrics.jsonl</code>, <code>factory-cost-report.txt</code>, the 7 agent definitions, <code>feature-factory</code>/<code>build-with-tests</code> skills, <code>factory-heartbeat.ps1</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    plans/2026-06-12-factory-postmortem-and-redesign.html &middot; Draft &mdash; decision-ready &middot; diagnosis + direction (no code changes) &middot; agentic-loops lens &middot; STOP after review &mdash; a build plan for the locked moves follows separately.
+  </div>
+</footer>
+
+</body>
+</html>

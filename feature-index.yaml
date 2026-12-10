@@ -1,0 +1,281 @@
+# Feature Index
+#
+# Master lookup: every feature → all related artifacts (PRD, RFC, plan, schemas, queries, mockups).
+# Update this whenever a new feature gets its first artifact.
+#
+# Structure:
+#   <product-area>:
+#     <feature-name>:
+#       prd: product/PRDs/<area>/<feature>-prd.md
+#       eng-rfc: engineering/rfcs/<area>/<feature>-rfc.md
+#       eng-plan: engineering/plans/<area>/<feature>.md
+#       mockup: design/mockups/<area>/<feature>.html
+#       schemas: [analytics/schemas/<area>/<table>.md, ...]
+#       queries: [analytics/queries/<area>/<query>.sql, ...]
+#       status: planning | designing | building | shipped
+#
+# Product areas (TBD as the prototype evolves — these are best-guesses):
+#   - deal-room       (shared collaboration surface across personas)
+#   - underwriting    (investor-side analysis)
+#   - pipeline        (broker-side opportunity tracking)
+#   - documents       (cross-persona document vault)
+#   - communications  (in-app messaging, notifications)
+
+# --- Phase 8b: Competitor deep dives (2026-05-25) ---
+research:
+  syndicationpro-deep-dive:
+    description: >
+      1-page competitive brief for SyndicationPro/SponsorCloud. GP-side capital raise
+      and LP portal. Key gap: zero pre-close deal coordination, zero AI. Threat: medium
+      on Capital Raise + Investor Portal surfaces; low on everything else.
+    research-doc: docs/research/syndicationpro-deep-dive.md
+    competitive-map: docs/research/competitive-map.md
+    status: done
+    last-updated: 2026-05-25
+
+  juniper-square-deep-dive:
+    description: >
+      1-page competitive brief for Juniper Square. $1.1B valuation, $139.8M ARR,
+      most complete GP-side fund admin platform. Key gap: no pre-close deal layer,
+      no mid-market syndicator addressable market at $18K+/yr. JunieAI + Sightglass
+      acquisition signal fastest AI investment pace. Threat: high on institutional
+      LP management; low on deal coordination.
+    research-doc: docs/research/juniper-square-deep-dive.md
+    competitive-map: docs/research/competitive-map.md
+    status: done
+    last-updated: 2026-05-25
+
+  investnext-deep-dive:
+    description: >
+      1-page competitive brief for InvestNext. Series B funded, $499/month entry,
+      modern UX, 1,600+ GPs. Key gap: no pre-close layer, no AI, complexity breaks
+      at scale. Most direct pricing competitor for mid-market GPs. Threat: medium
+      on Capital Raise + LP Portal; low on deal coordination and AI.
+    research-doc: docs/research/investnext-deep-dive.md
+    competitive-map: docs/research/competitive-map.md
+    status: done
+    last-updated: 2026-05-25
+
+  dealpath-deep-dive:
+    description: >
+      1-page competitive brief for Dealpath. Institutional deal pipeline ($10T tracked,
+      300+ clients, Blackstone/Morgan Stanley). Most aggressive 2025 AI investment:
+      AI Studio, Dealpath Connect (65%+ institutional listings). Key gap: no LP portal,
+      no distributions, no mid-market syndicator access. CRM launch (Sep 2025) is
+      directional threat to multi-party coordination. Acquisition risk: could buy
+      InvestNext to close the gap. Threat: medium-high for institutional GPs only.
+    research-doc: docs/research/dealpath-deep-dive.md
+    competitive-map: docs/research/competitive-map.md
+    status: done
+    last-updated: 2026-05-25
+
+# --- Foundation artifacts (Phase 2, 2026-05-24) ---
+foundation:
+  persona-update-v2:
+    description: >
+      Sponsor/GP promoted to first-class 6th persona. LP Investor split from legacy
+      "Investor" sub-persona. Visibility matrix redesigned (6 rows). Sponsor/LP surface
+      architecture decision documented (one product, deep role-gating).
+    domain-doc: docs/domain/personas.md
+    source-plan: plans/2026-05-24-vertical-slice-prototype.html
+    status: done
+    last-updated: 2026-05-24
+
+  canonical-deal:
+    description: >
+      Single running example (Bridgewater Flats, OKC, 60 units, $10M) used by all PRDs,
+      mockups, RFCs, and fixture data. Includes capital structure, named parties, 5 LPs,
+      5-year hold, and three broker input style samples (polished OM, flyer, raw dump).
+    domain-doc: product/strategy/canonical-deal.md
+    source-plan: plans/2026-05-24-vertical-slice-prototype.html
+    status: done
+    last-updated: 2026-05-25
+
+# --- Phase 4 artifacts (2026-05-25) ---
+
+prototype:
+  vertical-slice-prototype:
+    description: >
+      Master PRD for the vertical-slice prototype. Covers all 6 personas, 6 deal stages,
+      2 parallel surfaces (Capital Raise, Investor Portal), 5 AI agents, input normalization
+      strategy, magic moment (DD multi-persona doc vault), and 9 stage briefs.
+      Canonical deal: Bridgewater Flats, OKC, 60 units, $10M.
+    prd: product/PRDs/vertical-slice-prototype-prd.md
+    source-plan: plans/2026-05-24-vertical-slice-prototype.html
+    eng-rfc-data-model: engineering/rfcs/data-model-rfc.md         # P5a — drafted 2026-05-25
+    eng-rfc-integrations: engineering/rfcs/integration-boundaries-rfc.md  # P5b — drafted 2026-05-25
+    mockup: design/mockups/dd/dd-stage.html                    # P7 — not yet created
+    status: planning
+    last-updated: 2026-05-25
+
+  magic-moment:
+    description: >
+      Single screen that makes syndicators say "I want this": DD multi-persona doc vault
+      with AI summarization, risk flags, blocking items panel, and role-switch demo.
+      Includes designer spec for first-5-seconds framing.
+    strategy-doc: product/strategy/magic-moment.md
+    parent-prd: product/PRDs/vertical-slice-prototype-prd.md
+    stage-brief: product/PRDs/dd/brief.md
+    status: planning
+    last-updated: 2026-05-25
+
+stage-briefs:
+  sourcing:
+    description: >
+      Sourcing stage brief. Deal intake from 3 broker input types; Underwriter Agent seeding;
+      quick-look underwriting; deal entry into pipeline.
+    brief: product/PRDs/sourcing/brief.md
+    parent-prd: product/PRDs/vertical-slice-prototype-prd.md
+    status: planning
+    last-updated: 2026-05-25
+
+  underwriting:
+    description: >
+      Underwriting continuous tab brief. SDA version history; sensitivity scenarios;
+      Underwriter Agent integration; not a stage — a persistent tab at every stage.
+    brief: product/PRDs/underwriting/brief.md
+    parent-prd: product/PRDs/vertical-slice-prototype-prd.md
+    status: planning
+    last-updated: 2026-05-25
+
+  loi:
+    description: >
+      LOI stage brief. Offer negotiation; signed LOI version tracking; EMD recording;
+      SDA v2 update trigger; Broker + Sponsor + Attorney coordination.
+    brief: product/PRDs/loi/brief.md
+    parent-prd: product/PRDs/vertical-slice-prototype-prd.md
+    status: planning
+    last-updated: 2026-05-25
+
+  dd:
+    description: >
+      DD stage — deep PRD (P9 deliverable). Highest-friction stage; all 5 support personas
+      simultaneously active; multi-category document vault; DD Agent risk scoring; blocking
+      items panel; three-pane shell spec; per-persona workflows; DD Agent I/O schema;
+      SDA field dependency matrix; integration hooks to Closing and Capital Raise;
+      edge cases (Phase II, lender conflict, title exception with price adjustment);
+      6 measurable validation tasks; explicit out-of-scope list.
+      Build priority: P10 Stage 1 (first surface built).
+    brief: product/PRDs/dd/brief.md
+    deep-prd: product/PRDs/dd/dd-prd.md
+    parent-prd: product/PRDs/vertical-slice-prototype-prd.md
+    mockup: design/mockups/dd-stage.html
+    agent-spec: product/strategy/ai-agent-catalog.md
+    status: ready-for-engineering
+    last-updated: 2026-05-26
+
+  closing:
+    description: >
+      Closing stage brief. Closing checklist; Attorney + Title + Lender co-primary;
+      Closing Prep Agent; ALTA settlement statement; capital call at close.
+    brief: product/PRDs/closing/brief.md
+    parent-prd: product/PRDs/vertical-slice-prototype-prd.md
+    status: planning
+    last-updated: 2026-05-25
+
+  asset-management:
+    description: >
+      Asset Management stage brief. NOI vs. pro forma tracking; DSCR covenant display;
+      LP Relations Agent quarterly reports; Investor Portal integration; Yardi hook (MSW-mocked).
+    brief: product/PRDs/asset-management/brief.md
+    parent-prd: product/PRDs/vertical-slice-prototype-prd.md
+    status: planning
+    last-updated: 2026-05-25
+
+  exit:
+    description: >
+      Exit stage brief. Selling mode; LP waterfall at exit; per-LP distribution amounts
+      for all 5 Bridgewater LPs; K-1 delivery; final Investor Portal state.
+    brief: product/PRDs/exit/brief.md
+    parent-prd: product/PRDs/vertical-slice-prototype-prd.md
+    status: planning
+    last-updated: 2026-05-25
+
+  capital-raise:
+    description: >
+      Capital Raise parallel surface brief. LP commitment ledger (5 LPs); soft-circle vs.
+      hard-commit tracking; subscription flow; capital call issuance; Capital Raise Agent.
+    brief: product/PRDs/capital-raise/brief.md
+    parent-prd: product/PRDs/vertical-slice-prototype-prd.md
+    status: planning
+    last-updated: 2026-05-25
+
+  investor-portal:
+    description: >
+      Investor Portal parallel surface brief. LP-facing dashboard: offering review,
+      distributions, capital calls, K-1s, quarterly reports. Ridgemont Capital LLC demo.
+      Sponsor has admin access; LP has read-only access.
+    brief: product/PRDs/investor-portal/brief.md
+    parent-prd: product/PRDs/vertical-slice-prototype-prd.md
+    status: planning
+    last-updated: 2026-05-25
+
+# --- Phase 8c artifacts (2026-05-25) ---
+
+ai-agents:
+  ai-agent-catalog:
+    description: >
+      Named AI teammates catalog: Underwriter Agent, DD Agent, Capital Raise Agent,
+      LP Relations Agent. Each agent documented with JTBD, inputs, outputs, decision
+      boundaries, human review checkpoints, failure modes, and a concrete Bridgewater
+      Flats walkthrough. Build priority order: Underwriter Agent first (unlocks sourcing);
+      DD Agent second (magic-moment screen); Capital Raise and LP Relations third/fourth.
+    strategy-doc: product/strategy/ai-agent-catalog.md
+    parent-prd: product/PRDs/vertical-slice-prototype-prd.md
+    status: planning
+    last-updated: 2026-05-25
+
+# --- DS conformance sprint (2026-06) ---
+
+ds-conformance:
+  exit-strategy-am-exit:
+    description: >
+      DS conformance for the Asset Management / Exit stage (REA-71).
+      Five components (AMExitStage, ExitStrategy, NOITracker, LenderCovenant,
+      DistributionQueue) brought to @rede/design-system primitives: Card/Table/Badge/
+      Progress/EmptyState/MetricTile/PersonaChip. All hardcoded literals replaced
+      with var(--token) references. Five 7-section conformance tests shipped.
+      Persona visibility (sponsor/LP/no-access) preserved via projectDealForAMExit.
+    linear-issue: REA-71
+    feature-dir: prototype/src/features/am-exit/
+    conformance-tests:
+      - prototype/src/features/am-exit/AMExitStage.conformance.test.tsx
+      - prototype/src/features/am-exit/ExitStrategy.conformance.test.tsx
+      - prototype/src/features/am-exit/LenderCovenant.conformance.test.tsx
+      - prototype/src/features/am-exit/DistributionQueue.conformance.test.tsx
+      - prototype/src/features/am-exit/NOITracker.conformance.test.tsx
+    status: shipped
+    last-updated: 2026-06-11
+
+ds-primitives:
+  media-grid:
+    description: >
+      MediaGrid + MediaGridItem primitive in @rede/design-system (REA-93).
+      Responsive property-photo grid with loading (skeletons), empty (EmptyState),
+      and broken-src fallback (onError → unmount img, show fallback div) states.
+      data-slot="media-grid" / "media-grid-item" markers for the prototype forward sensor.
+      Token-only styling; conformance test asserts real DS token values.
+    linear-issue: REA-93
+    package: design-system
+    component: design-system/src/patterns/MediaGrid.tsx
+    barrel: design-system/src/patterns/index.ts
+    conformance-tests:
+      - design-system/src/__tests__/media-grid.acceptance.test.tsx
+    blocks: REA-94
+    status: shipped
+    last-updated: 2026-06-17
+
+  sourcing-photos:
+    description: >
+      Consume DS MediaGrid in PropertyOverview (REA-94). Swaps placeholder <div>s for
+      the MediaGrid primitive from @rede/design-system; bundles five deterministic sample
+      JPEGs under prototype/public/mock-photos/ for the Bridgewater fixture; removes the
+      url.startsWith('/mock-photos/') branch. Flips the forward-sensor test green.
+    linear-issue: REA-94
+    package: prototype
+    component: prototype/src/features/sourcing/PropertyOverview.tsx
+    conformance-tests:
+      - prototype/src/features/sourcing/SourcingStage.conformance.test.tsx
+    blockedBy: REA-93
+    status: shipped
+    last-updated: 2026-06-17

@@ -1,0 +1,19 @@
+{
+  "name": "g2-html-entities-not-colors",
+  "from": "REA-50 / REA-64 (CapitalWaterfall / LenderConditions, #94 / #115)",
+  "label": "negative",
+  "teaches": "HTML numeric char-entities (&#10003;, &#9888;) are decorative glyphs, not hex colors -- mirror the conformance tests' own (?<!&) exclusion",
+  "files": [
+    "prototype/src/features/underwriting/CapitalWaterfall.tsx",
+    "prototype/src/features/underwriting/CapitalWaterfall.conformance.test.tsx"
+  ],
+  "addedByFile": [
+    { "file": "prototype/src/features/underwriting/CapitalWaterfall.tsx", "line": "+          <Badge tone=\"success\">&#10003; balanced</Badge>" },
+    { "file": "prototype/src/features/underwriting/CapitalWaterfall.tsx", "line": "+          <span aria-hidden=\"true\">&#9888;</span>" },
+    { "file": "prototype/src/features/underwriting/CapitalWaterfall.conformance.test.tsx", "line": "+  it('AC2: contains no hex color literals (e.g. #dc2626)', () => {" }
+  ],
+  "expect": {
+    "no-hardcoded-design-literals": "PASS",
+    "ds-conformance-test": "PASS"
+  }
+}

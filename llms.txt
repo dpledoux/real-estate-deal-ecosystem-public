@@ -1,0 +1,60 @@
+# Real Estate Deal Ecosystem (REDE)
+
+> A multi-persona real estate deal hub — investor (sponsor + LP), broker, lender, attorney, title coordinating on shared deals. React + Vite + TanStack on an MSW mock backend, built by an autonomous software factory. This file is the **agent front door**: start here, then go one hop to any fact. You should not need to grep to orient.
+
+## Start here (agent onboarding)
+
+- [AGENTS.md](AGENTS.md): The rules of the road in four bullets (where you run, the design-system gate, the visibility contract, graphify-first).
+- [CLAUDE.md](CLAUDE.md): The authoritative project instructions — three-system architecture (harness / wiki / project), the factory, skill layering, conventions. Read it before any non-trivial change.
+
+## Navigate the code (do this before grepping)
+
+The code graph is auto-maintained on every commit and branch switch (git `post-commit` / `post-checkout` hooks) — it is the fastest way to orient.
+
+- `graphify query "<question>"`: Scoped subgraph answer to a codebase question. **Try this first** — it returns far less than grep or the full report.
+- `graphify explain "<concept>"`: Focused subgraph for one concept.
+- `graphify path "<A>" "<B>"`: How two symbols/files relate.
+- [graphify-out/GRAPH_REPORT.md](graphify-out/GRAPH_REPORT.md): Broad architecture review only — when query/path/explain do not surface enough.
+- After editing code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+
+## Per-folder indexes (the map)
+
+Each folder's `CLAUDE.md` is its local index. Open the one for the area you are touching.
+
+- [prototype/src/CLAUDE.md](prototype/src/CLAUDE.md): The React app's TypeScript conventions + file layout (`schemas/` `lib/` `components/` `features/` `pages/` `mocks/` `router.tsx`). No `any`; types from Zod; never hardcode design literals.
+- [product/CLAUDE.md](product/CLAUDE.md): PRDs, strategy, customer personas, competitive research.
+- [engineering/CLAUDE.md](engineering/CLAUDE.md): Implementation plans, RFCs, bug investigations.
+- [design/CLAUDE.md](design/CLAUDE.md): The living design system (HTML), mockups, component specs.
+- [analytics/CLAUDE.md](analytics/CLAUDE.md): Metrics, schemas, queries.
+- [docs/domain/CLAUDE.md](docs/domain/CLAUDE.md): Real-estate glossary, deal lifecycle, personas.
+- [plans/CLAUDE.md](plans/CLAUDE.md): Saved dated HTML plan artifacts.
+
+## The intent contract (as-built reference — what each persona may see)
+
+The durable, code-derived contract the `implementation-validator` checks **every** issue against. Consult it before touching anything that renders deal data.
+
+- [prototype/documentation/permissions.md](prototype/documentation/permissions.md): The standing persona-visibility contract. The single enforcement surface is `prototype/src/lib/projectDeal.ts` — components never branch on `viewer.role`; they render what the projection returns. The visibility matrix + load-bearing invariants (LP isolation, underwriting confidentiality, equity-raise confidentiality) live here.
+- [prototype/documentation/flows.md](prototype/documentation/flows.md): The as-built user flows.
+- [prototype/documentation/tests.md](prototype/documentation/tests.md): The as-built test register.
+
+## Human how-to guides (Diátaxis)
+
+One source; `llms.txt` is the agent render, `docs/` is the human render.
+
+- [docs/how-to/gp-using-rede.md](docs/how-to/gp-using-rede.md): "As a GP/sponsor, how do I use REDE?" — task-oriented walkthrough of one deal through its lifecycle.
+- [docs/how-to/running-the-factory.md](docs/how-to/running-the-factory.md): "As an operator, how do I run the factory / kick off discovery?"
+- [docs/reference/personas.md](docs/reference/personas.md): The personas and their code roles (product persona → code role mapping).
+- [docs/CLAUDE.md](docs/CLAUDE.md) · [docs/domain/](docs/domain/): Domain reference (glossary, deal lifecycle).
+
+## Key conventions (the load-bearing ones)
+
+- **Your local checkout stays on `main`.** The factory runs only in out-of-repo worktrees (`C:\AI Projects\factory-worktrees\<issue-id>`); never build on a `factory/*` branch in this working tree.
+- **The `design-system` package is the single source of visual truth — and a HARD GATE.** DS tokens/primitives only (no hardcoded design literals); a UI change needs a computed-style conformance test against the DS's real token values. Need a missing component → extend the DS first.
+- **Persona visibility flows through `projectDeal(deal, viewer)` only.** A new surface that reads the raw `Deal` instead of a projection is a Critical persona-visibility risk.
+- **One artifact per feature per type** (one PRD, one RFC, one plan), cross-linked via [feature-index.yaml](feature-index.yaml). Plans live as dated HTML in `plans/`.
+
+## How features get built (the factory)
+
+- [.claude/factory.config.json](.claude/factory.config.json): Linear team/state/label IDs, project + worktree roots, telegram bridge.
+- [.claude/project-profile.yaml](.claude/project-profile.yaml): Personas, buildable packages, the design-system gate, the domain pointer — the product shape the generic harness agents read.
+- Pipeline: `Backlog → spec → build(backend→frontend) → verify → validate → PR → CI → auto-merge → Done`. Kick off with `/factory plan "<goal>"` or drop a Markdown file in `.claude/factory-inbox/`.

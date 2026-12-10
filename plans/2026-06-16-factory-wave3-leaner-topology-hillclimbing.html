@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Wave 3 &mdash; the leaner topology + the hill-climbing system (2026-06-16)</title>
+<style>
+  :root{
+    --bg:#1a1a1a; --surface:#232323; --surface-2:#2a2a2a; --surface-3:#333333;
+    --border:#3a3a3a; --border-soft:#2e2e2e;
+    --ink:#ebe8df; --ink-muted:#9a948a; --ink-dim:#6e6a63;
+    --accent:#d97757; --accent-hover:#e08860;
+    --investor:#5b9bd5; --broker:#7cb342; --lender:#e0a834; --attorney:#7e57c2; --title:#26a69a;
+    --success:#7fbf7b; --warn:#e0b34a; --danger:#d96a6a; --neutral:#6e6a63;
+    --radius:10px; --radius-sm:6px;
+    --mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:16px;line-height:1.62;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+  a{color:var(--accent-hover);text-decoration:none} a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.86em;background:#141414;padding:.12em .42em;
+    border-radius:5px;color:#e6dcc8;border:1px solid #313131}
+  h1,h2,h3,h4{line-height:1.24;font-weight:640}
+  header.hero{padding:64px 0 36px;border-bottom:1px solid var(--border);
+    background:radial-gradient(130% 150% at 0% 0%,#262220 0%,var(--bg) 58%)}
+  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink-dim)}
+  .eyebrow .status{color:var(--success)}
+  h1.title{font-size:38px;margin:14px 0 12px;letter-spacing:-.012em;max-width:940px}
+  .lede{font-size:18px;color:var(--ink-muted);max-width:880px;margin:0}
+  .lede b{color:var(--ink)}
+  .meta{display:flex;flex-wrap:wrap;gap:10px 30px;margin-top:26px;
+    font-size:13.5px;color:var(--ink-dim);font-family:var(--mono)}
+  .meta b{color:var(--ink-muted);font-weight:550}
+  nav.toc{position:sticky;top:0;z-index:30;background:rgba(26,26,26,.93);
+    backdrop-filter:blur(9px);border-bottom:1px solid var(--border);padding:12px 0}
+  nav.toc .wrap{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-family:var(--mono);font-size:12px;padding:5px 11px;border-radius:20px;
+    background:var(--surface);border:1px solid var(--border);color:var(--ink-muted)}
+  .chip:hover{border-color:var(--accent);color:var(--accent-hover);text-decoration:none}
+  section{padding:42px 0;border-bottom:1px solid var(--border)}
+  .sec-no{font-family:var(--mono);color:var(--accent);font-size:13px;letter-spacing:.1em}
+  h2.sec-h{font-size:26px;margin:6px 0 16px}
+  h3{font-size:18px;margin:26px 0 9px;color:var(--ink)}
+  p{margin:12px 0} .muted{color:var(--ink-muted)}
+  .big-claim{font-size:20px;line-height:1.5;color:var(--ink);border-left:3px solid var(--accent);
+    padding:6px 0 6px 20px;margin:22px 0;max-width:860px}
+  .callout{border-left:3px solid var(--accent);background:var(--surface);
+    padding:15px 18px;border-radius:0 8px 8px 0;margin:18px 0}
+  .callout.green{border-color:var(--success)} .callout.red{border-color:var(--danger)}
+  .callout.amber{border-color:var(--warn)} .callout.blue{border-color:var(--investor)}
+  .callout h4{margin:0 0 6px;font-size:13.5px;font-family:var(--mono);
+    letter-spacing:.04em;text-transform:uppercase;color:var(--ink-muted)}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-dim);
+    font-weight:600;background:var(--surface)}
+  tr:hover td{background:var(--surface)}
+  td.num{font-family:var(--mono);white-space:nowrap;color:var(--ink)}
+  ul.clean{list-style:none;padding-left:0}
+  ul.clean li{padding:8px 0 8px 28px;position:relative;border-bottom:1px solid var(--border)}
+  ul.clean li:before{content:"\2713";position:absolute;left:4px;color:var(--success);font-weight:700}
+  .pri{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;margin-right:8px}
+  .P0{background:#3a201d;color:#f0a085}.P1{background:#33301a;color:var(--warn)}.P2{background:#1f2e1c;color:var(--success)}.P3{background:#1d2733;color:var(--investor)}.GATE{background:#2a1d33;color:#c9a0e0}
+  .step{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin:14px 0}
+  .step .h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .step .h h3{margin:0;font-size:16.5px}
+  .step .src{font-family:var(--mono);font-size:11.5px;color:var(--ink-dim);margin-left:auto}
+  .ckpt{font-family:var(--mono);font-size:12.5px;color:var(--success);margin-top:10px}
+  .ckpt b{color:var(--success)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+  .card h4{margin:0 0 8px;font-size:15px}
+  .v{display:inline-block;font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:12px;font-weight:700}
+  .v.now{background:#3a1d1d;color:var(--danger);border:1px solid #5a2c2c}
+  .v.bridge{background:#332a16;color:var(--warn);border:1px solid #54441f}
+  .v.next{background:#1d2733;color:var(--investor);border:1px solid #2c4453}
+  .v.done{background:#1f2e1c;color:var(--success);border:1px solid #2c4a2c}
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0;font-family:var(--mono);font-size:12.5px}
+  .flow .node{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--ink)}
+  .flow .node.warm{border-color:var(--accent);color:var(--accent-hover)}
+  .flow .node.cold{border-color:var(--investor);color:var(--investor)}
+  .flow .arr{color:var(--accent)}
+  pre.tree{background:#141414;border:1px solid #313131;border-radius:8px;padding:16px 18px;
+    font-family:var(--mono);font-size:12.5px;color:var(--ink-muted);overflow-x:auto;line-height:1.7}
+  pre.tree b{color:var(--accent-hover);font-weight:600}
+  .decide{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;margin:18px 0}
+  .decide label{display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--border);cursor:pointer}
+  .decide input{width:17px;height:17px;margin-top:3px;accent-color:var(--accent);flex:none}
+  .decide .opt b{color:var(--ink)} .decide .opt span{display:block;font-size:13px;color:var(--ink-dim);margin-top:3px}
+  .decide textarea{width:100%;background:#141414;border:1px solid var(--border);border-radius:8px;
+    color:var(--ink);font-family:var(--sans);font-size:14px;padding:10px 12px;margin-top:6px;resize:vertical}
+  button.primary{background:var(--accent);color:#1a1410;border:none;font-weight:650;
+    padding:11px 20px;border-radius:8px;font-size:14.5px;cursor:pointer;margin-top:16px;font-family:var(--sans)}
+  button.primary:hover{background:var(--accent-hover)}
+  footer{padding:40px 0 90px;color:var(--ink-dim);font-size:13px}
+  @media(max-width:820px){.wrap{padding:0 16px}h1.title{font-size:29px}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">2026-06-16 &middot; <span class="status">IMPLEMENTED &mdash; P1&ndash;P6 shipped &middot; ONE OPEN THREAD: P3 product soak (pickup runbook: engineering/2026-06-16-wave3-p3-soak.md &sect;2) &middot; P7&ndash;P8 cuttable, deferred</span> &middot; Factory grand-plan, Wave 3</div>
+    <h1 class="title">Wave 3 &mdash; the leaner topology + the hill-climbing system (the build wave)</h1>
+    <p class="lede">Wave 2 produced the evidence; <b>Wave 3 acts on it.</b> Two headlines: <b>(1) cut the factory over to the leaner topology</b> &mdash; it won the A/B decisively <i>and</i> convergently &mdash; and <b>(2) make the system actually elicit the <i>right</i> measurable goals from a non-developer</b>, because a build&rarr;measure&rarr;improve loop is only ever as good as the hill it climbs.</p>
+    <div class="meta">
+      <span><b>Owner:</b> Donovan</span>
+      <span><b>Workspace:</b> real-estate-deal-ecosystem + claude-harness + wiki</span>
+      <span><b>Routing:</b> interactive / harness-deploy &mdash; NEVER the autonomous factory</span>
+      <span><b>Billing:</b> subscription (Pro); ~0 Actions min</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc"><div class="wrap">
+  <a class="chip" href="#ctx">01 Context</a>
+  <a class="chip" href="#goals">02 Goals</a>
+  <a class="chip" href="#phases">03 Phases</a>
+  <a class="chip" href="#tree">04 Files</a>
+  <a class="chip" href="#deps">05 Deps</a>
+  <a class="chip" href="#moves">06 The moves</a>
+  <a class="chip" href="#evidence">07 Evidence carried</a>
+  <a class="chip" href="#decide">08 Decisions</a>
+  <a class="chip" href="#verify">09 Verification</a>
+  <a class="chip" href="#risks">10 Risks</a>
+  <a class="chip" href="#questions">11 Open questions</a>
+  <a class="chip" href="#next">12 Next session</a>
+</div></nav>
+
+<section id="ctx">
+  <div class="wrap">
+    <div class="sec-no">&sect; 01</div>
+    <h2 class="sec-h">Context &mdash; the hill-climbing reframe, and what Wave 2 proved</h2>
+
+    <p>Three waves, one arc. <b>Wave 1</b> built the outcome-altitude machinery (per-epic Definition-of-Done + an independent <code>outcome-evaluator</code> + a 60-second grokable packet) and moved the merge gate off GitHub Actions into a warm local loop. <b>Wave 2</b> proved that loop and ran the experiments. <b>This wave builds.</b></p>
+
+    <div class="big-claim">The reframe that governs everything here: we are building a <b>hill-climbing system</b> &mdash; build &rarr; measure &rarr; improve, on repeat. Such a system is only ever as good as <b>the hill it climbs</b> &mdash; the eval / DoD. Aim it at the wrong hill and it climbs perfectly to the wrong place (Goodhart) &mdash; which is exactly the DS-conformance saturation that triggered the postmortem: 23/23 green, the human dissatisfied.</p></div>
+
+    <div class="callout blue"><h4>The crux, in the owner's words</h4>
+      <p class="muted">&ldquo;I'm not a developer&hellip; As long as the system helps to tease out of me what those deterministic metrics, goals, evals should be, and as long as they are <i>actually good things to measure/strive for</i>, I think we'll be in good shape.&rdquo; &mdash; <i>Donovan, 2026-06-15</i></p>
+      <p class="muted">So the system has <b>two halves</b>, and Wave 1 only built one. The <b>climb</b> (build&rarr;measure&rarr;improve toward a fixed eval) is live. The <b>aim</b> &mdash; eliciting a <i>good</i> eval from a non-developer &mdash; was assumed, not built. Wave 3 makes the aim a first-class, named pillar.</p>
+    </div>
+
+    <div class="callout"><h4>The horizon this reframe implies (named, not yet scoped)</h4>
+      <p class="muted">A hill-climbing system that <i>rewrites its own harness/skills</i> eventually out-runs a <b>static</b> hill: the wiki calls this <b>eval calcification</b> (Koc) &mdash; once the system adapts per-issue, a frozen DoD can't track it. Wave&nbsp;1+3 build the <b>offline gatekeeper</b> half (per-epic DoD &rarr; build &rarr; independent evaluator). The <b>adaptive/online</b> half &mdash; self-curating evals from traces, always-on, à la Replit's <b>Telescope</b> (offline Vibe-Bench gate + online trace-mining, ~90% agent-aided, in production at millions of traces/day) &mdash; is a real next step, named here so we don't mistake a static DoD for the finish line. Scoped as a Wave-4 question (&sect;11), not built now.</p>
+    </div>
+
+    <h3>What Wave 2 proved (the evidence this wave acts on)</h3>
+    <ul class="clean">
+      <li><b>The loop sees the product</b> (P1) &mdash; with a theme blind-spot, now hardened (P1c: dual-theme + full-page capture + a theming criterion). The evaluator's verdict tracks the human taste judgment <i>once it can see what the human sees</i>.</li>
+      <li><b>The leaner topology won the A/B</b> (P2) &mdash; 4/4 in one ~5-min commit, fully verified (898 unit/conformance + 6/6 e2e incl. the light-mode regression guard + visual light/dark), vs the 7-agent chain's 2/4-and-stalled. <b>Both topologies independently landed the same fix</b> (convergent validity). n=1, strong.</li>
+      <li><b>sonnet is non-inferior on the SIMPLE class at ~9&times; lower cost</b> (P3) &mdash; a model lever, not yet pulled (change one variable at a time).</li>
+      <li><b>Repo verdicts</b> (P4) &mdash; firstmate = the topology reference (lift the single-thread pattern, don't adopt the runner); gnhf = keep ours; ProgramBench = a <i>conditioned</i> TDD claim; superpowers-bench = a skill-discoverability instrument (the skill-<i>value</i> A/B is separate).</li>
+    </ul>
+
+    <p><b>Decisions locked with the owner for this wave (2026-06-16):</b></p>
+    <ul class="clean">
+      <li><b>Cut over now.</b> Retire the 7-agent chain; the leaner topology becomes the factory's only build lineup. (Verified the leaner output by eye first.) The n=1 risk is bought down by an <i>after-the-switch</i> validation + a reversible archive, not by delaying the switch.</li>
+      <li><b>Eval-elicitation is a first-class Move &mdash; but research-gated.</b> Build a DoD co-authoring step into <code>/epic-kickoff</code> (the elicitation half of the hill-climbing system), patterned on <code>grill-with-docs</code> (the codebase-correct successor to grill-me) &mdash; <i>after</i> a deep read of Pocock's whole workflow, not by assuming grill-me (see P4).</li>
+      <li><b>Residual scope resolved (Lavish, 2026-06-16):</b> chain archived-reversibly through P3 + two green weeks then delete &middot; elicitation starts as a text interview &middot; P7+P8 stay in this wave &middot; the sonnet lever waits until after the topology soak.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="goals">
+  <div class="wrap">
+    <div class="sec-no">&sect; 02</div>
+    <h2 class="sec-h">Goals &amp; success criteria</h2>
+    <ul class="clean">
+      <li><b>Leaner topology is the only lineup.</b> A real backlog issue is built end-to-end by the leaner topology and merged through the local gate; the 7-agent chain is no longer dispatched (archived, reversible).</li>
+      <li><b>Eval-elicitation is a named pillar.</b> A new epic's DoD is <i>co-authored</i> by an interview (not hand-written), the human confirms it captures their taste, it passes <code>dod-lint</code>, and the transcript contains the anti-Goodhart saturation probe.</li>
+      <li><b>Gates encode intent.</b> Each story's test asserts a behavioral/visual outcome; the saturable box-model proxy is demoted to a secondary check (Move 5 finished).</li>
+      <li><b>Linear is off the critical path.</b> An issue builds with Linear unreachable; the board reconciles post-hoc from git (Move 4).</li>
+      <li><b>Context is deflated where an eval proves no loss</b> (Move 6); builders drop to sonnet only where P3-class parity holds.</li>
+      <li><b>The wiki's epistemics leak is fixed</b> &mdash; prescriptive claims carry their conditions (the conditioned TDD claim lands) (Move 7).</li>
+      <li><b>Zero new standing human touches.</b> The elicitation interview is one-time-per-epic (not recurring); the cut-over adds no recurring human action. Every change names its sensor&rarr;actuator&rarr;feedback-edge.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="phases">
+  <div class="wrap">
+    <div class="sec-no">&sect; 03</div>
+    <h2 class="sec-h">Implementation phases</h2>
+    <p class="muted">Ordered by dependency &amp; value. Routing for <b>all</b> phases: interactive / harness-deploy &mdash; <b>never the autonomous factory</b> (toolchain/infra/eval/config changes fail environmentally there). Harness edits are inert until <code>install-harness.ps1</code> (commit &ne; deploy). Factory-owned live-infra changes land via branch&rarr;PR&rarr;local-gate, syntax-checked first.</p>
+
+    <div class="step">
+      <div class="h"><span class="pri GATE">GATE</span><h3>P1 &mdash; Land the leaner topology's first real output</h3><span class="src">project &middot; PR&rarr;local-gate</span></div>
+      <p>Land topology-B's verified <b>dedupe + journey</b> (the part the 7-agent chain stalled on: REA-90/91's residual value) onto <code>main</code>, rebased onto current main and <b>dropping the now-redundant light-token block</b> (topology-A already merged it via #153). Proves leaner output lands cleanly through the <i>real</i> gate &mdash; and finishes the LOI page.</p>
+      <div class="ckpt"><b>Checkpoint:</b> PR merged green through local-gate; <code>/loi</code> shows a single summary strip + the both-themes journey runs in CI; no duplicate light block in <code>tokens.css</code>.</div>
+    </div>
+
+    <div class="step">
+      <div class="h"><span class="pri P0">P0</span><h3>P2 &mdash; Cut over to the leaner topology &nbsp;<span class="v now">CENTERPIECE</span></h3><span class="src">harness &middot; Move 3</span></div>
+      <p>Replace the 7-agent serial chain with the leaner three-role shape <b>inside our proven orchestration</b> (heartbeat, Linear queue, out-of-repo worktree isolation, local-gate, auto-merge all stay). The win the A/B isolated was the <b>single shared-context build thread</b> &mdash; no serialized handoffs shedding context between six specialists.</p>
+      <div class="flow">
+        <span class="node cold">parallel research subagent<br><span class="muted">(read-only, big issues only)</span></span><span class="arr">&rarr;</span>
+        <span class="node warm">ONE shared-context build thread<br><span class="muted">research+spec+build+test, one context</span></span><span class="arr">&rarr;</span>
+        <span class="node">independent outcome-evaluator<br><span class="muted">(Wave 1, fresh context)</span></span>
+      </div>
+      <ul class="clean">
+        <li>Re-wire <code>feature-factory</code> / <code>build-with-tests</code> so <code>/factory run &lt;issue&gt;</code> invokes the leaner build path, not the 6-agent chain.</li>
+        <li>Move the seven agents to <code>.claude/agents/_archive/</code> behind a flag &mdash; <b>reversible</b> (flip restores the chain).</li>
+        <li>The factory keeps running exactly where it runs today &mdash; Windows out-of-repo worktrees via the heartbeat. <b>WSL is not going away</b> (it still runs the local-gate daemon + the topology experiments &mdash; see &sect;05); the point is narrower: the leaner topology adds <b>no new WSL dependency to the production build path</b> &mdash; we lift firstmate's <i>shape</i>, not its daemon/runner.</li>
+      </ul>
+      <p class="muted"><b>Sensor&rarr;actuator&rarr;feedback-edge:</b> the build thread is the actuator; the independent <code>outcome-evaluator</code>'s per-epic DoD verdict is the sensor + feedback edge that judges its output (and escalates only on divergence).</p>
+      <div class="ckpt"><b>Checkpoint:</b> a real backlog issue is built end-to-end by the leaner topology and merged via local-gate; a grep of the heartbeat + skills confirms no <code>codebase-researcher / story-writer / spec-writer / backend-builder / frontend-builder / test-verifier</code> dispatch on the build path. Deployed via <code>install-harness.ps1</code>.</div>
+    </div>
+
+    <div class="step">
+      <div class="h"><span class="pri P0">P0</span><h3>P3 &mdash; Post-cutover validation (the safety net, after the switch)</h3><span class="src">interactive &middot; measure</span></div>
+      <p>Buy down the n=1 risk <i>without</i> gating the switch on it. Replicate the A/B win on <b>1 simple + 1 coupled</b> real task under the leaner topology, and <b>root-cause topology-A's S3 stall</b> (was it the topology's coordination overhead, or an incidental factory bug?). A hard regression flips the archive flag back (monotonic-toward-safe).</p>
+      <div class="ckpt"><b>Checkpoint:</b> 2 more issues pass their DoD under the leaner topology; the stall is root-caused and written into the evidence doc; reversibility proven once (flip back &rarr; chain restored &rarr; flip forward).</div>
+      <div class="callout amber"><h4>Status 2026-06-16 &mdash; the one open Wave-3 thread</h4>
+        <p class="muted"><b>Reversibility: PROVEN</b> (non-mutating flag round-trip lean&rarr;chain&rarr;lean, all 7 chain agents deployed &rarr; one-flip rollback). <b>Topology-A stall: DESCOPED</b> by the owner. <b>Product soak (1 simple + 1 coupled real issue under lean): OPEN</b> &mdash; the queue is empty, so it rides real <code>/factory plan</code> fuel (never synthetic). <b>The cold-start runbook for a fresh session is <code>engineering/2026-06-16-wave3-p3-soak.md</code> &sect;2</b> (propose candidate issues for owner approval &rarr; <code>/factory plan</code> &rarr; heartbeat soaks under lean &rarr; record results &rarr; flip the doc to PROVEN).</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="h"><span class="pri P1">P1</span><span class="pri GATE">GATE</span><h3>P4 &mdash; Eval-elicitation as a first-class Move (the hill-climbing aim)</h3><span class="src">harness &middot; /epic-kickoff</span></div>
+      <div class="callout red"><h4>P4a &mdash; Research gate (the owner's call, 2026-06-16): read everything before building</h4>
+        <p class="muted">&ldquo;Don't go too fast here. Matt Pocock's work needs deep research and careful consideration. We've been bitten adapting <i>parts</i> of a system rather than taking the whole system.&rdquo; So <b>before any build</b>: a full <b>difference-first mine of Pocock's <i>whole</i> workflow</b> (grill-me &rarr; write-a-PRD &rarr; PRD&rarr;issues / vertical-slices &rarr; Ralph / Sandcastle execution &rarr; review &rarr; QA), ending in a <i>written</i> adapt-a-part-vs-adopt-the-whole decision in the evidence doc. The wiki already distilled 17+ Pocock sources (<code>claude-code-engineering-workflow</code>, <code>grill-me</code>) &mdash; start there &mdash; and it already caught the exact trap: <b>Pocock retired <code>grill-me</code> for <code>grill-with-docs</code> on existing codebases</b> (same 3-sentence interview core <i>plus</i> a <code>context.md</code> ubiquitous-language glossary it reads/updates + ADRs). We have a codebase, so the codebase-correct reference is <b>grill-with-docs</b>, not grill-me &mdash; building grill-me would have been adapting a superseded part. The gate output blocks P4b.</p>
+      </div>
+      <p><b>P4b &mdash; build (only after P4a's decision):</b> a <b>DoD co-authoring step</b> in <code>/epic-kickoff</code> patterned on the chosen reference (default: <code>grill-with-docs</code>): the system <i>interviews</i> the human <i>and</i> the docs to extract measurable intent, proposes falsifiable criteria, the human approves/edits. The <b>9 documented grilling failure-modes</b> shape it &mdash; manage scope, hand <b>ungrillable</b> high-fidelity questions to a prototype (not the interview), document shared language, and run the interview on a <b>capable / frontier model</b> (grilling leans on parametric knowledge; implementation can be cheaper &mdash; the same split as P7). Output = a <code>dod.yaml</code> that passes <code>dod-lint</code> <b>and</b> that the human confirms captures their taste.</p>
+      <div class="callout amber"><h4>Anti-Goodhart guardrail (the part that makes the hill the right hill)</h4>
+        <p class="muted">The interview must explicitly ask the saturation question &mdash; <i>&ldquo;what would let this pass the test but still be wrong?&rdquo;</i> &mdash; and encode the answer as a criterion. That is the difference between measuring the real thing and measuring a proxy that saturates at 100% while the product drifts.</p>
+      </div>
+      <p class="muted">Pocock's broader GitHub is a <b>tracked follow-on, not a loose note</b> (the owner's ask &mdash; &ldquo;don't lose sight of all he has&rdquo;): <b>Sandcastle</b> (his open-sourced AFK factory: planner &rarr; parallel implementers &rarr; reviewer &rarr; merger in Docker sandboxes), his skills repo, and the Total-TypeScript craft are queued for a difference-first mine <i>after</i> this wave (the wiki flags matt-pocock-yt depth still pending) &mdash; filed as a tracked card so it survives this plan.</p>
+      <div class="ckpt"><b>Checkpoint:</b> P4a's written adapt-vs-adopt decision exists <i>first</i>; then a new epic's DoD is produced via the interview (not hand-written); the human confirms it; it passes <code>dod-lint</code>; the saturation-probe Q+criterion is in the transcript. Deployed via <code>install-harness.ps1</code>.</div>
+    </div>
+
+    <div class="step">
+      <div class="h"><span class="pri P1">P1</span><h3>P5 &mdash; Gates encode behavioral / visual intent</h3><span class="src">harness + project &middot; Move 5</span></div>
+      <p>Finish Move 5: each story's test asserts a <b>behavioral outcome (a journey) + visual coherence</b>, with the box-model conformance demoted to a secondary check. P1c already made the loop theme-aware + full-page; generalize it so the leaner build path emits a behavioral/visual test <i>by default</i>.</p>
+      <div class="ckpt"><b>Checkpoint:</b> the leaner build path emits a behavioral/visual test per story by default; a seeded proxy-only (box-model-only) test is flagged by the evaluator.</div>
+    </div>
+
+    <div class="step">
+      <div class="h"><span class="pri P1">P1</span><h3>P6 &mdash; Linear off the agent critical path</h3><span class="src">harness &middot; Move 4</span></div>
+      <p>git becomes the agent's state of record; a <b>one-way git/PR&rarr;Linear sync</b> keeps the board current. The board stays (it's the human's view); the agent simply never <i>blocks</i> on Linear being reachable.</p>
+      <div class="ckpt"><b>Checkpoint:</b> an issue builds to a merged PR with Linear unreachable; the board reconciles post-hoc from git history.</div>
+    </div>
+
+    <div class="step">
+      <div class="h"><span class="pri P2">P2</span><h3>P7 &mdash; Context deflation via the skill-value eval</h3><span class="src">project + all layers &middot; Move 6</span></div>
+      <p>Use the Wave-2 instruments &mdash; superpowers-bench (skill <i>discoverability</i>) + a skill-<i>value</i> A/B that extends <code>run-model-eval.mjs</code> (same rig, toggle = skill-in-context instead of <code>--model</code>, scored by DoD-pass) &mdash; to measure which skills help vs hurt. Trim <code>CLAUDE.md</code> + skills where an eval proves no quality drop; drop simple-class builders to sonnet where P3 parity holds.</p>
+      <div class="ckpt"><b>Checkpoint:</b> a skill-value scorecard exists; &ge;1 skill removed and/or &ge;1 lane dropped to sonnet, each with eval proof of no DoD-pass regression.</div>
+    </div>
+
+    <div class="step">
+      <div class="h"><span class="pri P2">P2</span><h3>P8 &mdash; Wiki epistemics: conditioned claims</h3><span class="src">wiki &middot; Move 7</span></div>
+      <p>Compile the <b>conditioned TDD claim</b> from P4&middot;ProgramBench &mdash; &ldquo;TDD helps <i>when requirements are clear</i>&rdquo; &mdash; replacing the wiki's mis-compiled flat &ldquo;don't do TDD&rdquo;, and confirm prescriptive claims carry their conditions (the epistemics layer already supports this; this lands the specific fix + spot-checks).</p>
+      <div class="ckpt"><b>Checkpoint:</b> the corrected TDD claim is compiled into the wiki with its conditions; a spot-check of N prescriptive claims shows conditions attached.</div>
+    </div>
+  </div>
+</section>
+
+<section id="tree">
+  <div class="wrap">
+    <div class="sec-no">&sect; 04</div>
+    <h2 class="sec-h">Files &amp; surfaces touched</h2>
+<pre class="tree">
+<b>claude-harness/</b>  (generic factory &rarr; ~/.claude via install-harness.ps1)
+  .claude/skills/<b>feature-factory/</b>SKILL.md      P2  leaner build path; Linear off critical path (P6)
+  .claude/skills/<b>build-with-tests/</b>SKILL.md     P2,P5  single shared-context build; behavioral/visual default
+  .claude/skills/<b>epic-kickoff/</b>SKILL.md         P4  grill-with-docs DoD co-authoring + saturation probe (P4a research-gated)
+  .claude/agents/<b>_archive/</b>                      P2  the 7 agents, moved behind a reversible flag
+  .claude/agents/outcome-evaluator.md               (unchanged; the feedback edge)
+
+<b>real-estate-deal-ecosystem/</b>  (project &rarr; PR &rarr; local-gate)
+  prototype/src/features/loi/LOITracker.tsx         P1  dedupe (topology-B output, rebased)
+  prototype/e2e/journeys/critical-journeys.spec.ts  P1  the /loi both-themes journey
+  eval-suite/<b>run-model-eval.mjs</b>                  P7  + skill-value A/B mode (skill on/off)
+  eval-suite/<b>skill-value-scorecard.md</b>            P7  the output
+
+<b>wiki/</b>  (interactive, in C:\AI Projects\wiki)
+  compiled/.../<b>tdd-conditioned.md</b>                P8  "TDD helps when requirements are clear"
+</pre>
+  </div>
+</section>
+
+<section id="deps">
+  <div class="wrap">
+    <div class="sec-no">&sect; 05</div>
+    <h2 class="sec-h">Dependencies &amp; tooling</h2>
+    <ul class="clean">
+      <li><b>No new runtime dependency.</b> firstmate is a <i>design reference</i> (we lift its single-thread build pattern), not an adopted package. treehouse was already evaluated NO-GO. The leaner factory runs in the existing Windows-worktree orchestration.</li>
+      <li><b>WSL is for the gate + experiments, not the factory.</b> The local-gate daemon (Ubuntu-24.04) and the topology experiments (default Ubuntu, now Playwright-capable) live in WSL; the production factory does not depend on WSL.</li>
+      <li><b>Eval instruments already exist</b> &mdash; <code>run-model-eval.mjs</code> + <code>dod-lint.mjs</code> + <code>epic-packet.mjs</code> + the <code>outcome-evaluator</code> agent. P7 extends the first; nothing new is stood up.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="moves">
+  <div class="wrap">
+    <div class="sec-no">&sect; 06</div>
+    <h2 class="sec-h">The postmortem's moves &rarr; this wave</h2>
+    <table>
+      <tr><th>Move</th><th>What</th><th>Wave-3 phase</th><th>Pri</th></tr>
+      <tr><td class="num">Move 3</td><td>Re-split on the coupling/independence axis &mdash; one shared-context build thread + independent evaluator (+ parallel research)</td><td>P2 (centerpiece) + P3</td><td><span class="pri P0">P0</span></td></tr>
+      <tr><td class="num">Move E</td><td><b>NEW</b> &mdash; eval-elicitation: co-author a measurable DoD with the human (the hill-climbing aim)</td><td>P4</td><td><span class="pri P1">P1</span></td></tr>
+      <tr><td class="num">Move 5</td><td>Per-story gates encode behavioral/visual intent, not the saturable proxy</td><td>P5 (finishes the PARTIAL)</td><td><span class="pri P1">P1</span></td></tr>
+      <tr><td class="num">Move 4</td><td>Demote Linear off the agent critical path; git = state; one-way sync</td><td>P6</td><td><span class="pri P1">P1</span></td></tr>
+      <tr><td class="num">Move 6</td><td>Deflate context, measured by a skill-value eval; cheaper models only where parity is proven</td><td>P7</td><td><span class="pri P2">P2</span></td></tr>
+      <tr><td class="num">Move 7</td><td>Wiki epistemics: prescriptive claims carry their conditions</td><td>P8</td><td><span class="pri P2">P2</span></td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="evidence">
+  <div class="wrap">
+    <div class="sec-no">&sect; 07</div>
+    <h2 class="sec-h">Evidence carried from Wave 2 (every decision has a receipt)</h2>
+    <table>
+      <tr><th>Wave-3 decision</th><th>Wave-2 evidence</th><th>Go / no-go</th></tr>
+      <tr><td>Cut over to the leaner topology (P2)</td><td>P2 A/B: 4/4 one-commit vs 2/4-stalled; convergent fix; fully verified</td><td><b>GO</b> (n=1, strong; P3 firms it)</td></tr>
+      <tr><td>Elicitation first-class (P4)</td><td>P1: the loop only tracks taste once it can see what the human sees &rarr; the DoD must encode real intent</td><td><b>GO</b></td></tr>
+      <tr><td>Gates encode intent (P5)</td><td>P1a: a theme-blind proxy missed a real break; P1c fixed the instrument</td><td><b>GO</b></td></tr>
+      <tr><td>Builders &rarr; sonnet (P7)</td><td>P3: sonnet non-inferior on the SIMPLE class at ~9&times; cost &mdash; <i>simple class only</i></td><td><b>GO, scoped</b> (after topology soak)</td></tr>
+      <tr><td>Conditioned TDD claim (P8)</td><td>P4&middot;ProgramBench: "TDD helps when requirements are clear"</td><td><b>GO</b></td></tr>
+      <tr><td>firstmate as topology ref, not runner (P2)</td><td>P0+P4: SUSPICIOUS-safe-to-pilot; the value is the shape, not the daemon</td><td><b>GO</b> (reference)</td></tr>
+    </table>
+    <div class="callout green"><h4>Wiki re-alignment &mdash; the 2026-06-16 re-search (the owner asked; here's the receipt)</h4>
+      <p class="muted">A fresh pass over the (just-grown) wiki <b>corroborates every headline decision</b> and sharpens a few. <b>Corroborated:</b> the eval/DoD is <i>the durable moat</i> (Goyal, Braintrust) &mdash; models + agent-wiring churn in weeks, the encoded understanding of intent doesn't &rarr; "elicitation first-class" is the right bet; <b>"the eval is the PRD"</b> (AI-PM corpus) &rarr; DoD co-authoring belongs at the front; <b>Sonnet-implement / Opus-review</b> is Pocock's own split &rarr; backs P7 (builders&rarr;sonnet) + the capable fresh-context evaluator; <b>review in a fresh context, not the dumb zone</b> &rarr; backs the independent outcome-evaluator; <b>"deleted 95% of skills" / claude-md-minimalism</b> &rarr; backs P7 context deflation. <b>Sharpened (folded in above):</b> grill-me &rarr; <code>grill-with-docs</code> for a codebase (P4); the 9 grilling failure-modes inform the build (P4); one-evaluator-per-dimension + binary verdicts + a golden set to judge the judge (tightens P5 + the evaluator); align the skill-value eval to the emerging <code>eval.json</code> Agent-Skills standard (P7). <b>New horizon (not this wave):</b> <i>eval calcification</i> &mdash; a self-modifying factory eventually out-runs a static DoD; Replit's <b>Telescope</b> (offline gatekeeper + online trace-curated engine) is the production proof &rarr; the adaptive/online eval half is named as a Wave-4 question (&sect;11).</p>
+    </div>
+  </div>
+</section>
+
+<section id="decide">
+  <div class="wrap">
+    <div class="sec-no">&sect; 08</div>
+    <h2 class="sec-h">Decisions &mdash; confirm scope</h2>
+    <p class="muted">The two headline decisions are <b>locked</b> (cut over now &middot; elicitation first-class), and all four residual toggles were <b>resolved with the owner in Lavish (2026-06-16)</b> &mdash; shown by the box states below: <b>P1 first = yes</b>, <b>P7+P8 in this wave = yes</b>, <b>sonnet lever = hold (off)</b>, <b>delete the chain now = no (archive reversibly)</b>. The controls stay live so you can re-open any of them. (Controls are inert if you open the file directly; they drive the agent in Lavish.)</p>
+    <div class="decide">
+      <label><input type="checkbox" checked onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'Keep P1 in scope: land the LOI dedupe+journey first.':'Drop P1: skip landing the LOI dedupe+journey; fold it into normal factory work.'),{tag:'choice',text:'P1 LOI landing'})">
+        <span class="opt"><b>P1 &mdash; land the LOI dedupe+journey first</b><span>The concrete first piece of leaner-topology output, through the real gate. Uncheck to skip.</span></span></label>
+      <label><input type="checkbox" checked onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'Include P7+P8 (context deflation + wiki epistemics) in THIS wave.':'Defer P7+P8 to a Wave-3b; this wave ends after P6.'),{tag:'choice',text:'P7+P8 scope'})">
+        <span class="opt"><b>Include P7 + P8 in this wave</b><span>Context deflation + wiki epistemics. Cheap (ride existing instruments) but cuttable to a Wave-3b.</span></span></label>
+      <label><input type="checkbox" onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'Pull the sonnet lever NOW for simple-class builders (do not wait for the topology soak).':'Hold the sonnet lever until the leaner topology is soaked (one variable at a time).'),{tag:'choice',text:'sonnet timing'})">
+        <span class="opt"><b>Pull the sonnet lever now</b><span>Default is OFF = change one variable at a time (topology first, model after). Check to drop simple-class builders to sonnet immediately.</span></span></label>
+      <label><input type="checkbox" onchange="window.lavish&&window.lavish.queuePrompt((this.checked?'Delete the 7-agent chain now rather than archiving it reversibly.':'Keep the 7-agent chain archived-but-restorable through P3 + a soak window.'),{tag:'choice',text:'chain retention'})">
+        <span class="opt"><b>Delete the 7-agent chain now</b><span>Default is OFF = archive reversibly (flip back on a hard regression). Check only if you want it gone immediately.</span></span></label>
+      <textarea rows="3" placeholder="Any other scope notes / re-ordering / a different hill to climb first..." onchange="window.lavish&&window.lavish.queuePrompt('Scope note: '+this.value,{tag:'note',text:'scope'})"></textarea>
+      <button class="primary" onclick="window.lavish&&window.lavish.sendQueuedPrompts()">Send selections to agent &rarr;</button>
+    </div>
+  </div>
+</section>
+
+<section id="verify">
+  <div class="wrap">
+    <div class="sec-no">&sect; 09</div>
+    <h2 class="sec-h">Verification (falsifiable)</h2>
+    <ul class="clean">
+      <li><b>Cut-over:</b> a real issue is built by the leaner topology and merged via local-gate; a grep proves no 6-agent dispatch on the build path.</li>
+      <li><b>Reversibility:</b> flipping the archive flag restores the 7-agent chain and a build runs &mdash; proven once before any soak window ends.</li>
+      <li><b>Research gate (P4a):</b> a written adapt-a-part-vs-adopt-the-whole decision on Pocock's workflow exists in the evidence doc <i>before</i> P4b builds; the grill-me&rarr;grill-with-docs finding is recorded.</li>
+      <li><b>Elicitation:</b> a new DoD is co-authored via interview, human-confirmed, passes <code>dod-lint</code>, and the saturation-probe Q+criterion is in the transcript.</li>
+      <li><b>Gates encode intent:</b> a seeded box-model-only test is flagged by the evaluator as proxy-only.</li>
+      <li><b>Linear off path:</b> an issue reaches a merged PR with Linear unreachable; the board reconciles from git.</li>
+      <li><b>Context deflation:</b> a removed skill is shown by the skill-value eval to not drop DoD-pass.</li>
+      <li><b>Zero standing touches:</b> the elicitation step fires once per epic (not recurring); the cut-over introduces no recurring human action.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="risks">
+  <div class="wrap">
+    <div class="sec-no">&sect; 10</div>
+    <h2 class="sec-h">Risks (mitigated &mdash; none await the user)</h2>
+    <table>
+      <tr><th>Risk</th><th>Mitigation</th></tr>
+      <tr><td>Cutting over on n=1 evidence</td><td>P3 after-the-switch validation (1 simple + 1 coupled) + a <b>reversible archive flag</b> &mdash; a hard regression flips the chain back (monotonic-toward-safe). The owner verified the leaner output by eye first.</td></tr>
+      <tr><td>The single thread loses the chain's specialization</td><td>The independent evaluator + the behavioral gates (P5) catch quality drops; the A/B showed the leaner arm was <i>more</i> complete, not less.</td></tr>
+      <tr><td>Editing the live factory machinery</td><td>All harness changes land via branch&rarr;PR&rarr;harness-CI, syntax-checked, deployed via <code>install-harness.ps1</code>; never the autonomous factory.</td></tr>
+      <tr><td>The elicitation interview could itself Goodhart (lead the human to a convenient metric)</td><td>The explicit saturation probe + the human-approval gate + the independent evaluator as backstop.</td></tr>
+      <tr><td>Changing topology and model at once confounds attribution</td><td>sonnet lever held one wave by default (the §08 toggle) &mdash; topology cut-over first, model after.</td></tr>
+      <tr><td>Adapting a <i>part</i> of Pocock's system instead of the whole (the owner's named past failure)</td><td>P4 is <b>research-gated</b> (P4a): a full difference-first read of the whole workflow + a written adapt-vs-adopt decision <i>before</i> any build &mdash; which already caught grill-me&rarr;grill-with-docs. Pocock's broader GitHub (Sandcastle, skills) is a tracked follow-on, not dropped.</td></tr>
+      <tr><td>A <b>static</b> per-epic DoD calcifies as the factory self-modifies (<i>eval calcification</i>)</td><td>Named as the Wave-4 horizon (§01, §11): the offline gatekeeper ships now; the adaptive/online half (trace-curated evals, Replit-Telescope-style) is scoped, and the DoD is kept trace-fed in the interim, not frozen.</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="questions">
+  <div class="wrap">
+    <div class="sec-no">&sect; 11</div>
+    <h2 class="sec-h">Open questions</h2>
+    <p class="muted">Kept separate from risks per our convention. <b>All four originals were resolved with the owner in Lavish (2026-06-16)</b> &mdash; recorded here as decided. One <i>new</i> forward question (Q5) surfaced from the wiki re-search; it does <b>not</b> block this wave.</p>
+    <ol>
+      <li><b>Chain-retention window.</b> <span class="v done">RESOLVED</span> Keep the 7-agent chain archived-but-restorable <b>through P3 + two green weeks, then delete.</b></li>
+      <li><b>Elicitation modality.</b> <span class="v done">RESOLVED</span> <b>Start text</b> (interview in <code>/epic-kickoff</code>); add a Lavish-rendered DoD surface only if the text interview underperforms.</li>
+      <li><b>Wave scope.</b> <span class="v done">RESOLVED</span> <b>Include P7+P8</b> in this wave (cheap, ride existing instruments); still cuttable to a Wave-3b if the wave runs long.</li>
+      <li><b>sonnet timing.</b> <span class="v done">RESOLVED</span> <b>Hold the sonnet lever until after the topology soak</b> &mdash; change one variable at a time.</li>
+      <li><b>(NEW &mdash; forward, non-blocking) Adaptive/online eval half.</b> When do we build the <i>adaptive</i> eval layer the hill-climbing reframe implies &mdash; trace-curated, always-on evals (Replit's Telescope shape) that keep the DoD from calcifying as the factory self-modifies? <i>Proposed: a dedicated <b>Wave 4</b>; this wave ships only the offline gatekeeper. Flag if you'd rather fold a thin online slice into P7.</i></li>
+    </ol>
+  </div>
+</section>
+
+<section id="next">
+  <div class="wrap">
+    <div class="sec-no">&sect; 12</div>
+    <h2 class="sec-h">Next session</h2>
+    <p>Review/annotate in Lavish. When ready, the first prompt is:</p>
+    <pre class="tree">/execute plans/2026-06-16-factory-wave3-leaner-topology-hillclimbing.html</pre>
+    <p class="muted">Execution order: <b>P1</b> (land the LOI dedupe+journey through the gate) &rarr; <b>P2</b> (the cut-over, the centerpiece) &rarr; <b>P3</b> (validate after the switch) &rarr; <b>P4a</b> (the Pocock research gate &mdash; read before building) &rarr; <b>P4b</b> (the elicitation step) &rarr; P5&hellip;P8. Harness phases deploy via <code>install-harness.ps1</code>; all phases interactive, never the autonomous factory.</p>
+  </div>
+</section>
+
+<footer><div class="wrap">
+  Factory grand-plan, Wave 3 &middot; 2026-06-16 &middot; styled to the project design system &middot; sibling artifacts: <code>2026-06-12-factory-postmortem-and-redesign.html</code> &middot; <code>2026-06-12-outcome-loop-build-plan.html</code> &middot; <code>engineering/2026-06-14-factory-wave2-evidence.md</code>
+</div></footer>
+
+</body>
+</html>

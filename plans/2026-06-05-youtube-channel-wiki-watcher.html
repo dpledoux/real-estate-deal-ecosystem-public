@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan: YouTube-channel wiki watcher (2026-06-05)</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--ink:#e6e8ec;--muted:#9aa3af;--accent:#c8956b;--line:#272b34;--ok:#5fb37a;--warn:#d9a441;--risk:#d97070;--code:#11141a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;padding:48px 20px}
+  main{max-width:880px;margin:0 auto}
+  .eyebrow{color:var(--muted);font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:0 0 22px}
+  h2{font-size:19px;margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  h3{font-size:15px;margin:20px 0 6px;color:var(--accent)}
+  p,li{color:var(--ink)}
+  code{background:var(--code);padding:1px 6px;border-radius:4px;font:13px/1.5 ui-monospace,Consolas,monospace;color:#d7c3a8}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow:auto;font:12.5px/1.55 ui-monospace,Consolas,monospace}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0}
+  .tag{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin-right:6px}
+  .tag.new{color:var(--accent);border-color:var(--accent)}
+  .tag.ok{color:var(--ok);border-color:var(--ok)}
+  .tag.risk{color:var(--risk);border-color:var(--risk)}
+  .tag.todo{color:var(--muted)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .risk{color:var(--risk)}
+  ul{margin:8px 0;padding-left:22px} li{margin:5px 0}
+  .flow{font:12.5px/1.7 ui-monospace,Consolas,monospace;color:var(--muted)}
+  table{border-collapse:collapse;width:100%;margin:10px 0}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;font-size:14px;vertical-align:top}
+  th{color:var(--accent);font-weight:600}
+  nav.toc{margin:0 0 8px}
+  nav.toc a{display:inline-block;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 11px;margin:0 6px 6px 0;text-decoration:none}
+  nav.toc a:hover{color:var(--ink);border-color:var(--accent)}
+  .new-item{color:var(--accent)}
+  .lede{font-size:16.5px}
+  .principle{border-left:3px solid var(--accent);padding:6px 0 6px 16px;margin:14px 0;color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">2026-06-05 &middot; Status: Implemented 2026-06-06 (cron registration pending elevated run)</p>
+  <h1>YouTube-channel &rarr; wiki watcher</h1>
+  <p class="sub lede">A standing, <strong>zero-token</strong> listener that watches the followed YouTube channels, pulls new uploads' transcripts, and drops them into the wiki inbox &mdash; replacing the manual, capped NotebookLM sync. Plus: apply the same &ldquo;deterministic fetch, LLM only for synthesis&rdquo; principle back to the claude-blog watcher.</p>
+  <p class="sub" style="margin-top:-12px"><span class="tag">Owner Donovan</span><span class="tag">Workspace C:\AI Projects\wiki</span><span class="tag">Stack PowerShell + yt-dlp + RSS</span></p>
+
+  <nav class="toc">
+    <a href="#ctx">01 Context</a>
+    <a href="#decisions">02 Decisions</a>
+    <a href="#reuse">03 Reused infra</a>
+    <a href="#part1">04 Part 1 &mdash; YouTube watcher</a>
+    <a href="#part2">05 Part 2 &mdash; Blog refactor</a>
+    <a href="#principle">06 The principle</a>
+    <a href="#verify">07 Verification</a>
+    <a href="#risks">08 Risks</a>
+    <a href="#deploy">09 Build &amp; deploy</a>
+  </nav>
+
+  <div class="panel">
+    <span class="tag new">Pinned item</span>
+    Revives the 2026-06-03 pin: <em>&ldquo;watch the followed YouTube channels &rarr; new uploads &rarr; wiki inbox, like the claude-blog watcher but for channels &mdash; I don't want to keep syncing all those notebooks whenever a video drops.&rdquo;</em>
+  </div>
+
+  <h2 id="ctx">01 &middot; Context</h2>
+  <p>The wiki was seeded from <strong>one-time NotebookLM dumps</strong> &mdash; 5 notebooks, each a snapshot of a followed YouTube channel (~235 transcripts). There is <strong>no listener</strong>: new uploads never reach the wiki unless you hand-add them to NotebookLM, and <strong>4 of the 5 notebooks are capped at NotebookLM's 50-source limit</strong>, so they physically can't grow. That is the pain.</p>
+  <p>The fix is the same auto-feed shape already proven by the <code>claude-blog</code> watcher: deposit a frontmatter'd <code>.md</code> into <code>wiki\raw\_inbox\</code>, and the existing <code>wiki-cron</code> (routes by <code>target_folder:</code>) + <code>compile-wiki</code> (synthesizes + git-commits) take over untouched. The new work is only <em>watch + fetch + stage</em>.</p>
+  <p class="principle"><strong>The key insight (confirmed with you):</strong> YouTube ingestion is <em>fully structured</em> &mdash; RSS gives the metadata, <code>yt-dlp</code> gives the transcript &mdash; so the poll needs <strong>no LLM at all</strong>. Tokens are spent only where intelligence is actually required: the existing <code>compile-wiki</code> synthesis step. Because every background session shares the account-wide rolling usage limit, a no-LLM poll keeps this feeder from eating the factory/wiki budget. (This is also why the blog watcher gets the same treatment &mdash; Part 2.)</p>
+
+  <h2 id="decisions">02 &middot; Decisions (locked)</h2>
+  <table>
+    <tr><th>Ingest engine</th><td><strong>Deterministic / no per-poll LLM</strong> &mdash; pure PowerShell + <code>yt-dlp</code>. No <code>SKILL.md</code>, no <code>claude -p</code> session. Its absence <em>is</em> the design.</td></tr>
+    <tr><th>Channels</th><td>The existing <strong>5 + <code>@claude</code> + <code>@PeterYangYT</code></strong> = <strong>7</strong>. <code>@claude</code> is distinct from the older &ldquo;Anthropic YouTube&rdquo; source (own folder); <code>@PeterYangYT</code> (product / creator-economy) sits in <code>raw/research/product</code>.</td></tr>
+    <tr><th><code>poll-notebooklm</code></th><td><strong>Left running</strong> during the soak &mdash; idempotent + capped, so it mostly no-ops. No harm; decommission later.</td></tr>
+    <tr><th>Cadence</th><td><strong>Daily</strong> (channel uploads are daily-to-weekly; RSS is one cheap XML fetch per channel).</td></tr>
+    <tr><th>Recency cutoff</th><td><strong>Skip uploads older than 180 days</strong> (config knob <code>max_age_days: 180</code>) &mdash; filter each RSS entry by its <code>published</code> date before fetching. Keeps the wiki fed on current thinking and bounds the first run for new channels.</td></tr>
+    <tr><th>Backfill</th><td><strong>None needed</strong> for the 5 (NotebookLM already dumped history; ledger seeded from it). <code>@claude</code> / <code>@PeterYangYT</code> start from recent uploads (within the 180-day window).</td></tr>
+    <tr><th>Where built</th><td><strong>Directly in the wiki repo</strong> (wiki is self-contained; NOT factory/prototype work, so not routed through <code>/factory</code>). All <code>.ps1</code> ASCII-only, syntax-checked.</td></tr>
+  </table>
+
+  <h2 id="reuse">03 &middot; Reused infrastructure (do not rebuild)</h2>
+  <table>
+    <tr><th>Piece</th><th>Path</th><th>Role</th></tr>
+    <tr><td>Inbox</td><td><code>wiki\raw\_inbox\</code></td><td>drop frontmatter'd <code>.md</code>; <code>target_folder:</code> routes it</td></tr>
+    <tr><td>Router</td><td><code>wiki\tools\wiki-cron.ps1</code></td><td>pure-PS, every 5 min; moves <code>_inbox</code> files by <code>target_folder</code>, launches compile</td></tr>
+    <tr><td>Synthesizer</td><td><code>wiki\.claude\skills\compile-wiki\SKILL.md</code></td><td>the LLM step (batched, locked) &mdash; <strong>unchanged</strong></td></tr>
+    <tr><td>Cron registration</td><td><code>wiki\tools\register-crons.ps1</code></td><td><code>Register-WikiCronDaily</code> (S4U, WakeToRun, <code>-NoProfile</code>)</td></tr>
+    <tr><td>Structural template</td><td><code>wiki\tools\claude-blog-cron.ps1</code>, <code>wiki\config\claude-blog-seen.txt</code></td><td>the watcher shape to mirror</td></tr>
+    <tr><td>Seed source</td><td><code>wiki\raw\research\{product,ai-agents,engineering}\&lt;slug&gt;\*.md</code></td><td>frontmatter <code>url:</code> field = source of seed video IDs</td></tr>
+    <tr><td>Tooling</td><td><code>yt-dlp 2026.03.17</code> + <code>ffmpeg</code> (both on PATH)</td><td>caption fetch</td></tr>
+  </table>
+
+  <h2 id="part1">04 &middot; Part 1 &mdash; Deterministic YouTube watcher (the spine)</h2>
+
+  <h3>New files (all under the wiki repo)</h3>
+  <table>
+    <tr><th>File</th><th>Role</th></tr>
+    <tr><td class="new-item"><code>wiki\config\youtube-channels.yaml</code></td><td>The watchlist &mdash; the single file you hand-edit to add channels. One entry per channel: <code>name</code>, <code>channel_id</code> (UC&hellip;), <code>target_folder</code>.</td></tr>
+    <tr><td class="new-item"><code>wiki\config\youtube-seen.txt</code></td><td>Dedup ledger, one video ID per line. <strong>Seeded</strong> from the existing 235 transcripts so run #1 grabs only genuinely new uploads.</td></tr>
+    <tr><td class="new-item"><code>wiki\tools\poll-youtube.ps1</code></td><td>The deterministic poll (pure PowerShell, <strong>no Claude session</strong>).</td></tr>
+    <tr><td><code>wiki\tools\register-crons.ps1</code></td><td>+1 line: <code>Register-WikiCronDaily "poll-youtube" &hellip; "8am"</code>.</td></tr>
+  </table>
+
+  <h3>The watchlist (7 channels)</h3>
+  <pre>channels:
+  - name: "Aakash Gupta Podcast"
+    channel_id: "UC..."                                  # resolved at build (step 1)
+    target_folder: "raw/research/product/aakash-gupta-podcast"
+  - name: "Peter Yang YT"
+    channel_id: "UC..."                                  # from @PeterYangYT
+    target_folder: "raw/research/product/peter-yang-yt"
+  - name: "How I AI Podcast"
+    channel_id: "UC..."
+    target_folder: "raw/research/ai-agents/how-i-ai-podcast"
+  - name: "Anthropic YouTube"
+    channel_id: "UC..."
+    target_folder: "raw/research/ai-agents/anthropic-youtube"
+  - name: "Matt Pocock YT"
+    channel_id: "UC..."
+    target_folder: "raw/research/engineering/matt-pocock-yt"
+  - name: "AI Engineer YT Channel"
+    channel_id: "UC..."
+    target_folder: "raw/research/ai-agents/ai-engineer-yt-channel"
+  - name: "Claude (official)"
+    channel_id: "UC..."                                  # from @claude
+    target_folder: "raw/research/ai-agents/claude-youtube"   # own folder, != anthropic-youtube</pre>
+  <p><code>target_folder</code> reuses the exact existing per-channel subfolders, so new videos land next to the seeded ones.</p>
+
+  <h3>Build steps</h3>
+  <ul>
+    <li><strong>1. Resolve channel IDs.</strong> For each existing channel: <code>yt-dlp --print channel_id &lt;a sample existing video URL&gt;</code> (the URL is in any existing transcript's <code>url:</code> frontmatter). For the new ones: <code>yt-dlp --print channel_id https://www.youtube.com/@claude</code> and <code>&hellip;/@PeterYangYT</code>. Write the seven <code>UC...</code> IDs into the YAML.</li>
+    <li><strong>2. Seed the ledger.</strong> Read the <code>url:</code> line from every <code>*.md</code> under the 5 existing folders, extract <code>v=&lt;id&gt;</code>, write the unique set to <code>youtube-seen.txt</code>. (Prevents re-ingesting the 235 and colliding with anything <code>poll-notebooklm</code> later re-emits.)</li>
+    <li><strong>3. Write <code>poll-youtube.ps1</code></strong> &mdash; per channel, fail-soft (one bad video/channel never aborts the rest).</li>
+    <li><strong>4. Register the cron</strong> (daily 8am). Syntax-check ASCII-only first; registration needs an <strong>elevated</strong> <code>register-crons.ps1</code> run (same as the other wiki crons).</li>
+  </ul>
+
+  <h3>The poll loop</h3>
+  <p class="flow">
+    poll-youtube.ps1 (pure PowerShell, no LLM):<br>
+    &nbsp;&nbsp;for each channel in youtube-channels.yaml:<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;Invoke-WebRequest https://www.youtube.com/feeds/videos.xml?channel_id=&lt;UCID&gt; &rarr; [xml] &rarr; entries (yt:videoId, title, published)  # latest ~15<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;skip entries where published &lt; today - max_age_days (180)   # recency cutoff<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;diff video IDs vs youtube-seen.txt; skip seen<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;for each NEW id:<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;yt-dlp --skip-download --write-auto-subs --write-subs --sub-langs "en.*" --convert-subs srt -o &lt;tmp&gt;\%(id)s.%(ext)s  &lt;watch url&gt;<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if no captions &rarr; log + skip<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;clean .srt: strip cue numbers + timestamps, DE-DUP consecutive lines (auto-sub roll), collapse to prose<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;write raw/_inbox/youtube-&lt;id&gt;.md (frontmatter w/ target_folder) &rarr; append id to ledger<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;append one-line run summary to compiled/.compile-log.md<br>
+    &nbsp;&nbsp;(deposit only &mdash; wiki-cron routes + compile-wiki synthesizes within ~5 min)
+  </p>
+  <h3>Deposit frontmatter</h3>
+  <pre>---
+source: youtube-direct
+channel: "&lt;name&gt;"
+video_id: &lt;id&gt;
+title: "&lt;title&gt;"
+url: https://www.youtube.com/watch?v=&lt;id&gt;
+type: youtube
+captured: &lt;yyyy-MM-dd&gt;
+published: &lt;yyyy-MM-dd&gt;
+target_folder: &lt;channel target_folder&gt;
+---
+
+# &lt;title&gt;
+
+&lt;cleaned transcript text&gt;</pre>
+  <p>(Mirrors the existing <code>type: youtube</code> shape so <code>compile-wiki</code> treats it identically to the NotebookLM-sourced files.)</p>
+  <p class="warn"><strong>@claude history:</strong> RSS exposes only the latest ~15, so run #1 grabs recent uploads, not the full back-catalog. An <em>optional</em> one-time <code>-Backfill</code> switch can enumerate the full uploads playlist (<code>yt-dlp --flat-playlist --print id &lt;channel&gt;/videos</code>) through the same path. Left out by default (YAGNI) &mdash; add only if you ask.</p>
+
+  <h2 id="part2">05 &middot; Part 2 &mdash; Apply the same principle to the claude-blog watcher</h2>
+  <p>Today <code>claude-blog-cron.ps1</code> launches a <strong>headless Claude session daily</strong> that WebFetches the index + each post, converts to markdown, and deposits. The markdown conversion is the only &ldquo;intelligent&rdquo; bit &mdash; and <code>compile-wiki</code> re-synthesizes anyway, so the raw deposit doesn't need to be pretty. Make the <strong>fetch deterministic</strong> and drop the per-poll session: <strong>1 Claude session/day &rarr; 0</strong>.</p>
+  <ul>
+    <li><strong>Detect:</strong> first try a structured source &mdash; <code>claude.com/sitemap.xml</code> (and <code>/blog/rss.xml</code>); if one exists, parse it like the YouTube RSS (clean + robust). Otherwise fall back to <code>Invoke-WebRequest</code> on the index + regex-extract <code>/blog/&lt;slug&gt;</code> hrefs + titles (the slug pattern is stable).</li>
+    <li><strong>Diff</strong> against the existing <code>claude-blog-seen.txt</code> (unchanged ledger).</li>
+    <li><strong>Fetch</strong> each new post with <code>Invoke-WebRequest</code>; crude HTML&rarr;text (strip <code>&lt;script&gt;/&lt;style&gt;</code>, tags) into the body &mdash; enough signal for <code>compile-wiki</code>; deposit with the <strong>same frontmatter</strong> the skill writes today. Append slug. Fail-soft per post.</li>
+    <li>Keep <code>poll-claude-blog/SKILL.md</code> only for the <strong>backfill</strong> path (the rare 11-page archive walk tolerates an LLM session); the daily steady-state no longer uses it.</li>
+  </ul>
+  <p class="risk"><strong>Guardrail:</strong> blog HTML is more brittle than YouTube RSS. Anchor on the stable <code>/blog/&lt;slug&gt;</code> href + sitemap-first, and <strong>fail-soft</strong> (a parse miss logs and no-ops rather than corrupting the ledger). Reversible &mdash; if deterministic fetch underperforms, restore the skill-driven cron. <strong>Build Part 1 first, prove the pattern, then port.</strong></p>
+
+  <h2 id="principle">06 &middot; The reusable principle (capture once)</h2>
+  <p class="principle"><strong>&ldquo;Feeders fetch deterministically; the LLM is spent only on synthesis (<code>compile-wiki</code>).&rdquo;</strong> Structured source (RSS / sitemap / <code>yt-dlp</code>) &rarr; pure-PS deposit to <code>_inbox</code>; reserve Claude sessions for genuinely fuzzy parsing (HTML backfill) and the synthesis step. Every future feeder then defaults to zero per-poll token cost. Record as a one-line wiki ingestion convention and/or a <code>feedback</code> memory.</p>
+
+  <h2 id="verify">07 &middot; Verification (end-to-end)</h2>
+  <ul>
+    <li><span class="ok">Channel resolution:</span> <code>youtube-channels.yaml</code> has 7 real <code>UC...</code> IDs; each <code>feeds/videos.xml?channel_id=&lt;UCID&gt;</code> returns entries when fetched.</li>
+    <li><span class="ok">Ledger seed:</span> <code>youtube-seen.txt</code> count &asymp; number of existing transcript files (no obvious gaps).</li>
+    <li><span class="ok">Dry run:</span> run <code>poll-youtube.ps1</code> manually once &mdash; deposits <code>youtube-&lt;id&gt;.md</code> only for <em>new</em> videos (esp. recent <code>@claude</code> uploads), transcript body is de-duplicated readable text, ledger grew by exactly the count deposited, and <strong>zero <code>claude</code> processes</strong> spawned.</li>
+    <li><span class="ok">Pipeline handoff:</span> let <code>wiki-cron</code> route one deposited file and <code>compile-wiki</code> synthesize it &mdash; a compiled article appears with a backlink to the YouTube URL, and the auto-commit lands.</li>
+    <li><span class="ok">Idempotency:</span> immediate re-run &rarr; 0 new deposits.</li>
+    <li><span class="ok">Cron live:</span> after elevated registration, <code>Get-ScheduledTask poll-youtube</code> &rarr; Ready (daily 8am, S4U, WakeToRun).</li>
+    <li><span class="ok">Part 2 parity:</span> rewritten <code>claude-blog-cron.ps1</code> deposits the same-shaped <code>_inbox</code> file for a new post <strong>without</strong> a Claude session; <code>compile-wiki</code> output is equivalent to the prior path.</li>
+  </ul>
+
+  <h2 id="risks">08 &middot; Risks &amp; mitigations</h2>
+  <table>
+    <tr><th>Risk</th><th>Mitigation</th></tr>
+    <tr><td>Auto-sub absence / quality &mdash; many videos only have auto-captions (or none)</td><td><code>--write-auto-subs</code>; de-dup consecutive cue lines; skip + log caption-less videos. Auto-gen is acceptable for synthesis.</td></tr>
+    <tr><td>RSS 15-item window</td><td>Fine for a daily poll; only matters for historical backfill (optional <code>-Backfill</code> switch).</td></tr>
+    <tr><td>Blog HTML brittleness (Part 2)</td><td>Sitemap-first + stable <code>/blog/</code> href anchor + fail-soft; reversible to the skill-driven cron.</td></tr>
+    <tr><td>Double-ingest vs <code>poll-notebooklm</code></td><td>Neutralized by seeding the ledger from the existing 235 video IDs.</td></tr>
+    <tr><td>PS 5.1 UTF-8 trap</td><td>ASCII-only <code>.ps1</code>; syntax-check each before registering.</td></tr>
+  </table>
+
+  <h2 id="deploy">09 &middot; Build &amp; deploy notes</h2>
+  <ul>
+    <li><strong>Build location:</strong> all files in <code>C:\AI Projects\wiki</code> (self-contained; no real-estate coupling). Built directly &mdash; not via <code>/factory</code>.</li>
+    <li><strong>Registration (manual, elevated):</strong> <code>powershell -NoProfile -ExecutionPolicy Bypass -File "C:\AI Projects\wiki\tools\register-crons.ps1"</code> &mdash; idempotent <code>-Force</code>, re-registers all wiki tasks incl. the new <code>poll-youtube</code>.</li>
+    <li><strong>Out of scope (YAGNI):</strong> Whisper re-transcription for caption-less videos; a management UI (the watchlist is one YAML file); decommissioning <code>poll-notebooklm</code> (deferred to a later soak review); full <code>@claude</code> back-catalog import (optional switch only).</li>
+  </ul>
+
+  <h2>Next session</h2>
+  <p>To execute: <code>/execute plans\2026-06-05-youtube-channel-wiki-watcher.html</code> &mdash; or just say &ldquo;build the YouTube watcher.&rdquo; Start at Part 1 step 1 (resolve the 6 channel IDs), build &amp; dry-run <code>poll-youtube.ps1</code>, confirm one video flows end-to-end through <code>compile-wiki</code>, then port Part 2.</p>
+</main>
+</body>
+</html>

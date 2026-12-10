@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Per-issue retro (the CASE loop) — Implementation Plan</title>
+<style>
+  :root{
+    --bg:#1a1714; --bg2:#221d19; --panel:#26201b; --line:#3a312a;
+    --ink:#f3ede4; --mut:#b3a899; --dim:#8a7f72;
+    --coral:#e07a5f; --coral2:#f2a07f; --green:#81b29a; --amber:#e0b15f; --red:#d56a6a;
+    --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:Inter,-apple-system,"Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#1a1714,#1d1916 40%,#1a1714);color:var(--ink);font-family:var(--sans);line-height:1.6;font-size:16px}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+  header.hero{padding:64px 0 32px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.06em;color:var(--coral);text-transform:uppercase}
+  h1{font-size:40px;line-height:1.15;margin:14px 0 12px;letter-spacing:-.02em}
+  .lede{font-size:19px;color:var(--mut);max-width:760px}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .meta span{font-family:var(--mono);font-size:12.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);padding:6px 11px;border-radius:7px}
+  nav.toc{position:sticky;top:0;z-index:5;background:rgba(26,23,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 0;margin-bottom:8px}
+  nav.toc .wrap{display:flex;flex-wrap:wrap;gap:8px}
+  nav.toc a{font-family:var(--mono);font-size:12.5px;color:var(--mut);text-decoration:none;background:var(--panel);border:1px solid var(--line);padding:5px 11px;border-radius:20px}
+  nav.toc a:hover{color:var(--ink);border-color:var(--coral)}
+  section{padding:38px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:13px;font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--coral);margin:0 0 6px}
+  h2 .t{display:block;font-family:var(--sans);font-size:27px;letter-spacing:-.01em;color:var(--ink);text-transform:none;margin-top:6px}
+  h3{font-size:19px;margin:26px 0 8px}
+  p{margin:10px 0}
+  .grid{display:grid;gap:16px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:18px}
+  .card h4{margin:0 0 6px;font-size:15px}
+  .card p{margin:4px 0;font-size:14.5px;color:var(--mut)}
+  blockquote{margin:16px 0;padding:14px 18px;border-left:3px solid var(--amber);background:var(--bg2);border-radius:0 8px 8px 0;color:var(--mut);font-size:15px}
+  blockquote cite{display:block;margin-top:8px;font-size:12.5px;color:var(--dim);font-style:normal;font-family:var(--mono)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14.5px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+  td code,p code,li code{font-family:var(--mono);font-size:13px;background:var(--bg);border:1px solid var(--line);padding:1px 6px;border-radius:5px;color:var(--coral2)}
+  ul,ol{margin:10px 0;padding-left:22px}
+  li{margin:6px 0}
+  .tag{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:5px;border:1px solid;display:inline-block;white-space:nowrap}
+  .tag.new{color:var(--coral);border-color:var(--coral)}
+  .tag.installed{color:var(--green);border-color:var(--green)}
+  .tag.todo{color:var(--dim);border-color:var(--line)}
+  .tag.risk{color:var(--red);border-color:var(--red)}
+  .tag.transcript{color:var(--amber);border-color:var(--amber)}
+  .pri{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px}
+  .P0{background:rgba(213,106,106,.16);color:var(--red)}
+  .P1{background:rgba(224,177,95,.16);color:var(--amber)}
+  .P2{background:rgba(129,178,154,.14);color:var(--green)}
+  .check{list-style:none;padding-left:0}
+  .check li{padding-left:28px;position:relative}
+  .check li::before{content:"\2713";position:absolute;left:0;color:var(--green);font-weight:700}
+  .file-tree{font-family:var(--mono);font-size:13.5px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:18px;white-space:pre;overflow-x:auto;color:var(--mut);line-height:1.5}
+  .new-item{color:var(--coral)}
+  .cp{margin-top:12px;padding:11px 15px;background:rgba(129,178,154,.09);border:1px solid rgba(129,178,154,.3);border-radius:8px;font-size:14px}
+  .cp b{color:var(--green);font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+  .phase{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;margin:18px 0}
+  .phase .ph{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+  .phase .num{font-family:var(--mono);font-size:13px;color:var(--bg);background:var(--coral);padding:4px 10px;border-radius:6px;font-weight:700}
+  .editable-block{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:20px}
+  .hint{font-size:13.5px;color:var(--dim);margin-top:0}
+  .toggle-row{display:grid;grid-template-columns:24px 1fr 2fr 52px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+  .toggle-row input[type=text]{background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:6px 9px;border-radius:6px;font-family:var(--mono);font-size:13px;width:100%}
+  .toggle-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--coral)}
+  button.primary{margin-top:16px;background:var(--coral);color:#1a1714;border:none;padding:11px 20px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;font-family:var(--sans)}
+  button.primary:hover{background:var(--coral2)}
+  textarea{width:100%;margin-top:14px;min-height:150px;background:var(--bg);border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:12px;font-family:var(--mono);font-size:12.5px}
+  .lock{font-family:var(--mono);font-size:12px;color:var(--green);border:1px solid rgba(129,178,154,.4);background:rgba(129,178,154,.08);padding:2px 8px;border-radius:5px}
+  @media(max-width:800px){.g3,.g2{grid-template-columns:1fr}h1{font-size:30px}.toggle-row{grid-template-columns:20px 1fr;}.toggle-row input:nth-child(3),.toggle-row .pri{display:none}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">2026-06-05 &middot; Status: Draft &middot; Harness / Factory</div>
+  <h1>Per-issue retro &mdash; the CASE self-improvement loop</h1>
+  <p class="lede">Make the factory learn from every issue, not just once a week: a free deterministic capture on every merge, a cheap LLM micro-retro only when something went wrong, and (phase 2, soak-gated) injection of those lessons into the next builder.</p>
+  <div class="meta">
+    <span>Owner: Donovan</span><span>Driver: interactive + CI (NOT autonomous factory)</span>
+    <span>Layers: project heartbeat + harness orchestrator</span><span>Stack: PowerShell + feature-factory skill</span>
+  </div>
+</div></header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#ctx">01 Context</a><a href="#goals">02 Goals</a><a href="#decisions">03 Locked decisions</a>
+  <a href="#phases">04 Phases</a><a href="#tree">05 File tree</a><a href="#touch">06 Touchpoints</a>
+  <a href="#edit">07 Editable</a><a href="#verify">08 Verification</a><a href="#risks">09 Risks</a><a href="#next">10 Next</a>
+</div></nav>
+
+<div class="wrap">
+
+<section id="ctx">
+  <h2>01 <span class="t">Context &mdash; why this work</span></h2>
+  <p>The <code>factory-retro</code> skill names <b>per-issue</b> retros its "preferred continuous core" &mdash; the thing that makes self-improvement automatic. Today only the <b>weekly aggregate</b> exists, and we just found it had been silently failing since 2026-06-01 (now fixed). The per-issue loop has <b>never been built</b>.</p>
+  <blockquote>
+    "Per-issue (the continuous core &mdash; preferred): run a lightweight retro as the final step of every issue's pipeline (after merge)&hellip; This is the CASE shape; it's what makes self-improvement automatic instead of remembered."
+    <cite>claude-harness/skills/factory-retro/SKILL.md &sect;Cadence</cite>
+  </blockquote>
+  <p><b>The bug this also fixes:</b> the metrics ledger <code>factory-metrics.jsonl</code> is dead &mdash; ~13 issues merged 6-02&rarr;6-04 with <b>zero new records</b>, because the orchestrator's "append on loop-back" is an unreliable LLM instruction. The weekly retro is mining near-empty data. The deterministic capture in Phase&nbsp;1 <b>is</b> the feed fix.</p>
+  <blockquote>
+    "<code>factory-retro</code> only mines <code>factory-metrics.jsonl</code> (factory runs). Interactive platform work has no automatic retro capture. Candidate harness improvement: a lightweight retro hook/log&hellip;"
+    <cite>engineering/2026-06-04-ds-consumable-platform-ci-retro.md, line 28</cite>
+  </blockquote>
+  <p><b>The cost constraint that shapes the whole design (user, this session):</b> <i>"a true per-issue retro shouldn't spawn a full extra opus session per merge."</i> Hence: free by default, LLM only on a real signal, cheap model when it does fire.</p>
+</section>
+
+<section id="goals">
+  <h2>02 <span class="t">Goals &amp; success criteria</span></h2>
+  <ul class="check">
+    <li><b>Every merged issue is captured</b> &mdash; a structured record lands in <code>factory-metrics.jsonl</code> deterministically, with no agent having to remember.</li>
+    <li><b>Clean merges cost zero tokens</b> &mdash; the LLM micro-retro fires only on a signal (loop&gt;1, was <code>blocked</code>, or a doom-loop in the transcript).</li>
+    <li><b>Lessons accrue per area</b> &mdash; when a signal fires, a breadcrumb is written to <code>.claude/factory-memory/&lt;package&gt;.json</code>.</li>
+    <li><b>The weekly retro stops being blind</b> &mdash; it now mines a live, growing ledger.</li>
+    <li><b>(Phase 2, gated)</b> the next builder in an area receives that area's breadcrumbs in its prompt, <b>proven by a soak run</b> &mdash; not assumed.</li>
+    <li><b>Nothing destabilizes the live scheduler</b> &mdash; all capture runs fail-safe inside the existing reap try/catch; a bad capture never blocks a goal launch.</li>
+  </ul>
+</section>
+
+<section id="decisions">
+  <h2>03 <span class="t">Locked decisions (from this session)</span></h2>
+  <table>
+    <tr><th>Fork</th><th>Decision</th><th>Why</th></tr>
+    <tr><td>Trigger / cost</td><td><span class="lock">Cheap default + LLM on signal</span></td><td>Free deterministic capture every merge; LLM micro-retro only when a loop/blocked/doom-loop is detected. Directly honors the cost constraint.</td></tr>
+    <tr><td>v1 scope</td><td><span class="lock">Capture first, defer injection</span></td><td>Capture is safe + fixes the dead feed now. Injection is the soak-risky half &mdash; ship it separately as Phase 2.</td></tr>
+    <tr><td>Memory key</td><td><span class="lock">Target package</span> (prototype / design-system)</td><td>Fewest files; matches how builders are already scoped (the spec's TARGET PACKAGE). Can split finer later if injection proves it noisy.</td></tr>
+    <tr><td>Micro-retro model</td><td><span class="tag new">proposed</span> sonnet (haiku as cost-down)</td><td>Narrow single-transcript extraction; doesn't need opus. Reasserts "cheap when it fires." Open to change in &sect;07.</td></tr>
+  </table>
+</section>
+
+<section id="phases">
+  <h2>04 <span class="t">Implementation phases</span></h2>
+
+  <div class="phase">
+    <div class="ph"><span class="num">P1</span><h3 style="margin:0">Deterministic capture in the heartbeat reap path &mdash; also fixes the dead feed</h3><span class="pri P0">P0</span></div>
+    <p>Extend the existing session-end branch of <code>factory-heartbeat.ps1</code> (where it already writes <code>factory-billing.jsonl</code>). When a reaped goal-session's issue has reached <b>Done</b>, compute the signal deterministically and append a metrics record.</p>
+    <ul>
+      <li><b>Signals (host-side, free):</b> (a) query Linear for whether the issue ever wore <code>blocked</code> + its agent-transition (activity-label) history to count validator&rarr;builder loop-backs; (b) scan the session's own <code>&lt;issue&gt;.out.log</code> for doom-loop markers (same tool 3&times; with no change, "Critical", repeated verify failures).</li>
+      <li><b>Record:</b> <code>{ts, issue, kind:"capture", package, loops, was_blocked, doomloop, signal:bool}</code> appended to <code>factory-metrics.jsonl</code>.</li>
+      <li><b>Hand-off:</b> if <code>signal</code> is true, drop a queue file <code>.claude/logs/factory-retro-queue/&lt;issue&gt;.json</code> for P2's launcher.</li>
+      <li>Wrap in the existing reap try/catch; <b>never throw into the scheduler.</b></li>
+    </ul>
+    <div class="cp"><b>CHECKPOINT</b> &mdash; dry-run the capture against a known recent issue (REA-38, the 35-min DS migration). It appends one sensible record; <code>factory-metrics.jsonl</code> grows on the next real merge; syntax-check passes; goal-sessions keep launching.</div>
+  </div>
+
+  <div class="phase">
+    <div class="ph"><span class="num">P2</span><h3 style="margin:0">LLM micro-retro on signal &rarr; per-area breadcrumb</h3><span class="pri P1">P1</span></div>
+    <p>A new heartbeat block (mirroring the inbox launcher) drains <code>factory-retro-queue/</code>, <b>capped at 1 per wake</b>, and launches a detached, Z1-vetted, turn-capped <code>claude -p</code> micro-retro on the cheap model.</p>
+    <ul>
+      <li><b>Input:</b> the one issue's transcript + its capture record.</li>
+      <li><b>Output contract:</b> append ONE JSON breadcrumb to <code>.claude/factory-memory/&lt;package&gt;.json</code> &mdash; <code>{ts, issue, lesson, fix, severity}</code>, list capped to last 20 (bounds future injection size). JSON, not markdown (models overwrite prose; the skill says so).</li>
+      <li><b>Scope guard:</b> it records the per-area breadcrumb ONLY. It does <b>not</b> propose CLAUDE.md / contract edits &mdash; that stays the weekly retro's job (no overlap, no double-spend).</li>
+      <li>Rate + cost guards: 1/wake, <code>--model sonnet</code>, low turn cap, writes to the one file only.</li>
+    </ul>
+    <div class="cp"><b>CHECKPOINT</b> &mdash; force a synthetic signal (queue a file for a past looped issue); confirm exactly one micro-retro launches, a breadcrumb lands in the right package file, and a clean merge with no signal spawns nothing.</div>
+  </div>
+
+  <div class="phase">
+    <div class="ph"><span class="num">P3</span><h3 style="margin:0">Injection into the next builder &mdash; the soak-gated half <span class="tag risk">harness</span></h3><span class="pri P2">P2</span></div>
+    <p>Orchestrator change in <code>feature-factory</code> (harness): before dispatching a builder, read <code>.claude/factory-memory/&lt;target-package&gt;.json</code> and inline the recent breadcrumbs into the builder's dispatch prompt under a "Lessons from prior issues in this package" heading.</p>
+    <ul>
+      <li>Harness edit &rarr; <b>not live until <code>install-harness.ps1</code></b> runs (committing &ne; deploying).</li>
+      <li><b>SOAK (the trust gate):</b> run &ge;3 real issues through; for each, confirm from the transcript that the breadcrumbs actually appeared in the builder's prompt, AND watch whether a previously-recorded mistake recurs. Only after a clean soak is injection "trusted/live."</li>
+      <li>Route via PR + CI like all orchestrator/harness work &mdash; never the autonomous factory.</li>
+    </ul>
+    <div class="cp"><b>CHECKPOINT</b> &mdash; soak transcript shows the injected breadcrumb verbatim in a builder prompt; a tracked recurring mistake's loop-count drops on its next occurrence (the only real proof the loop closed).</div>
+  </div>
+</section>
+
+<section id="tree">
+  <h2>05 <span class="t">Files touched / created</span></h2>
+  <div class="file-tree">.claude/
+├── scripts/
+│   └── factory-heartbeat.ps1        <span class="new-item">~ P1 capture block + P2 micro-retro launcher</span>
+├── factory-metrics.jsonl            <span class="new-item">~ now fed deterministically (was dead)</span>
+├── factory-memory/                  <span class="new-item">+ NEW dir (per-area breadcrumbs)</span>
+│   ├── prototype.json               <span class="new-item">+ NEW</span>
+│   └── design-system.json           <span class="new-item">+ NEW</span>
+└── logs/
+    └── factory-retro-queue/         <span class="new-item">+ NEW (signal hand-off P1 -> P2)</span>
+
+~/.claude/  (harness &mdash; Phase 3 only, via install-harness.ps1)
+└── skills/feature-factory/SKILL.md  <span class="new-item">~ P3 builder-dispatch injection step</span></div>
+  <p class="hint">Phases 1&ndash;2 are entirely project-local (the heartbeat + project logs). Only Phase&nbsp;3 touches the shared harness and needs a deploy + soak.</p>
+</section>
+
+<section id="touch">
+  <h2>06 <span class="t">Touchpoints &amp; ownership</span></h2>
+  <table>
+    <tr><th>Component</th><th>Layer</th><th>Change</th><th>Pri</th></tr>
+    <tr><td><code>factory-heartbeat.ps1</code> reap branch</td><td>Project</td><td>Append capture record + queue signal</td><td><span class="pri P0">P0</span></td></tr>
+    <tr><td><code>factory-metrics.jsonl</code></td><td>Project</td><td>Now written deterministically</td><td><span class="pri P0">P0</span></td></tr>
+    <tr><td>micro-retro launcher (heartbeat)</td><td>Project</td><td>Drain queue, 1/wake, cheap model</td><td><span class="pri P1">P1</span></td></tr>
+    <tr><td><code>.claude/factory-memory/*.json</code></td><td>Project</td><td>New per-area breadcrumb store</td><td><span class="pri P1">P1</span></td></tr>
+    <tr><td><code>feature-factory</code> SKILL.md</td><td><b>Harness</b></td><td>Builder-dispatch injection + deploy + soak</td><td><span class="pri P2">P2</span></td></tr>
+    <tr><td>Weekly aggregate retro</td><td>Project</td><td><b>Unchanged</b> &mdash; complementary (cross-issue patterns + contract edits)</td><td><span class="pri P2">P2</span></td></tr>
+  </table>
+</section>
+
+<section id="edit">
+  <h2>07 <span class="t">Editable &mdash; tune before building</span></h2>
+  <div class="editable-block">
+    <h3>Knobs &amp; scope</h3>
+    <p class="hint">Uncheck to defer; edit values inline; then "Generate summary" and paste it back to revise the plan.</p>
+    <div id="rows">
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P1 deterministic capture"><input type="text" value="feeds metrics every merge (the feed fix)"><div class="pri P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P2 LLM micro-retro on signal"><input type="text" value="cheap model, 1/wake, writes per-area breadcrumb"><div class="pri P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P3 builder injection"><input type="text" value="harness + soak-gated; trust only after soak"><div class="pri P2">P2</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="micro-retro model = sonnet"><input type="text" value="switch to haiku for lower cost / opus for depth"><div class="pri P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="memory key = target package"><input type="text" value="vs finer: backend/frontend/persona-visibility"><div class="pri P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="signal = loop>1 OR blocked OR doom-loop"><input type="text" value="tune the doom-loop heuristic during P1 dry-run"><div class="pri P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" data-default="off"><input type="text" value="capture EVERY merge with an LLM (no gate)"><input type="text" value="OFF: this is the expensive path you rejected"><div class="pri P2">P2</div></div>
+    </div>
+    <button class="primary" onclick="generateSummary()">Generate summary &rarr;</button>
+    <textarea id="out" readonly placeholder="Summary appears here..."></textarea>
+  </div>
+</section>
+
+<section id="verify">
+  <h2>08 <span class="t">Verification</span></h2>
+  <h3>Phase 1 (capture)</h3>
+  <ul>
+    <li>Syntax: <code>[Parser]::ParseFile()</code> returns no errors before the next wake picks up the script.</li>
+    <li>Dry-run: invoke the capture for REA-38 manually &rarr; exactly one well-formed JSON record appended; package field correct.</li>
+    <li>Non-regression: after the edit, the heartbeat log still shows <code>LAUNCH</code>/<code>FULL</code>/<code>IDLE</code> as before &mdash; capture never blocks the scheduler.</li>
+  </ul>
+  <h3>Phase 2 (micro-retro on signal)</h3>
+  <ul>
+    <li>Positive: queue a signal for a past looped issue &rarr; exactly one detached session launches (cap respected) &rarr; one breadcrumb in the correct <code>&lt;package&gt;.json</code>.</li>
+    <li>Negative: a clean merge (no signal) leaves the queue empty and spawns nothing &mdash; <b>zero tokens</b> (the core cost guarantee).</li>
+    <li>Cap: two queued signals in one wake &rarr; only one launches; the other waits.</li>
+  </ul>
+  <h3>Phase 3 (injection &mdash; the soak)</h3>
+  <ul>
+    <li>Grep the builder's transcript for the breadcrumb text &mdash; it must appear verbatim in the dispatch prompt.</li>
+    <li>Across &ge;3 issues, a previously-recorded mistake's loop-count drops &mdash; the only evidence the loop actually closed.</li>
+  </ul>
+</section>
+
+<section id="risks">
+  <h2>09 <span class="t">Risks &amp; open questions</span></h2>
+  <table>
+    <tr><th>Risk</th><th>Sev</th><th>Mitigation</th></tr>
+    <tr><td>Edit destabilizes the <b>live</b> heartbeat (it's running every 5 min)</td><td><span class="tag risk">high</span></td><td>All new code inside the existing reap try/catch; syntax-check before the next wake; capture is read-only toward Linear + append-only to logs.</td></tr>
+    <tr><td>Doom-loop heuristic is noisy &rarr; false signals spawn needless micro-retros</td><td><span class="tag risk">med</span></td><td>1/wake cap + cheap model bound the blast radius; tune the heuristic during the P1 dry-run before enabling P2.</td></tr>
+    <tr><td>Loop-count isn't a first-class Linear field</td><td><span class="tag risk">med</span></td><td>Derive from activity-label transition history (already tracked) + <code>blocked</code> ever-applied; fall back to out.log scan if the API is thin. Open question: confirm transition history is queryable.</td></tr>
+    <tr><td>P3 injection silently doesn't fire (the classic)</td><td><span class="tag risk">high</span></td><td>That's exactly why P3 is soak-gated and split out &mdash; no trust without transcript proof.</td></tr>
+    <tr><td>Overlap with the weekly retro</td><td><span class="tag todo">low</span></td><td>Hard split: per-issue writes <i>per-area breadcrumbs only</i>; weekly owns contract/CLAUDE.md edits + deferred-item review.</td></tr>
+    <tr><td>Micro-retro hits the Z1 vetting wall and hangs</td><td><span class="tag risk">med</span></td><td>Runs under the same <code>settings-automation.json</code> as goal-sessions (writes to a logs path = auto-allow); turn-capped + reaped like other sessions.</td></tr>
+  </table>
+</section>
+
+<section id="next">
+  <h2>10 <span class="t">Next session</span></h2>
+  <p>This plan is buildable <b>interactively + via CI</b> &mdash; <b>not</b> through the autonomous factory (heartbeat + harness orchestrator changes are environmental; local-green &ne; CI-green, and a broken heartbeat halts everything). Phases 1&ndash;2 are project-local and low-risk; Phase 3 is the harness + soak.</p>
+  <p><b>Suggested first prompt:</b></p>
+  <div class="file-tree">/execute plans/2026-06-05-per-issue-retro.html
+
+# or scope to the safe, high-value half first:
+"Implement P1 + P2 only from the per-issue-retro plan:
+ deterministic capture + on-signal micro-retro. Leave P3
+ (harness injection) for a separate soak-gated session.
+ Syntax-check the heartbeat before the next wake; dry-run
+ the capture against REA-38."</div>
+  <p>Phase 3 should be its own session: edit <code>feature-factory</code>, run <code>install-harness.ps1</code>, then a dedicated soak watching builder transcripts.</p>
+</section>
+
+</div>
+
+<script>
+function generateSummary(){
+  var rows=document.querySelectorAll('#rows .toggle-row');
+  var on=[],off=[];
+  rows.forEach(function(r){
+    var c=r.querySelector('input[type=checkbox]').checked;
+    var name=r.querySelectorAll('input[type=text]')[0].value;
+    var desc=r.querySelectorAll('input[type=text]')[1].value;
+    var pri=r.querySelector('.pri')?r.querySelector('.pri').textContent:'';
+    (c?on:off).push('- ['+(pri||'--')+'] '+name+' — '+desc);
+  });
+  var md='# Per-issue retro — revised scope\n\n## Include\n'+(on.join('\n')||'(none)')+'\n\n## Defer\n'+(off.join('\n')||'(none)')+'\n';
+  var t=document.getElementById('out'); t.value=md; t.focus(); t.select();
+}
+</script>
+</body>
+</html>

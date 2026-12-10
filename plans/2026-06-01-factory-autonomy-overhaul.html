@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Autonomy &amp; Isolation Overhaul</title>
+<style>
+  :root{
+    --bg:#1a1714; --bg2:#221e1a; --panel:#2a2520; --panel2:#322c26;
+    --ink:#ece5db; --ink-dim:#b8ad9e; --ink-faint:#8a7f70;
+    --coral:#e8825a; --coral-dim:#c96a45; --green:#7fa86b; --amber:#d8a657;
+    --red:#d6675f; --line:#3a342d; --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--ink);
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    line-height:1.6;font-size:16px}
+  code,pre,.mono{font-family:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+  header.hero{padding:64px 0 32px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  h1{font-size:40px;line-height:1.1;margin:14px 0 10px;letter-spacing:-.02em}
+  .lede{font-size:18px;color:var(--ink-dim);max-width:70ch;margin:0 0 18px}
+  .meta{display:flex;gap:22px;flex-wrap:wrap;font-size:14px;color:var(--ink-faint)}
+  .meta b{color:var(--ink-dim);font-weight:600}
+  nav.toc{position:sticky;top:0;z-index:10;background:rgba(26,23,20,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);padding:12px 0;margin-bottom:8px}
+  nav.toc .wrap{display:flex;gap:8px;flex-wrap:wrap}
+  nav.toc a{font-size:13px;color:var(--ink-dim);text-decoration:none;border:1px solid var(--line);
+    padding:5px 11px;border-radius:999px;transition:.15s}
+  nav.toc a:hover{border-color:var(--coral);color:var(--ink)}
+  section{padding:38px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:25px;margin:0 0 6px;letter-spacing:-.01em}
+  h2 .num{color:var(--coral);font-weight:700;margin-right:10px}
+  h3{font-size:18px;margin:24px 0 8px;color:var(--ink)}
+  p{margin:10px 0}
+  .sub{color:var(--ink-faint);font-size:14px;margin-top:-2px}
+  ul,ol{margin:10px 0;padding-left:22px}
+  li{margin:6px 0}
+  .tag{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+    padding:3px 8px;border-radius:6px;display:inline-block}
+  .tag.new{background:rgba(232,130,90,.16);color:var(--coral)}
+  .tag.todo{background:rgba(138,127,112,.18);color:var(--ink-dim)}
+  .tag.risk{background:rgba(214,103,95,.16);color:var(--red)}
+  .tag.installed{background:rgba(127,168,107,.16);color:var(--green)}
+  .tag.transcript{background:rgba(216,166,87,.16);color:var(--amber)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin:14px 0}
+  .panel.coral{border-left:3px solid var(--coral)}
+  .panel.green{border-left:3px solid var(--green)}
+  .panel.red{border-left:3px solid var(--red)}
+  .quote{border-left:3px solid var(--amber);background:rgba(216,166,87,.06);padding:10px 16px;
+    margin:14px 0;color:var(--ink-dim);font-style:italic}
+  .quote cite{display:block;font-style:normal;font-size:13px;color:var(--ink-faint);margin-top:6px}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--ink-faint);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  td code{background:var(--panel2);padding:1px 6px;border-radius:5px;font-size:13px}
+  .pri{font-weight:700;font-size:12px;padding:2px 8px;border-radius:5px;display:inline-block}
+  .P0{background:rgba(214,103,95,.18);color:var(--red)}
+  .P1{background:rgba(232,130,90,.16);color:var(--coral)}
+  .P2{background:rgba(138,127,112,.18);color:var(--ink-dim)}
+  .checkpoint{background:rgba(127,168,107,.08);border:1px dashed var(--green);border-radius:8px;
+    padding:8px 14px;margin:10px 0;font-size:14px;color:var(--ink-dim)}
+  .checkpoint b{color:var(--green)}
+  pre{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:14px 16px;
+    overflow-x:auto;font-size:13px;color:var(--ink-dim)}
+  .file-tree{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:16px;
+    font-size:13.5px;line-height:1.7}
+  .new-item{color:var(--coral)}
+  .file-tree .c{color:var(--ink-faint)}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 16px;margin:10px 0}
+  summary{cursor:pointer;padding:10px 0;font-weight:600}
+  .editable-block{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+  .toggle-row{display:grid;grid-template-columns:24px 1.1fr 2fr 48px;gap:12px;align-items:center;
+    padding:7px 0;border-bottom:1px solid var(--line)}
+  .toggle-row input[type=text]{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:6px;padding:6px 9px;font-size:13px;font-family:inherit}
+  .toggle-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--coral)}
+  .hint{color:var(--ink-faint);font-size:13px;margin:2px 0 12px}
+  button.primary{background:var(--coral);color:#1a1714;border:none;border-radius:8px;padding:10px 18px;
+    font-weight:700;font-size:14px;cursor:pointer;margin-top:14px}
+  button.primary:hover{background:var(--coral-dim)}
+  textarea{width:100%;min-height:160px;margin-top:12px;background:var(--panel2);border:1px solid var(--line);
+    color:var(--ink-dim);border-radius:8px;padding:12px;font-family:ui-monospace,monospace;font-size:12.5px}
+  footer{padding:40px 0 80px;color:var(--ink-faint);font-size:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:800px){.grid2{grid-template-columns:1fr}h1{font-size:30px}.toggle-row{grid-template-columns:20px 1fr}.toggle-row .pri{display:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">
+      <span>2026-06-01</span><span>•</span><span class="tag new">Approved — executing</span>
+      <span>•</span><span>Factory infrastructure</span>
+    </div>
+    <h1>Factory Autonomy &amp; Isolation Overhaul</h1>
+    <p class="lede">Make the software factory drain epics end-to-end in the background — research → build → verify → validate → PR → CI → auto-merge → Done — while the user's local checkout stays permanently on <code>main</code> and never collides with it.</p>
+    <div class="meta">
+      <span><b>Owner:</b> Donovan + Claude</span>
+      <span><b>Workspace:</b> real-estate-deal-ecosystem</span>
+      <span><b>Touches:</b> feature-factory skill, /factory cmd, heartbeat, CI, .gitignore</span>
+      <span><b>Not:</b> prototype feature code</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#ctx">01 Context</a>
+  <a href="#goals">02 Goals</a>
+  <a href="#phases">03 Phases</a>
+  <a href="#tree">04 File map</a>
+  <a href="#deps">05 Deps</a>
+  <a href="#editable">Adjust scope</a>
+  <a href="#verify">Verification</a>
+  <a href="#risks">Risks</a>
+  <a href="#next">Next</a>
+</div></nav>
+
+<section id="ctx"><div class="wrap">
+  <h2><span class="num">01</span>Context</h2>
+  <p>The agent factory works, but daily operation has five recurring frictions — all rooted in <b>how the orchestrator runs</b> and <b>where it touches git</b>.</p>
+  <table>
+    <tr><th>#</th><th>Friction</th><th>Root cause</th></tr>
+    <tr><td>1</td><td>The factory "takes over my chat session"</td><td><code>/factory run</code> executes the orchestrator <em>inline</em> in the interactive session</td></tr>
+    <tr><td>2</td><td>Clunky / unreliable handoff; "doesn't always run on its own"</td><td>Non-deterministic "one step then exit" contract — a wake sometimes does one step and quits</td></tr>
+    <tr><td>3</td><td>Queue stalls on PR merges</td><td>Every story ends at <code>In Review</code> awaiting a human merge the user doesn't perform</td></tr>
+    <tr><td>4</td><td>Annoying untracked changes</td><td><code>graphify-out/</code> — 95 untracked + 5 partially-tracked files churn <code>git status</code></td></tr>
+    <tr><td>5</td><td>Personal sessions conflict; branch confusion wastes tokens</td><td>Orchestrator runs in the <b>main working tree</b> on factory branches (this session even started on <code>factory/REA-20</code>)</td></tr>
+  </table>
+  <div class="quote">"The flow should be me and you coming up with a plan and then feeding that plan to the factory and walking away… I want my local to be main in most cases… I don't need to even really be on factory feature branches."
+    <cite>— Donovan, 2026-06-01 planning session</cite></div>
+  <h3>Target operating model</h3>
+  <ul>
+    <li>User + Claude design a plan → <code>/factory plan "&lt;goal&gt;"</code> creates Linear stories → <b>user approves the story list (the one and only human gate)</b> → walks away.</li>
+    <li>The <b>background heartbeat</b> drains the epic: build → verify → validate → PR → CI green → <b>auto-merge</b> → <code>Done</code>, running <b>2–3 stories in parallel</b> in worktrees, auto-unblocking dependents.</li>
+    <li>The user's local checkout <b>stays on <code>main</code>, always</b>. The factory lives entirely in worktrees the user never touches.</li>
+    <li><code>main</code>'s knowledge graph is refreshed to match <code>main</code> after every merge.</li>
+    <li>The factory <b>never runs inline</b> in the chat.</li>
+  </ul>
+  <div class="panel coral"><b>Ownership:</b> This is factory <em>infrastructure</em> — implemented directly, <b>not</b> routed through <code>/factory plan</code>. The factory can't safely rebuild its own orchestration.</div>
+</div></section>
+
+<section id="goals"><div class="wrap">
+  <h2><span class="num">02</span>Goals &amp; success criteria</h2>
+  <ul>
+    <li>☐ After a heartbeat wake, the main working tree is on <code>main</code> and <code>git status</code> is clean.</li>
+    <li>☐ A 2-story <code>/factory plan</code> + approval drains to two merged PRs and two <code>Done</code> issues with <b>zero</b> human action after approval.</li>
+    <li>☐ A deliberately failing PR is <b>not</b> merged (CI red blocks auto-merge).</li>
+    <li>☐ <code>graphify-out/cache/</code> never appears in <code>git status</code>; <code>main</code>'s graph reflects merged code.</li>
+    <li>☐ <code>/factory plan</code> + approval in an interactive session returns control immediately — no builder agents run inline.</li>
+  </ul>
+</div></section>
+
+<section id="phases"><div class="wrap">
+  <h2><span class="num">03</span>Implementation phases</h2>
+  <p class="sub">Ordered for low-risk-first. REA-23 is mid-build in an existing worktree — none of this disrupts it; relocation/cleanup applies only to <em>new</em> stories.</p>
+
+  <h3>P1 — Git hygiene + main-tree isolation <span class="pri P0">P0</span></h3>
+  <p>The foundational fix for branch confusion and untracked churn.</p>
+  <ul>
+    <li>Resolve the current git state: we are on <code>factory/REA-20</code> (squash-merged as PR #17, branch likely deleted on GitHub). Get the main tree back onto <code>main</code> and clean.</li>
+    <li><code>.gitignore</code>: add <code>graphify-out/cache/</code>, <code>graphify-out/.graphify_*</code>, <code>graphify-out/manifest.json</code>, <code>.claude/worktrees/</code>, <code>.claude/logs/</code>; <code>git rm --cached</code> the now-ignored tracked files.</li>
+    <li>Factory worktrees move <b>outside</b> the repo: <code>C:\AI Projects\factory-worktrees\&lt;issue-id&gt;</code> (not under <code>.claude/worktrees/</code>, which pollutes status and caused today's "dubious ownership" error).</li>
+    <li>Heartbeat + skill: orchestrator <b>never</b> <code>git checkout</code>s a factory branch in the main tree; an assertion/cleanup forces the main tree to <code>main</code>. Add an interactive-session branch rule to <code>CLAUDE.md</code>.</li>
+  </ul>
+  <div class="checkpoint"><b>Checkpoint:</b> after a wake, <code>git rev-parse --abbrev-ref HEAD</code> = <code>main</code> and <code>git status</code> shows no graphify/worktree noise.</div>
+
+  <h3>P2 — Deterministic drain mode + parallel <span class="pri P0">P0</span></h3>
+  <ul>
+    <li>Rewrite <code>/factory run</code> as a <b>drain loop</b>: pick next actionable step/card → dispatch agent → <b>persist ledger</b> → repeat, until nothing is actionable (or context/session-limit pressure), then exit. Per-step persistence stays (crash-safety unchanged); only the early <code>exit</code> is removed.</li>
+    <li>Promote the skill's existing parallel section to default: cap <b>3</b> concurrent stories; overlap-detection via each spec's "Files that will change" → overlap serializes, non-overlap runs concurrently.</li>
+  </ul>
+  <div class="checkpoint"><b>Checkpoint:</b> a single wake advances multiple steps/stories without idle gaps; ledgers stay correct across a simulated mid-drain kill.</div>
+
+  <h3>P3 — Remove human merge gate: minimal CI + auto-merge <span class="pri P0">P0</span></h3>
+  <div class="panel green"><b>Recommended approach (you asked which is best):</b> CI-gated auto-merge + a post-merge notify line. With no human reviewing, the factory shouldn't be its own only approver. A CI run is an <b>independent, reproducible, clean-room</b> check (catches "passed in the dirty/stale worktree" — a risk we hit today) and leaves an <b>immutable PR audit trail</b>. <code>validate</code> (no Criticals) + <code>verify</code> (ACs pass) + CI-green = defense in depth; squash-merge = one traceable commit per story.</div>
+  <ul>
+    <li><span class="tag new">new</span> <code>.github/workflows/ci.yml</code> — on <code>pull_request</code>, matrix over <code>prototype/</code> + <code>design-system/</code>: <code>npm ci</code> → <code>typecheck</code> → <code>lint</code> → <code>test</code> (scripts confirmed present in both).</li>
+    <li><code>pr</code> step: <code>gh pr create</code> (refs issue + epic) → <code>gh pr merge --squash --auto --delete-branch</code>. GitHub merges when CI passes.</li>
+    <li>Terminal state = <code>Done</code>; <code>In Review</code> becomes transient. On merge, issue → <code>Done</code>, dependents auto-unblock via the <code>blocks</code> relation gate.</li>
+    <li>Notify: per-merge line in the heartbeat log (+ optional toast). Gates nothing.</li>
+  </ul>
+  <div class="checkpoint"><b>Checkpoint:</b> break a test in a PR → CI red → no merge; fix → green → auto-merges → Linear <code>Done</code>.</div>
+
+  <h3>P4 — Graph stays synced with <code>main</code> (local, post-merge) <span class="pri P1">P1</span></h3>
+  <p>graphify is a local <b>Python</b> CLI (<code>Python313\Scripts\graphify.exe</code>) — likely not installable in GitHub Actions — so this runs <b>locally via the heartbeat</b>, which already runs on the box with the main tree pinned to <code>main</code>.</p>
+  <ul>
+    <li>Each wake: in the main tree, <code>git pull</code>; if <code>main</code> advanced past the last graph commit, run <code>graphify update .</code>, commit only the tracked graph outputs, push a graph-only commit. Single-process → serialized → no conflicts.</li>
+    <li>Feature branches never touch the graph → no parallel conflicts. Keep tracked: <code>graph.json</code>, <code>graph.html</code>, <code>GRAPH_REPORT.md</code>.</li>
+  </ul>
+  <div class="checkpoint"><b>Checkpoint:</b> after a merge, <code>main</code> gains a graph-only commit reflecting the merged code; cache never shows in status.</div>
+
+  <h3>P5 — Handoff UX: never inline <span class="pri P1">P1</span></h3>
+  <ul>
+    <li><code>/factory plan</code> stays interactive (research → stories → approval). It does not execute.</li>
+    <li>Heavy execution happens <b>only</b> in the background heartbeat; the interactive <code>/factory run</code> path becomes a thin "execution runs in the background — here's the board" responder, so it can never commandeer the chat.</li>
+    <li>Post-approval, stories sit in <code>Backlog</code> and the heartbeat picks them up (≤5 min) — now reliable thanks to P1–P3.</li>
+  </ul>
+  <div class="checkpoint"><b>Checkpoint:</b> <code>/factory plan</code> + approval returns control immediately; no builders dispatched inline.</div>
+</div></section>
+
+<section id="tree"><div class="wrap">
+  <h2><span class="num">04</span>File map</h2>
+  <div class="file-tree">
+real-estate-deal-ecosystem/<br>
+├── <span class="new-item">.github/workflows/ci.yml</span>  <span class="c"># P3 — PR typecheck/lint/test, both packages</span><br>
+├── .gitignore  <span class="c"># P1 — graphify cache, worktrees, logs</span><br>
+├── CLAUDE.md  <span class="c"># P1/P5 — main-tree invariant + handoff model</span><br>
+├── .claude/<br>
+│   ├── commands/factory.md  <span class="c"># P2/P5 — drain contract, background-only run</span><br>
+│   ├── skills/feature-factory/SKILL.md  <span class="c"># P2/P3/P5 — drain loop, pr auto-merge, In Review→Done</span><br>
+│   └── scripts/factory-heartbeat.ps1  <span class="c"># P1/P4 — worktree isolation, post-merge graph refresh</span><br>
+└── graphify-out/  <span class="c"># P1/P4 — cache/ ignored; graph.json/REPORT.md kept &amp; CI-owned</span><br>
+  </div>
+  <p class="sub">Outside the repo: <code>C:\AI Projects\factory-worktrees\&lt;issue-id&gt;</code> — new factory worktrees (P1).</p>
+</div></section>
+
+<section id="deps"><div class="wrap">
+  <h2><span class="num">05</span>Dependencies &amp; one-time manual steps</h2>
+  <table>
+    <tr><th>Item</th><th>Status</th><th>Note</th></tr>
+    <tr><td>GitHub Actions CI</td><td><span class="tag new">new</span></td><td>npm-only; runs in CI fine. No new local deps.</td></tr>
+    <tr><td><code>gh</code> CLI auth (heartbeat user)</td><td><span class="tag todo">verify</span></td><td>Must be authed for auto-merge in the run-as context.</td></tr>
+    <tr><td>Repo settings: Allow auto-merge + required check</td><td><span class="tag todo">manual</span></td><td>One-time GitHub settings change; CI workflow set as required status check on <code>main</code>.</td></tr>
+    <tr><td>graphify (Python CLI)</td><td><span class="tag installed">installed</span></td><td>Local-only; used by the heartbeat, not CI.</td></tr>
+  </table>
+</div></section>
+
+<section id="editable"><div class="wrap">
+  <h2><span class="num">06</span>Adjust scope</h2>
+  <p class="hint">Uncheck any phase to defer it, or edit a note, then regenerate a summary to paste back.</p>
+  <div class="editable-block">
+    <div id="phase-list">
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P1 Git hygiene + main-tree isolation"><input type="text" value="gitignore + worktrees outside repo + main invariant"><div class="pri P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P2 Drain mode + parallel"><input type="text" value="loop until empty; cap 3 worktrees"><div class="pri P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P3 CI + auto-merge"><input type="text" value="GH Actions gate; squash auto-merge; In Review→Done"><div class="pri P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P4 Graph sync on main"><input type="text" value="heartbeat post-merge graphify update"><div class="pri P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P5 Handoff never inline"><input type="text" value="background-only execution; CLAUDE.md model"><div class="pri P1">P1</div></div>
+    </div>
+    <button class="primary" onclick="generateSummary()">Generate summary →</button>
+    <textarea id="summary-out" readonly placeholder="Adjusted plan summary appears here…"></textarea>
+  </div>
+</div></section>
+
+<section id="verify"><div class="wrap">
+  <h2><span class="num">07</span>Verification</h2>
+  <h3>Isolation</h3>
+  <ul>
+    <li><code>git -C "C:\AI Projects\real-estate-deal-ecosystem" rev-parse --abbrev-ref HEAD</code> == <code>main</code> after a wake.</li>
+    <li><code>git status</code> clean — no graphify cache, no in-repo worktrees.</li>
+  </ul>
+  <h3>Drain + auto-merge</h3>
+  <ul>
+    <li><code>/factory plan "&lt;2-story goal&gt;"</code> → approve → walk away → 2 PRs open, CI green, both auto-squash-merge, both issues <code>Done</code>, dependents unblock — no post-approval human action.</li>
+    <li>Failing-PR test: break a test → CI red → PR does <b>not</b> merge; fix → green → merges.</li>
+  </ul>
+  <h3>Graph &amp; handoff</h3>
+  <ul>
+    <li>Post-merge graph-only commit on <code>main</code>; <code>graph.json</code>/<code>GRAPH_REPORT.md</code> reflect merged code; <code>cache/</code> absent from status.</li>
+    <li><code>/factory plan</code> + approval returns control immediately; no inline builder dispatch.</li>
+  </ul>
+</div></section>
+
+<section id="risks"><div class="wrap">
+  <h2><span class="num">08</span>Risks &amp; open questions</h2>
+  <table>
+    <tr><th>Risk</th><th>Sev</th><th>Mitigation</th></tr>
+    <tr><td>Auto-merge ships a regression with no human review</td><td><span class="tag risk">high</span></td><td>CI clean-room gate + validate(no Criticals) + verify(ACs) before merge; squash keeps revert trivial; per-merge notify gives passive awareness.</td></tr>
+    <tr><td>Parallel worktrees collide on shared files</td><td><span class="tag risk">med</span></td><td>Overlap detection via spec "Files that will change" → serialize on overlap; cap 3.</td></tr>
+    <tr><td>graphify can't run in CI</td><td><span class="tag risk">low</span></td><td>By design — graph regen is local via heartbeat, not CI.</td></tr>
+    <tr><td>Heartbeat single-instance lock hides a real hang</td><td><span class="tag risk">low</span></td><td><code>factory-healthcheck.ps1</code> watchdog already alerts on stale/Unknown-command; "long run ≠ failure" saved to memory.</td></tr>
+    <tr><td>Current branch deleted on GitHub blocks clean checkout to main</td><td><span class="tag risk">med</span></td><td>P1 first step: fetch/prune, checkout main, stash/discard graphify junk before proceeding.</td></tr>
+  </table>
+</div></section>
+
+<section id="next"><div class="wrap">
+  <h2><span class="num">09</span>Next session</h2>
+  <p>Once shipped, the standing workflow is: <em>plan with Claude → <code>/factory plan "&lt;goal&gt;"</code> → approve the story list → walk away.</em> Verify by pulling <code>main</code> later to view merged work.</p>
+  <p class="sub">First prompt to validate end-to-end after implementation:</p>
+  <pre>/factory plan "two small independent design-system polish fixes"</pre>
+</div></section>
+
+<footer><div class="wrap">
+  Factory Autonomy &amp; Isolation Overhaul · saved 2026-06-01 · self-contained HTML · source: ~/.claude/plans/i-like-your-recommendations-pure-crab.md
+</div></footer>
+
+<script>
+function generateSummary(){
+  var rows=document.querySelectorAll('#phase-list .toggle-row');
+  var on=[],off=[];
+  rows.forEach(function(r){
+    var c=r.querySelector('input[type=checkbox]').checked;
+    var name=r.querySelectorAll('input[type=text]')[0].value;
+    var note=r.querySelectorAll('input[type=text]')[1].value;
+    var pri=r.querySelector('.pri')?r.querySelector('.pri').textContent:'';
+    (c?on:off).push('- ['+(c?'x':' ')+'] '+pri+' '+name+' — '+note);
+  });
+  var out='# Factory Autonomy Overhaul — adjusted scope\n\n## Included\n'+on.join('\n');
+  if(off.length) out+='\n\n## Deferred\n'+off.join('\n');
+  document.getElementById('summary-out').value=out;
+}
+</script>
+</body>
+</html>

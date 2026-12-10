@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Discovery Brain &rarr; Factory loop — adopting pm-skills as a context-triggered front-end</title>
+<style>
+  :root{
+    --bg:#1a1815; --bg2:#221f1b; --panel:#262320; --panel2:#2d2925;
+    --ink:#ece6dc; --muted:#a89f92; --faint:#7c7468;
+    --coral:#e08a6a; --coral2:#d4744f; --green:#8aa872; --amber:#d8a657;
+    --red:#cf6868; --blue:#7c9cb5; --line:#3a352f;
+    --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:Inter,"SF Pro Text",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    line-height:1.6;font-size:16px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+  a{color:var(--coral);text-decoration:none}a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.88em;background:#00000030;padding:.1em .4em;
+    border-radius:4px;color:#e8d9c8;border:1px solid var(--line)}
+  h1,h2,h3{line-height:1.25;font-weight:650}
+  section{padding:38px 0;border-top:1px solid var(--line)}
+  section h2{font-size:1.5rem;margin:0 0 4px}
+  .sec-eyebrow{color:var(--coral);font-size:.78rem;letter-spacing:.14em;
+    text-transform:uppercase;font-weight:700;margin-bottom:14px}
+
+  header.hero{padding:64px 0 30px;background:
+    radial-gradient(1100px 380px at 20% -10%,#2c2620 0%,transparent 60%),var(--bg)}
+  .eyebrow{display:inline-flex;gap:10px;align-items:center;font-size:.8rem;
+    letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .hero h1{font-size:2.4rem;margin:16px 0 10px;letter-spacing:-.01em}
+  .lede{font-size:1.16rem;color:var(--muted);max-width:780px;margin:0}
+  .meta{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:26px;font-size:.9rem}
+  .meta div{color:var(--faint)}.meta b{color:var(--ink);font-weight:600}
+
+  nav.toc{position:sticky;top:0;z-index:20;background:#1a1815ee;
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 0}
+  nav.toc .wrap{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-size:.8rem;color:var(--muted);border:1px solid var(--line);
+    padding:5px 11px;border-radius:999px;white-space:nowrap}
+  .chip:hover{border-color:var(--coral);color:var(--ink);text-decoration:none}
+
+  .tag{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.05em;
+    text-transform:uppercase;padding:2px 8px;border-radius:5px;vertical-align:middle}
+  .tag.new{background:#e08a6a26;color:var(--coral);border:1px solid #e08a6a55}
+  .tag.upd{background:#d8a65726;color:var(--amber);border:1px solid #d8a65755}
+  .tag.exist{background:#8aa87226;color:var(--green);border:1px solid #8aa87255}
+  .tag.harness{background:#7c9cb526;color:var(--blue);border:1px solid #7c9cb555}
+  .tag.wiki{background:#8aa87226;color:var(--green);border:1px solid #8aa87255}
+  .tag.project{background:#d8a65726;color:var(--amber);border:1px solid #d8a65755}
+  .tag.risk{background:#cf686826;color:var(--red);border:1px solid #cf686855}
+
+  .callout{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--coral);
+    padding:14px 18px;border-radius:8px;margin:18px 0;color:var(--muted)}
+  .callout.green{border-left-color:var(--green)}.callout.amber{border-left-color:var(--amber)}
+  .callout.red{border-left-color:var(--red)}.callout b{color:var(--ink)}
+  .quote{font-style:italic;color:var(--muted);border-left:3px solid var(--faint);
+    padding:6px 16px;margin:14px 0}
+  .quote cite{display:block;font-style:normal;font-size:.82rem;color:var(--faint);margin-top:6px}
+
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:.92rem}
+  th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--coral);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase}
+  tr:hover td{background:#00000020}
+  td.id{font-family:var(--mono);color:var(--amber);font-weight:700;white-space:nowrap}
+  .P0{color:var(--red);font-weight:700}.P1{color:var(--amber);font-weight:700}.P2{color:var(--faint);font-weight:700}
+
+  /* ---- FLOW DIAGRAM ---- */
+  .flow{background:#141210;border:1px solid var(--line);border-radius:12px;padding:26px 20px;margin:20px 0}
+  .flow .lane-label{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);
+    text-align:center;margin:2px 0 12px;font-weight:700}
+  .col{display:flex;flex-direction:column;align-items:center;gap:0}
+  .node{border-radius:9px;padding:11px 15px;font-size:.9rem;text-align:center;max-width:560px;
+    border:1px solid var(--line);background:var(--panel);position:relative;line-height:1.35}
+  .node .nt{font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    position:absolute;top:-9px;left:12px;padding:1px 7px;border-radius:5px}
+  .node small{display:block;color:var(--faint);font-size:.78rem;margin-top:2px}
+  .n-new{border-color:#e08a6a88;background:#e08a6a14}.n-new .nt{background:#e08a6a;color:#1a1815}
+  .n-upd{border-color:#d8a65788;background:#d8a65714}.n-upd .nt{background:#d8a657;color:#1a1815}
+  .n-exist{border-color:#8aa87288;background:#8aa87214}.n-exist .nt{background:#8aa872;color:#1a1815}
+  .n-human{border-color:#ece6dc55;background:#ece6dc10;font-weight:600}.n-human .nt{background:#ece6dc;color:#1a1815}
+  .arrow{height:26px;width:2px;background:linear-gradient(var(--faint),var(--faint));position:relative;margin:4px 0}
+  .arrow::after{content:"";position:absolute;bottom:-1px;left:-4px;border:5px solid transparent;border-top-color:var(--faint)}
+  .arrow.lbl::before{content:attr(data-l);position:absolute;left:10px;top:3px;white-space:nowrap;
+    font-size:.7rem;color:var(--faint);font-style:italic}
+  .branch{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:2px 0}
+  .branch .node{max-width:240px}
+  .loopback{border:1px dashed #8aa87266;border-radius:9px;padding:8px 14px;margin-top:6px;
+    color:var(--green);font-size:.82rem;background:#8aa87208}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0 0;font-size:.8rem;color:var(--faint);justify-content:center}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:13px;height:13px;border-radius:3px;display:inline-block}
+  .sw.new{background:#e08a6a}.sw.upd{background:#d8a657}.sw.exist{background:#8aa872}.sw.human{background:#ece6dc}
+
+  .phase{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin:16px 0}
+  .phase h3{margin:0 0 6px;font-size:1.13rem}
+  .phase .pnum{font-family:var(--mono);color:var(--coral);font-weight:700;margin-right:8px}
+  .check{background:#0e1b0e40;border:1px solid #8aa87240;border-radius:7px;padding:9px 13px;margin-top:12px;font-size:.87rem;color:#bcd0a8}
+  .check b{color:var(--green)}
+  ul.tight{margin:8px 0;padding-left:20px}ul.tight li{margin:5px 0}
+
+  .goal{display:flex;gap:11px;align-items:flex-start;margin:9px 0}
+  .goal .box{flex:none;width:18px;height:18px;border:2px solid var(--green);border-radius:4px;margin-top:3px;position:relative}
+  .goal .box::after{content:"";position:absolute;left:4px;top:0;width:5px;height:10px;border:solid var(--green);border-width:0 2px 2px 0;transform:rotate(45deg)}
+
+  .file-tree{background:#141210;border:1px solid var(--line);border-radius:8px;padding:16px 18px;
+    font-family:var(--mono);font-size:.83rem;color:var(--muted);white-space:pre;overflow-x:auto}
+  .file-tree .new-item{color:var(--coral)}.file-tree .upd-item{color:var(--amber)}
+  .file-tree .dir{color:var(--blue)}.file-tree .cmt{color:var(--faint)}
+
+  .editable-block{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:14px 0}
+  .editable-block .hint{color:var(--faint);font-size:.85rem;margin:2px 0 14px}
+  .toggle-row{display:grid;grid-template-columns:26px 1.15fr 2.3fr 70px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #00000030}
+  .toggle-row input[type=text]{background:#141210;border:1px solid var(--line);color:var(--ink);border-radius:5px;padding:6px 9px;font-family:var(--sans);font-size:.85rem;width:100%}
+  .toggle-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--coral)}
+  .toggle-row .priority{font-size:.7rem;font-weight:700;text-align:center;padding:3px 0;border-radius:4px}
+  .priority.P0{background:#cf686822;color:var(--red)}.priority.P1{background:#d8a65722;color:var(--amber)}.priority.P2{background:#7c746822;color:var(--faint)}
+  button.primary{background:var(--coral2);color:#1a1815;border:none;font-weight:700;padding:11px 20px;border-radius:8px;cursor:pointer;font-size:.92rem;margin-top:14px}
+  button.primary:hover{background:var(--coral)}
+  textarea#out{width:100%;min-height:200px;margin-top:14px;background:#141210;color:#cde0bd;border:1px solid var(--line);border-radius:8px;padding:14px;font-family:var(--mono);font-size:.82rem}
+  footer{padding:40px 0 70px;color:var(--faint);font-size:.85rem;border-top:1px solid var(--line)}
+  .small{font-size:.85rem;color:var(--faint)}
+  @media(max-width:800px){.toggle-row{grid-template-columns:22px 1fr;}.toggle-row .priority,.toggle-row input:nth-child(3){grid-column:2}}
+</style>
+</head>
+<body>
+
+<header class="hero"><div class="wrap">
+  <div class="eyebrow"><span>2026-06-06</span><span>&middot;</span><span class="tag new">Draft</span><span>&middot;</span><span>Donovan</span><span>&middot;</span><span>supersedes the v1 ship-readiness-only plan</span></div>
+  <h1>The Discovery Brain &rarr; Factory loop</h1>
+  <p class="lede">Adopt <code>phuryn/pm-skills</code> not as a command palette but as a <b>context-triggered product-discovery front-end</b> that you start by just talking, that takes over and chains itself through discovery, and that ends by handing the factory a ready-to-build backlog. The ship-readiness deltas become the back of the same pipe.</p>
+  <div class="meta">
+    <div><b>Reframe</b> two automations: assistive (discovery) + autonomous (factory)</div>
+    <div><b>Interface</b> zero commands &mdash; routed by your inquiry</div>
+    <div><b>Mechanism</b> build our orchestrator directly</div>
+    <div><b>Source</b> pm-skills (MIT), adapted</div>
+  </div>
+</div></header>
+
+<nav class="toc"><div class="wrap">
+  <a class="chip" href="#ctx">01 The reframe</a>
+  <a class="chip" href="#zero">02 Zero-command</a>
+  <a class="chip" href="#flow">03 The workflow</a>
+  <a class="chip" href="#brain">04 Discovery brain</a>
+  <a class="chip" href="#seam">05 The seam</a>
+  <a class="chip" href="#wf">06 Workflows</a>
+  <a class="chip" href="#back">07 Ship-readiness</a>
+  <a class="chip" href="#layer">08 Layering</a>
+  <a class="chip" href="#phases">09 Phases</a>
+  <a class="chip" href="#tree">10 Files</a>
+  <a class="chip" href="#edit">11 Scope</a>
+  <a class="chip" href="#verify">12 Verify</a>
+  <a class="chip" href="#risks">13 Risks</a>
+</div></nav>
+
+<section id="ctx"><div class="wrap">
+  <div class="sec-eyebrow">01 &middot; The reframe</div>
+  <h2>We over-fit on "automation = the headless factory" and missed the front-of-funnel</h2>
+  <p>The v1 plan graded every pm-skill by "does it fire in the unattended heartbeat?" By that test the whole <b>discovery half</b> failed and got dumped into "wiki / decline." Wrong test. There are <b>two</b> automations, and we only have one:</p>
+  <table>
+    <thead><tr><th>Mode</th><th>What it is</th><th>Where we stand</th></tr></thead>
+    <tbody>
+      <tr><td><b>Autonomous</b></td><td>The factory heartbeat: backlog &rarr; merged, no human.</td><td><span class="tag exist">strong</span> Already built.</td></tr>
+      <tr><td><b>Assistive</b></td><td>A human starts; skills <b>chain &amp; hand off inside the session</b> as you work through it together.</td><td><span class="tag new">missing</span> This is the gap.</td></tr>
+    </tbody>
+  </table>
+  <div class="quote">"It's okay if at the very outset a human starts a workflow for product discovery, but then I want the suite of skills to automatically take over as we go through discovery together, and then that discovery turns into a product backlog that feeds into the factory."<cite>— the steer that reframed this plan</cite></div>
+  <p>Today our front-of-funnel is only <code>/new-feature</code> (assumes you already know the feature &mdash; solution-space) and <code>/factory plan</code> (assumes you already have a goal to decompose). Neither does <b>problem-space discovery</b> that <em>produces</em> the goal. That is the missing meat, and it is exactly what pm-skills is built for.</p>
+  <div class="callout"><b>What reading their commands revealed:</b> the discovery commands already chain &mdash; but only <em>softly</em>, via an "offer next steps" suggestion at the end of each (they can't hard-reference each other). And <code>/write-stories</code> emits <b>WWA</b> (Why-What-Acceptance) stories with acceptance criteria, P0/P1/P2, effort S/M/L, deps &mdash; to <b>portable markdown with no tracker</b>. So the <em>thinking</em> is built; what's ours to build is (1) tightening the soft chain into a session that takes over, and (2) the <b>seam</b> to a factory-ready Linear backlog. And the formats already align: their WWA &asymp; our <code>story-writer</code>; their P0/P1/P2 + S/M/L &asymp; our <code>effort-&lt;level&gt;</code> labels; our factory's <b>one human gate already is the plan-level story-list approval</b> &mdash; precisely where a discovery backlog should land.</p></div>
+</div></section>
+
+<section id="zero"><div class="wrap">
+  <div class="sec-eyebrow">02 &middot; The design principle that drives everything</div>
+  <h2>Zero-command surface &mdash; routed by the shape of your inquiry</h2>
+  <div class="quote">"I do plan to kick off discovery sessions, but I don't want to remember a bunch of commands or skills &mdash; those need to happen naturally based off the context of my inquiry."</div>
+  <p>So the primary interface is <b>not</b> <code>/discover</code>. It's natural conversation. The mechanism is skill <b>auto-loading</b> (a skill activates when the conversation matches its description's trigger phrases &mdash; the same way <code>wiki-lookup</code> already auto-fires here). Concretely:</p>
+  <ul class="tight">
+    <li><b>One always-listening router</b> (the discovery-brain skill) with a trigger-phrase-rich description that catches discovery-shaped inquiries: <em>"I have an idea for...", "users keep asking for...", "should we build...", "I'm not sure what to build...", "let's figure out...", "I keep hearing that..."</em></li>
+    <li>It <b>classifies where in the lifecycle you are</b> from what you said, activates that phase's sub-skill, and proposes the next &mdash; you never name a skill.</li>
+    <li>It <b>right-sizes</b>: a vague spark gets full discovery; a clear small feature skips ahead to stories &rarr; factory. No forced ceremony.</li>
+    <li>It <b>surfaces lightweight checkpoints</b> ("here's the opportunity map &mdash; want to test the top assumption, or interview first?") so it's discovery <em>together</em>, not a runaway.</li>
+    <li>Slash commands still exist as optional power-user overrides &mdash; but you should never need them.</li>
+  </ul>
+  <div class="callout amber"><b>This is a hardness requirement on descriptions, not just prose.</b> Auto-routing only works if the router + sub-skill descriptions are tuned and stress-tested. Every new skill ships through <code>skill-auditor</code> (7-laws + parallel-subagent routing test) so it fires on the right inquiry and stays quiet otherwise.</div>
+</div></section>
+
+<section id="flow"><div class="wrap">
+  <div class="sec-eyebrow">03 &middot; The workflow we're building</div>
+  <h2>From a sentence you type &rarr; to merged code &rarr; back to discovery</h2>
+  <p class="small">Color = build state. The brain is one auto-routed session; the seam is the only new connective tissue between it and the existing factory.</p>
+
+  <div class="flow">
+    <div class="lane-label">The Discovery Brain &mdash; one context-triggered session</div>
+    <div class="col">
+      <div class="node n-human"><span class="nt">you</span>A natural inquiry <small>"users keep asking for X" &middot; "should we even build Y?" &middot; "I have an idea..."</small></div>
+      <div class="arrow"></div>
+      <div class="node n-new"><span class="nt">new</span>Discovery-brain router <small>auto-activates &middot; classifies intent &middot; right-sizes &middot; drives the chain</small></div>
+      <div class="arrow lbl" data-l="pulls evidence"></div>
+      <div class="branch">
+        <div class="node n-upd"><span class="nt">extend</span>Interviews <small>Mom-Test script &rarr; summarize &rarr; JTBD/personas (extends customer-call-summary + persona-empathy)</small></div>
+        <div class="node n-new"><span class="nt">new</span>Feature-request triage <small>themes &middot; strategic fit &middot; priority</small></div>
+        <div class="node n-new"><span class="nt">new</span>Strategy framing <small>vision &middot; value-prop &middot; positioning &middot; business model (when "what should we build")</small></div>
+      </div>
+      <div class="arrow"></div>
+      <div class="node n-new"><span class="nt">new</span>Problem-space loop <small>brainstorm ideas &rarr; identify assumptions (8 risks) &rarr; prioritize (Impact&times;uncertainty) &rarr; design cheapest experiment + kill-criteria &middot; Opportunity-Solution-Tree</small></div>
+      <div class="arrow"></div>
+      <div class="node n-new"><span class="nt">new</span>Outcome layer <small>north-star + OKRs + Now/Next/Later roadmap</small></div>
+      <div class="arrow"></div>
+      <div class="node n-upd"><span class="nt">extend</span>PRD + adversarial gate <small>prd-writer (10-section) + red-team load-bearing claims + pre-mortem (Tigers/Paper-Tigers/Elephants)</small></div>
+      <div class="arrow"></div>
+      <div class="node n-new"><span class="nt">new</span>write-stories <small>WWA / job-stories + acceptance + P0/P1/P2 + effort S/M/L + deps</small></div>
+    </div>
+
+    <div class="arrow lbl" data-l="THE SEAM (new)"></div>
+
+    <div class="col">
+      <div class="node n-new" style="border-style:dashed"><span class="nt">new</span>Backlog seam <small>map WWA &rarr; story-writer format + effort-&lt;level&gt; labels &middot; emit to Linear</small></div>
+      <div class="arrow"></div>
+      <div class="node n-human"><span class="nt">your gate</span>/factory plan &mdash; story-list approval <small>the ONE human gate (already exists) &mdash; approve / edit / drop</small></div>
+    </div>
+
+    <div class="arrow"></div>
+
+    <div class="col">
+      <div class="lane-label" style="margin-top:6px">The Factory &mdash; autonomous (already built)</div>
+      <div class="node n-exist"><span class="nt">have</span>research &rarr; story &rarr; spec &rarr; build &rarr; verify &rarr; validate &rarr; PR <small>heartbeat-driven, &le;3 parallel goal-sessions, worktree-isolated</small></div>
+      <div class="arrow"></div>
+      <div class="node n-upd"><span class="nt">harden</span>Ship-readiness audit before merge <small>validate against the standing intent contract + coverage register (D1&ndash;D4)</small></div>
+      <div class="arrow lbl" data-l="CI green &rArr; auto-merge"></div>
+      <div class="node n-exist"><span class="nt">have</span>Merged &rarr; Done</div>
+      <div class="arrow"></div>
+      <div class="node n-new"><span class="nt">new</span>setup-metrics &rarr; watch outcomes <small>north-star + input/health metrics instrumented post-ship</small></div>
+      <div class="loopback">&#8635; metrics + new feature-requests feed triage &rarr; back into the Discovery Brain (continuous discovery)</div>
+    </div>
+
+    <div class="legend">
+      <span><span class="sw human"></span> you (human)</span>
+      <span><span class="sw new"></span> new (vendor/adapt)</span>
+      <span><span class="sw upd"></span> extend existing</span>
+      <span><span class="sw exist"></span> already built</span>
+    </div>
+  </div>
+</div></section>
+
+<section id="brain"><div class="wrap">
+  <div class="sec-eyebrow">04 &middot; The discovery brain &mdash; components</div>
+  <h2>What gets built, extended, or reused (no duplication)</h2>
+  <p>The brain <b>reuses and extends our existing skills</b> and vendors only what's genuinely absent. Existing overlaps handled explicitly: <code>customer-call-summary</code> &asymp; their summarize-interview (extend), <code>prd-writer</code> &asymp; their create-prd (extend), <code>persona-empathy</code> &asymp; their user-personas (reuse).</p>
+  <table>
+    <thead><tr><th>Capability</th><th>State</th><th>Action</th><th>Pri</th></tr></thead>
+    <tbody>
+      <tr><td><b>Discovery-brain router/orchestrator</b></td><td><span class="tag new">new</span></td><td>The context-triggered entry; classifies intent, right-sizes, drives the chain, surfaces checkpoints. The heart of "zero-command."</td><td class="P0">P0</td></tr>
+      <tr><td>brainstorm-ideas (existing / new)</td><td><span class="tag new">new</span></td><td>Multi-perspective ideation (PM/Design/Eng lenses).</td><td class="P0">P0</td></tr>
+      <tr><td>identify-assumptions (8 risk categories)</td><td><span class="tag new">new</span></td><td>Value/Usability/Viability/Feasibility + Ethics/GTM/Strategy/Team.</td><td class="P0">P0</td></tr>
+      <tr><td>prioritize-assumptions + design-experiments</td><td><span class="tag new">new</span></td><td>Impact&times;uncertainty matrix; cheapest test + kill-criteria (skin-in-the-game).</td><td class="P0">P0</td></tr>
+      <tr><td>opportunity-solution-tree</td><td><span class="tag new">new</span></td><td>Outcome &rarr; opportunities &rarr; solutions &rarr; experiments (Torres). Backbone structure.</td><td class="P1">P1</td></tr>
+      <tr><td>interview-script (Mom Test)</td><td><span class="tag new">new</span></td><td>Pairs with the extended summarizer; ask about life, not the idea.</td><td class="P1">P1</td></tr>
+      <tr><td>customer-call-summary</td><td><span class="tag upd">extend</span></td><td>Add Mom-Test / JTBD / behavioral-vs-stated framing. <b>Do not duplicate.</b></td><td class="P1">P1</td></tr>
+      <tr><td>persona-empathy</td><td><span class="tag exist">reuse</span></td><td>The brain dispatches the 5-persona lens at PRD time. Unchanged.</td><td class="P1">P1</td></tr>
+      <tr><td>triage-requests (themes / fit / priority)</td><td><span class="tag new">new</span></td><td>Turns a pile of requests into a ranked, need-behind-the-ask backlog.</td><td class="P1">P1</td></tr>
+      <tr><td>OKRs + north-star + outcome-roadmap</td><td><span class="tag new">new</span></td><td>Now/Next/Later framing; orders the backlog by outcome.</td><td class="P1">P1</td></tr>
+      <tr><td>strategy &amp; positioning</td><td><span class="tag new">new</span></td><td>vision / value-prop / business-model / competitive &mdash; thin behavior wrappers that consult the wiki framework knowledge.</td><td class="P2">P2</td></tr>
+      <tr><td>prd-writer + adversarial gate (red-team / pre-mortem)</td><td><span class="tag upd">extend</span></td><td>Add an "Assumptions &amp; Risks (steelman-attacked)" pass before signoff. (This was v1's D5.)</td><td class="P0">P0</td></tr>
+      <tr><td><b>write-stories &rarr; WWA backlog</b></td><td><span class="tag new">new</span></td><td>The discovery output, in a shape the seam can map to our factory.</td><td class="P0">P0</td></tr>
+      <tr><td>setup-metrics + feedback loop</td><td><span class="tag new">new</span></td><td>Closes the cycle: post-ship instrumentation &rarr; triage &rarr; back to discovery.</td><td class="P2">P2</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section id="seam"><div class="wrap">
+  <div class="sec-eyebrow">05 &middot; The seam (discovery &rarr; factory)</div>
+  <h2>The one piece of new connective tissue</h2>
+  <p>This is the highest-leverage build &mdash; without it the brain just makes markdown. The seam:</p>
+  <ul class="tight">
+    <li>Maps each <b>WWA story</b> &rarr; the <code>story-writer</code> contract (one-liner + acceptance criteria) the factory already consumes.</li>
+    <li>Translates <b>P0/P1/P2 + effort S/M/L</b> &rarr; our <code>effort-&lt;level&gt;</code> labels (the per-issue thinking-budget dial).</li>
+    <li>Carries <b>dependencies</b> &rarr; Linear <code>blocks</code> relations (the machine-readable dependency gate the heartbeat reads).</li>
+    <li>Emits to Linear via the existing path &mdash; either <b><code>/factory plan</code></b> (interactive, presents the story list for your approval &mdash; the natural fit since you're already in-session) or a <b>factory-inbox <code>type: plan</code></b> drop (session-less). Reuses <code>factory.config.json</code> team/state/label IDs.</li>
+  </ul>
+  <div class="callout green"><b>The human gate is already here.</b> We don't add a new approval step &mdash; the factory's single plan-level gate (<code>/factory plan</code> story-list approval) <em>is</em> the moment discovery output becomes committed work. Discovery flows right up to it.</div>
+</div></section>
+
+<section id="wf"><div class="wrap">
+  <div class="sec-eyebrow">06 &middot; Dynamic workflows &mdash; do they fit?</div>
+  <h2>Yes &mdash; as the engine for the heavy sub-tasks, not the spine of either system</h2>
+  <p>Anthropic's <b>dynamic workflows</b> (Claude writes its own JS harness on the fly &mdash; <code>ultracode</code>; wiki: <a href="">dynamic-workflows</a>) are directly relevant. The governing principle is the wiki's own: the strongest pattern is <b>"an agent that contains workflows"</b> &mdash; generalizability <em>plus</em> optimizable internals.</p>
+  <table>
+    <thead><tr><th>Component</th><th>Agent or workflow?</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td><b>Discovery brain (spine)</b></td><td><span class="tag exist">interactive agent</span></td><td>You asked for discovery <em>together</em>, with checkpoints. Workflows run autonomously for minutes&ndash;hours and hand back a finished result &mdash; the opposite. The spine stays conversational.</td></tr>
+      <tr><td>Factory continuity / governance</td><td><span class="tag exist">static workflow</span></td><td>Durable Linear ledger, human gate, CI auto-merge, Telegram safety, worktree isolation. Workflows are session-scoped &mdash; not a replacement for this governance layer.</td></tr>
+      <tr><td><b>Sub-tasks inside both</b></td><td><span class="tag new">dynamic workflows</span></td><td>Bounded, parallel, adversarial work where single-context orchestration drifts/gets lazy/judges itself. Dispatched on demand, results return to the conversation.</td></tr>
+    </tbody>
+  </table>
+  <p>The sub-tasks that should become dynamic workflows (each maps to a named pattern):</p>
+  <table>
+    <thead><tr><th>Sub-task</th><th>Pattern</th><th>Payoff</th></tr></thead>
+    <tbody>
+      <tr><td>Triage a pile of feature requests</td><td>classify-and-act + quarantine</td><td>Handle 200 at once; dedupe + theme + rank (their literal example).</td></tr>
+      <tr><td>Synthesize many interviews</td><td>fan-out-and-synthesize</td><td>One agent per transcript (clean context), then a synthesize barrier merges cross-participant patterns.</td></tr>
+      <tr><td><b>Adversarial PRD gate (red-team / pre-mortem)</b></td><td>adversarial-verification + one-verifier-per-claim + skeptic</td><td>Far stronger than a single-context red-team; a skeptic persona kills false positives.</td></tr>
+      <tr><td>Idea generation &amp; selection</td><td>generate-and-filter / tournament</td><td>Pairwise judging beats absolute scoring for "best idea / name / framing."</td></tr>
+      <tr><td>Competitive / market scan</td><td>fan-out research (= <code>/deep-research</code>)</td><td>We already run this workflow in the factory research lane &mdash; reuse it.</td></tr>
+      <tr><td>(Back-end) security + persona-visibility audit</td><td>fan-out per module/persona + adversarial verifier</td><td>Exactly what <code>security-audit-static</code> already advises; one verifier per persona for the visibility matrix.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout amber"><b>Cautions that keep it honest.</b> (1) Workflows cost <em>significantly</em> more tokens; our background factory + wiki crons already share one account-wide rolling limit &mdash; so reserve them for sub-tasks that need it, with explicit token budgets ("use 10k tokens"), never as a default. (2) Keep the spine conversational. (3) This is <em>aligned</em> with the harness's existing <code>.out-of-scope/no-dsl-for-workflows</code> decision &mdash; we don't hand-build a workflow DSL; Claude writes the JS, and we save the good ones as templates referenced from a skill (<code>~/.claude/workflows</code> / harness). Ties into the open agentic-excellence question on the orchestration driver + parallelism ceiling.</div>
+</div></section>
+
+<section id="back"><div class="wrap">
+  <div class="sec-eyebrow">07 &middot; Ship-readiness back-end (the v1 deltas, kept)</div>
+  <h2>Nothing from v1 is lost &mdash; it's the back of the same pipe</h2>
+  <p>The verified <code>pm-ai-shipping</code> deltas still apply; they harden what the factory merges. Summarized (full detail in v1 analysis):</p>
+  <table>
+    <thead><tr><th>#</th><th>Delta &mdash; the part that's genuinely new vs our contracts</th><th>Where</th><th>Pri</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>Durable <b>persona-visibility / trust-boundary contract</b> (<code>permissions.md</code>/<code>flows.md</code>) the validator checks every issue against &mdash; vs re-deriving per story.</td><td><span class="tag harness">harness</span><span class="tag project">project</span></td><td class="P1">P1</td></tr>
+      <tr><td class="id">D2</td><td>Validator <b>self-refute + attacker/victim</b> + "unenforced documented rule = a finding."</td><td><span class="tag harness">harness</span></td><td class="P1">P1</td></tr>
+      <tr><td class="id">D3</td><td><b>System-wide rule&rarr;test register</b> (<code>tests.md</code>) + test-type taxonomy; <code>none</code> rows auto-enqueue test cards.</td><td><span class="tag harness">harness</span><span class="tag project">project</span></td><td class="P2">P2</td></tr>
+      <tr><td class="id">D4</td><td>AI-built-code <b>security high-miss checklist</b> &mdash; for backend issues + to audit our <b>own harness safety surfaces</b>.</td><td><span class="tag harness">harness</span></td><td class="P2">P2</td></tr>
+      <tr><td class="id">D5</td><td>Adversarial <b>red-team / pre-mortem</b> &mdash; <b>relocated</b> into the discovery brain's PRD gate (&sect;04).</td><td><span class="tag harness">harness</span></td><td class="P0">P0</td></tr>
+    </tbody>
+  </table>
+  <p class="small">Deferred (revisit triggers): <code>performance-audit-static</code> &rarr; a real DB lands; <code>ship-check</code> packet &rarr; the B1 confidence-gated auto-merge work.</p>
+</div></section>
+
+<section id="layer"><div class="wrap">
+  <div class="sec-eyebrow">08 &middot; Layering (routing the work)</div>
+  <h2>Mostly harness, wired by project config, knowledge in the wiki</h2>
+  <table>
+    <thead><tr><th>Layer</th><th>What lands here</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag harness">harness</span></td><td>The discovery-brain router + all generic discovery sub-skills + the adversarial gate; D1&ndash;D4 contract edits.</td><td>Generic PM methodology &mdash; reusable in any project; parameterized by the two project config files.</td></tr>
+      <tr><td><span class="tag project">project</span></td><td>The seam's emit-to-Linear step (uses <code>factory.config.json</code>); extended <code>prd-writer</code>; the prototype intent docs (<code>permissions.md</code>/<code>flows.md</code>/<code>tests.md</code>); personas via <code>project-profile.yaml</code>.</td><td>Only-this-product wiring &mdash; Linear IDs, real-estate personas, code-enforcement facts.</td></tr>
+      <tr><td><span class="tag wiki">wiki</span></td><td>The PM framework <b>knowledge</b> canon (OST, RICE/ICE/Kano, JTBD, Porter, lean-canvas, value-curve...) &mdash; formulas + citations.</td><td>Facts I'd consult, not behaviors. Auto-served by <code>wiki-lookup</code>; the behavior skills reference it (never inline it).</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><b>Knowledge vs behavior split:</b> the framework <em>facts</em> go to the wiki (your earlier call stands); the discovery <em>behaviors</em> are active skills (so they can "take over"). One source each &mdash; no triplication.</div>
+</div></section>
+
+<section id="phases"><div class="wrap">
+  <div class="sec-eyebrow">09 &middot; Implementation phases</div>
+  <h2>Build the brain first, then the seam, then breadth, then harden</h2>
+
+  <div class="phase"><h3><span class="pnum">P0</span>Clone + security-vet the source we adapt <span class="tag new">precondition</span></h3>
+    <ul class="tight"><li><code>git clone ... "C:\AI Projects\pm-skills"</code>; run <code>skill-security-auditor</code> over every SKILL.md/command we mine before copying any text (third-party = our rule, even when adapting).</li></ul>
+    <div class="check"><b>Checkpoint:</b> SAFE verdict on every mined file; nothing adapted from an un-vetted source.</div>
+  </div>
+
+  <div class="phase"><h3><span class="pnum">P1</span>The Discovery Brain core (the meat) <span class="tag harness">harness</span> <span class="tag project">project</span></h3>
+    <ul class="tight">
+      <li>Build the <b>router/orchestrator skill</b> with trigger-rich auto-load description + checkpoint behavior + right-sizing.</li>
+      <li>Vendor the core problem-space loop: brainstorm-ideas &rarr; identify-assumptions (8) &rarr; prioritize &rarr; design-experiments; extend <code>prd-writer</code> with the red-team/pre-mortem gate (D5); build <code>write-stories</code> (WWA).</li>
+      <li>Stress-test routing with <code>skill-auditor</code> (parallel subagents firing varied inquiries).</li>
+    </ul>
+    <div class="check"><b>Checkpoint:</b> a natural inquiry (<em>no command typed</em>) auto-activates the brain, runs ideas&rarr;assumptions&rarr;experiment with checkpoints, and ends in a WWA backlog markdown. Routing test: discovery-shaped inquiries fire it; build/bug inquiries do not.</div>
+  </div>
+
+  <div class="phase"><h3><span class="pnum">P2</span>The seam &rarr; factory <span class="tag project">project</span> <span class="tag harness">harness</span></h3>
+    <ul class="tight"><li>Map WWA &rarr; <code>story-writer</code> format + <code>effort-&lt;level&gt;</code> labels + <code>blocks</code> relations; emit via <code>/factory plan</code> (default) using <code>factory.config.json</code>.</li></ul>
+    <div class="check"><b>Checkpoint:</b> a discovery backlog lands as Linear issues with correct labels/deps; <code>/factory plan</code> presents the story list at the human gate; one issue then builds end-to-end via the existing heartbeat.</div>
+  </div>
+
+  <div class="phase"><h3><span class="pnum">P3</span>Breadth &mdash; the other three clusters <span class="tag harness">harness</span></h3>
+    <ul class="tight"><li>Customer-research intake (interview-script + extend <code>customer-call-summary</code> + triage-requests); OKR/north-star/outcome-roadmap; strategy &amp; positioning; setup-metrics + feedback loop. All auto-routed by the brain.</li></ul>
+    <div class="check"><b>Checkpoint:</b> pasting an interview transcript auto-routes to the summarizer&rarr;JTBD; "what should we even build" auto-routes to strategy framing; a shipped feature triggers a setup-metrics suggestion.</div>
+  </div>
+
+  <div class="phase"><h3><span class="pnum">P4</span>Ship-readiness hardening (D1&ndash;D4) <span class="tag harness">harness</span> <span class="tag project">project</span></h3>
+    <div class="callout amber"><b>Guardrail:</b> re-read the <b>live</b> harness contracts first; land via branch+PR+CI on <code>claude-harness</code>, then <code>install-harness.ps1</code> (committing &ne; deploying). Never via the autonomous factory.</div>
+    <ul class="tight"><li>Generate + commit <code>permissions.md</code>/<code>flows.md</code>; add them to <code>implementation-validator</code>'s Read-first + the self-refute/contract-coverage audit; have <code>test-verifier</code> maintain <code>tests.md</code> with <code>none</code>-row auto-enqueue; wire the security high-miss checklist (incl. a periodic harness self-audit).</li></ul>
+    <div class="check"><b>Checkpoint:</b> on a fresh issue the validator cites <code>permissions.md</code> unprompted; a seeded persona-visibility violation is caught Critical (red&rarr;green); a <code>none</code> row materializes a test card.</div>
+  </div>
+
+  <div class="phase"><h3><span class="pnum">P5</span>Frameworks &rarr; wiki knowledge tier <span class="tag wiki">wiki</span></h3>
+    <ul class="tight"><li>Compile the framework canon into <code>wiki/compiled</code> via the wiki's own <code>raw/&rarr;compile-wiki</code> path; the behavior skills reference it.</li></ul>
+    <div class="check"><b>Checkpoint:</b> <code>wiki-search "RICE vs ICE"</code> returns the compiled article; the brain cites wiki framework knowledge mid-session instead of re-deriving.</div>
+  </div>
+</div></section>
+
+<section id="tree"><div class="wrap">
+  <div class="sec-eyebrow">10 &middot; Files</div>
+  <h2>What changes, and where</h2>
+<div class="file-tree"><span class="cmt"># HARNESS — claude-harness  (generic; branch + PR + CI, then install-harness.ps1)</span>
+skills/<span class="new-item">product-discovery/SKILL.md</span>      <span class="cmt"># the router/orchestrator BRAIN (auto-trigger)</span>
+skills/<span class="new-item">brainstorm-ideas/</span> <span class="new-item">identify-assumptions/</span> <span class="new-item">prioritize-assumptions/</span>
+skills/<span class="new-item">design-experiments/</span> <span class="new-item">opportunity-solution-tree/</span> <span class="new-item">interview-script/</span>
+skills/<span class="new-item">triage-requests/</span> <span class="new-item">okrs-north-star/</span> <span class="new-item">outcome-roadmap/</span> <span class="new-item">write-stories/</span>
+skills/<span class="new-item">strategy-framing/</span> <span class="new-item">setup-metrics/</span> <span class="new-item">adversarial-gate/</span>  <span class="cmt"># red-team + pre-mortem (D5)</span>
+skills/<span class="upd-item">customer-call-summary/SKILL.md</span>   <span class="cmt"># EXTEND: Mom-Test / JTBD framing</span>
+agents/<span class="upd-item">implementation-validator.md</span>      <span class="cmt"># D1/D2/D4 contract + self-refute</span>
+agents/<span class="upd-item">test-verifier.md</span>  skills/<span class="upd-item">build-with-tests/SKILL.md</span>   <span class="cmt"># D3 register + taxonomy</span>
+
+<span class="cmt"># PROJECT — real-estate-deal-ecosystem  (the "Team OS": file discovery BY TYPE, no silo)</span>
+product/<span class="dir">strategy/</span>                          <span class="new-item"># vision, roadmaps(Now/Next/Later)+OKRs, business-context/JTBD, OSTs</span>
+product/<span class="dir">customers/</span>                         <span class="cmt"># interview scripts + call/interview summaries (EXISTS)</span>
+product/<span class="new-item">competitive-research/</span>              <span class="cmt"># market + competitor scans</span>
+analytics/<span class="dir">experiments/</span>                      <span class="cmt"># assumption tests + results</span>
+product/PRDs/                               <span class="cmt"># the CONVERGENCE artifact (EXISTS)</span>
+.claude/skills/<span class="upd-item">prd-writer/SKILL.md</span>            <span class="cmt"># compose the adversarial gate; SMART metrics</span>
+.claude/<span class="new-item">discovery-seam.*</span>                   <span class="cmt"># WWA backlog -> Linear (transient; Linear = source of truth)</span>
+prototype/<span class="dir">documentation/</span><span class="new-item">{permissions,flows,tests}.md</span> <span class="cmt"># D1/D3 standing contract</span>
+feature-index.yaml                          <span class="cmt"># ties each feature's typed artifacts together</span>
+
+<span class="cmt"># WIKI — C:\AI Projects\wiki</span>
+raw/... -&gt; compile-wiki -&gt; <span class="new-item">compiled/</span>          <span class="cmt"># PM frameworks knowledge cluster (P5)</span>
+
+<span class="cmt"># SOURCE working copy</span>
+<span class="new-item">C:\AI Projects\pm-skills\</span>                   <span class="cmt"># cloned + vetted in P0</span>
+</div>
+</div></section>
+
+<section id="edit"><div class="wrap">
+  <div class="sec-eyebrow">11 &middot; Editable scope</div>
+  <h2>Tune it, then generate a summary to paste back</h2>
+  <p class="hint">Uncheck to defer, edit inline, then "Generate summary."</p>
+  <div class="editable-block">
+    <div id="rows">
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P0 clone + skill-security-auditor vet"><input type="text" value="vet before adapting any third-party text"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P1 discovery-brain router (zero-command)"><input type="text" value="auto-trigger, classify, right-size, checkpoints"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P1 problem-space loop"><input type="text" value="ideas -> assumptions(8) -> prioritize -> experiments"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P1 prd-writer + adversarial gate (D5)"><input type="text" value="red-team load-bearing claims + pre-mortem"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P1 write-stories (WWA backlog)"><input type="text" value="acceptance + P/effort/deps"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P2 the seam -> /factory plan"><input type="text" value="WWA -> story fmt + effort labels + blocks"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P3 customer-research intake"><input type="text" value="interview-script + extend call-summary + triage"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P3 OKR / outcome-roadmap layer"><input type="text" value="north-star + Now/Next/Later"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P3 strategy & positioning"><input type="text" value="vision/value-prop/business-model/competitive"><div class="priority P2">P2</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P3 metrics & feedback loop"><input type="text" value="setup-metrics -> triage -> back to discovery"><div class="priority P2">P2</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P4 ship-readiness D1-D4"><input type="text" value="intent contract + validator/test-verifier hardening"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="P5 frameworks -> wiki"><input type="text" value="OST/RICE/Kano/JTBD/Porter knowledge tier"><div class="priority P1">P1</div></div>
+    </div>
+    <button class="primary" onclick="generateSummary()">Generate summary &rarr;</button>
+    <textarea id="out" readonly placeholder="Summary appears here..."></textarea>
+  </div>
+</div></section>
+
+<section id="verify"><div class="wrap">
+  <div class="sec-eyebrow">12 &middot; Verification</div>
+  <h2>The acceptance test is the loop itself</h2>
+  <ul class="tight">
+    <li><b>Zero-command (the headline):</b> type a plain discovery sentence &mdash; the brain activates with no command, routes to the right phase, and never makes you name a skill. Negative test: a build/bug sentence does <em>not</em> trigger it.</li>
+    <li><b>Chaining:</b> a single session runs idea &rarr; assumptions &rarr; experiment &rarr; (interview/triage) &rarr; PRD+red-team &rarr; stories, with a checkpoint at each hop you can redirect.</li>
+    <li><b>Seam:</b> the backlog lands in Linear with correct effort labels + <code>blocks</code> deps; <code>/factory plan</code> shows the story list; one issue builds to merged via the heartbeat.</li>
+    <li><b>Back-end:</b> validator cites <code>permissions.md</code> unprompted; seeded persona-visibility leak caught Critical; <code>tests.md</code> <code>none</code> row &rarr; auto-enqueued card.</li>
+    <li><b>Loop:</b> a merged feature surfaces a setup-metrics suggestion; new requests route to triage &rarr; back into discovery.</li>
+    <li><b>Deploy:</b> harness changes green on CI &rarr; <code>install-harness.ps1</code> &rarr; <code>~/.claude</code> reflects them.</li>
+  </ul>
+</div></section>
+
+<section id="risks"><div class="wrap">
+  <div class="sec-eyebrow">13 &middot; Risks &amp; open questions</div>
+  <h2>Each risk has a mitigation</h2>
+  <table>
+    <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag risk">routing</span> The brain misfires (fires when unwanted, or stays silent when wanted)</td><td><code>skill-auditor</code> 7-laws + parallel-subagent routing stress test on every skill; the brain announces itself + offers redirect; ambiguous inquiries get a one-line "I think you're in discovery &mdash; want me to...?" confirm.</td></tr>
+      <tr><td><span class="tag risk">ceremony</span> Heavyweight discovery on a tiny, obvious idea</td><td>The router right-sizes: a clear small feature skips straight to stories &rarr; seam; full discovery only when the problem is genuinely open.</td></tr>
+      <tr><td><span class="tag risk">dup</span> New skills duplicating ours</td><td>Extend <code>customer-call-summary</code>/<code>prd-writer</code>, reuse <code>persona-empathy</code>; vendor only genuinely-absent methods. Knowledge&rarr;wiki, behavior&rarr;skill (one source each).</td></tr>
+      <tr><td><span class="tag risk">build-direct</span> No plugin pilot first &rarr; we design the shape blind</td><td>Mine their commands closely (done in this analysis); the source is read for adaptation; iterate the router after the first real session.</td></tr>
+      <tr><td><span class="tag risk">stale</span> Editing an out-of-date harness</td><td>Re-read live contracts at implement time; deploy via <code>install-harness.ps1</code>; land via branch+PR+CI, never the factory.</td></tr>
+      <tr><td><b>Open Q</b></td><td>How firmly should the brain auto-advance vs pause at each hop? Default: auto-run a phase, always checkpoint before the next. Tune after the first session.</td></tr>
+      <tr><td><b>Resolved</b> (team-os)</td><td>Discovery-artifact storage: <b>file by artifact TYPE, no <code>discovery/</code> silo</b> (team-os pattern). Vision/roadmap/OKRs/OSTs &rarr; <code>product/strategy/</code>; interviews &rarr; <code>product/customers/</code>; assumption tests &rarr; <code>analytics/experiments/</code>; scans &rarr; <code>product/competitive-research/</code>; the PRD is the convergence; the WWA backlog is transient &rarr; Linear. <code>feature-index.yaml</code> ties a feature's typed artifacts together. (Captured to wiki: <em>team-os-the-shared-team-brain</em>.)</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section id="next"><div class="wrap">
+  <div class="sec-eyebrow">Next session</div>
+  <h2>Where to start</h2>
+  <div class="file-tree"><span class="new-item">Run P0+P1:</span> clone + vet pm-skills, then build the discovery-brain router skill
+(harness) with an auto-trigger description + the problem-space loop, extend prd-writer
+with the adversarial gate, and add write-stories. Then we test it the real way:
+I'll type a plain discovery sentence and confirm it takes over with no command.</div>
+  <p class="small">On approval this stays the durable artifact in <code>plans/</code>; <code>plans/CLAUDE.md</code> + <code>feature-index.yaml</code> get an entry. Harness skills land via a <code>claude-harness</code> PR; the seam + project docs via this repo.</p>
+</div></section>
+
+<footer><div class="wrap">Draft &middot; 2026-06-06 &middot; Discovery Brain &rarr; Factory loop &middot; zero-command, context-triggered. Generated for review &mdash; not auto-executed.</div></footer>
+
+<script>
+function generateSummary(){
+  var rows=document.querySelectorAll('#rows .toggle-row'),on=[],off=[];
+  rows.forEach(function(r){
+    var cb=r.querySelector('input[type=checkbox]'),t=r.querySelectorAll('input[type=text]'),
+        pri=r.querySelector('.priority').textContent.trim(),
+        line='- ['+pri+'] '+t[0].value+' — '+t[1].value;
+    if(cb.checked)on.push(line);else off.push(line);
+  });
+  document.getElementById('out').value=
+    '# Discovery Brain -> Factory loop — selected scope\n\n## Include\n'+on.join('\n')+
+    '\n\n## Defer / drop\n'+(off.length?off.join('\n'):'(none)')+
+    '\n\n## Locked decisions\n- Zero-command: context-triggered brain, no slash commands to remember\n- Build our orchestrator directly (no plugin pilot); adapt pm-skills content\n- All 4 breadth clusters in; extend existing skills (no dup); knowledge->wiki, behavior->skill\n- Seam emits WWA -> /factory plan (the existing human gate)\n';
+}
+</script>
+</body>
+</html>

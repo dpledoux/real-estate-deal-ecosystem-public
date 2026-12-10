@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Documentation System — agent-navigation first, then human how-to</title>
+<style>
+  :root{
+    --bg:#1a1815; --bg2:#221f1b; --panel:#262320; --panel2:#2d2925;
+    --ink:#ece6dc; --muted:#a89f92; --faint:#7c7468;
+    --coral:#e08a6a; --coral2:#d4744f; --green:#8aa872; --amber:#d8a657;
+    --red:#cf6868; --blue:#7c9cb5; --line:#3a352f;
+    --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:Inter,"SF Pro Text",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;font-size:16px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+  a{color:var(--coral);text-decoration:none}a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.88em;background:#00000030;padding:.1em .4em;border-radius:4px;color:#e8d9c8;border:1px solid var(--line)}
+  h1,h2,h3{line-height:1.25;font-weight:650}
+  section{padding:38px 0;border-top:1px solid var(--line)}
+  section h2{font-size:1.5rem;margin:0 0 4px}
+  .sec-eyebrow{color:var(--coral);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;margin-bottom:14px}
+  header.hero{padding:64px 0 30px;background:radial-gradient(1100px 380px at 20% -10%,#2c2620 0%,transparent 60%),var(--bg)}
+  .eyebrow{display:inline-flex;gap:10px;align-items:center;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .hero h1{font-size:2.4rem;margin:16px 0 10px;letter-spacing:-.01em}
+  .lede{font-size:1.16rem;color:var(--muted);max-width:780px;margin:0}
+  .meta{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:26px;font-size:.9rem}
+  .meta div{color:var(--faint)}.meta b{color:var(--ink);font-weight:600}
+  nav.toc{position:sticky;top:0;z-index:20;background:#1a1815ee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 0}
+  nav.toc .wrap{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-size:.8rem;color:var(--muted);border:1px solid var(--line);padding:5px 11px;border-radius:999px;white-space:nowrap}
+  .chip:hover{border-color:var(--coral);color:var(--ink);text-decoration:none}
+  .tag{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:5px;vertical-align:middle}
+  .tag.new{background:#e08a6a26;color:var(--coral);border:1px solid #e08a6a55}
+  .tag.have{background:#8aa87226;color:var(--green);border:1px solid #8aa87255}
+  .tag.wire{background:#d8a65726;color:var(--amber);border:1px solid #d8a65755}
+  .tag.harness{background:#7c9cb526;color:var(--blue);border:1px solid #7c9cb555}
+  .tag.project{background:#d8a65726;color:var(--amber);border:1px solid #d8a65755}
+  .tag.wiki{background:#8aa87226;color:var(--green);border:1px solid #8aa87255}
+  .tag.risk{background:#cf686826;color:var(--red);border:1px solid #cf686855}
+  .callout{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--coral);padding:14px 18px;border-radius:8px;margin:18px 0;color:var(--muted)}
+  .callout.green{border-left-color:var(--green)}.callout.amber{border-left-color:var(--amber)}
+  .callout b{color:var(--ink)}
+  .quote{font-style:italic;color:var(--muted);border-left:3px solid var(--faint);padding:6px 16px;margin:14px 0}
+  .quote cite{display:block;font-style:normal;font-size:.82rem;color:var(--faint);margin-top:6px}
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:.92rem}
+  th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--coral);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase}
+  tr:hover td{background:#00000020}
+  td.id{font-family:var(--mono);color:var(--amber);font-weight:700;white-space:nowrap}
+  .P0{color:var(--red);font-weight:700}.P1{color:var(--amber);font-weight:700}.P2{color:var(--faint);font-weight:700}
+  .matrix td{text-align:center}.matrix td.rowh{text-align:left;color:var(--ink);font-weight:600}
+  .cell-have{background:#8aa8721a;color:var(--green);font-weight:600}
+  .cell-part{background:#d8a6571a;color:var(--amber);font-weight:600}
+  .cell-none{background:#cf68681a;color:var(--red);font-weight:600}
+  .phase{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin:16px 0}
+  .phase h3{margin:0 0 6px;font-size:1.13rem}
+  .phase .pnum{font-family:var(--mono);color:var(--coral);font-weight:700;margin-right:8px}
+  .check{background:#0e1b0e40;border:1px solid #8aa87240;border-radius:7px;padding:9px 13px;margin-top:12px;font-size:.87rem;color:#bcd0a8}
+  .check b{color:var(--green)}
+  ul.tight{margin:8px 0;padding-left:20px}ul.tight li{margin:5px 0}
+  .goal{display:flex;gap:11px;align-items:flex-start;margin:9px 0}
+  .goal .box{flex:none;width:18px;height:18px;border:2px solid var(--green);border-radius:4px;margin-top:3px;position:relative}
+  .goal .box::after{content:"";position:absolute;left:4px;top:0;width:5px;height:10px;border:solid var(--green);border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .file-tree{background:#141210;border:1px solid var(--line);border-radius:8px;padding:16px 18px;font-family:var(--mono);font-size:.83rem;color:var(--muted);white-space:pre;overflow-x:auto}
+  .file-tree .new-item{color:var(--coral)}.file-tree .wire-item{color:var(--amber)}.file-tree .dir{color:var(--blue)}.file-tree .cmt{color:var(--faint)}
+  .decision{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:14px 0}
+  .decision h3{margin:0 0 4px;font-size:1.02rem}
+  .decision .hint{color:var(--faint);font-size:.84rem;margin:0 0 12px}
+  .opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #00000030}
+  .opt input{margin-top:4px;accent-color:var(--coral);width:16px;height:16px;flex:none}
+  .opt label{font-size:.9rem;cursor:pointer}
+  .opt label b{color:var(--ink)}
+  button.primary{background:var(--coral2);color:#1a1815;border:none;font-weight:700;padding:10px 18px;border-radius:8px;cursor:pointer;font-size:.9rem;margin-top:14px}
+  button.primary:hover{background:var(--coral)}
+  footer{padding:40px 0 70px;color:var(--faint);font-size:.85rem;border-top:1px solid var(--line)}
+  .small{font-size:.85rem;color:var(--faint)}
+</style>
+</head>
+<body>
+
+<header class="hero"><div class="wrap">
+  <div class="eyebrow"><span>2026-06-08</span><span>&middot;</span><span class="tag have">Implemented 2026-06-10</span><span>&middot;</span><span>Donovan</span></div>
+  <h1>A Documentation System</h1>
+  <p class="lede">Agent-navigation first, then human how-to. One source, two renders (agent <code>llms.txt</code> &middot; human Diátaxis), kept current at ship time so it can't rot. We already own the engines — this is mostly a wire-up.</p>
+  <div class="meta">
+    <div><b>Lead cell</b> agent-navigation</div>
+    <div><b>Frames</b> Diátaxis + llms.txt + doc-agent-as-final-step</div>
+    <div><b>Engines owned</b> graphify · doc-author · document-app</div>
+    <div><b>Layers</b> harness · project · wiki</div>
+  </div>
+</div></header>
+
+<nav class="toc"><div class="wrap">
+  <a class="chip" href="#ctx">01 Context</a>
+  <a class="chip" href="#goals">02 Goals</a>
+  <a class="chip" href="#model">03 The model</a>
+  <a class="chip" href="#state">04 Where we stand</a>
+  <a class="chip" href="#phases">05 Phases</a>
+  <a class="chip" href="#tree">06 Files</a>
+  <a class="chip" href="#engines">07 Engines</a>
+  <a class="chip" href="#decide">08 Decisions</a>
+  <a class="chip" href="#verify">09 Verify</a>
+  <a class="chip" href="#risks">10 Risks</a>
+</div></nav>
+
+<section id="ctx"><div class="wrap">
+  <div class="sec-eyebrow">01 &middot; Context</div>
+  <h2>Our docs quality is inversely correlated with our shipping autonomy</h2>
+  <p>The human <code>/new-feature</code> path is well-documented (PRDs/RFCs/plans/<code>feature-index</code>). But the <b>autonomous factory</b> — which ships most features — leaves its narrative in <em>Linear comments, not the repo</em>. That's backwards: autonomous shipping needs <em>more</em> durable docs, not fewer. Three audiences are under-served, and you named the priority order:</p>
+  <div class="quote">"Agent-navigation is the lead cell. &hellip; I also want documentation that can answer human questions &mdash; 'I'm a GP, how am I supposed to use this tool' &mdash; whether the tools are internal or our products like REDE. Don't overfit to that example; generalize."<cite>— the steer that set the lead + the human how-to genre</cite></div>
+  <p>Research reframed the lead cell: agent-navigation is our <b>strongest</b> cell, not weakest. We already own <b>graphify</b> (auto-maintained), per-folder <code>CLAUDE.md</code> indexes, the new intent contract, the vendored <b>doc-author</b> agent, and <code>document-app</code>/<code>ship-check</code>. The gap is that it's <b>un-unified and un-maintained</b> — no single "agent, start here," and <code>update-context</code> + <code>feature-index</code> are manual. So the lead work is <b>wire-up + unify</b>, not greenfield.</p>
+</div></section>
+
+<section id="goals"><div class="wrap">
+  <div class="sec-eyebrow">02 &middot; Goals &amp; success criteria</div>
+  <h2>What "done" looks like</h2>
+  <div class="goal"><div class="box"></div><div>A single <b>agent front door</b> (<code>llms.txt</code>): a fresh agent finds the graph, the intent contract, and any folder's index in one hop — no grep.</div></div>
+  <div class="goal"><div class="box"></div><div>The nav layer <b>auto-maintains at ship time</b> (joining graphify, already auto): indexes + <code>feature-index</code> + <code>llms.txt</code> refresh on merge, no human.</div></div>
+  <div class="goal"><div class="box"></div><div>A <b>documentation step in the factory</b> (doc-agent-as-final-step): on a human-facing change, <code>doc-author</code> opens a docs PR — verify-only, never direct-commit.</div></div>
+  <div class="goal"><div class="box"></div><div><b>Human how-to guides</b> exist: "as a GP, using REDE" and "as an operator, running the factory" — Diátaxis-structured, one source rendered for both agent and human.</div></div>
+  <div class="goal"><div class="box"></div><div>The framework lives in the <b>wiki</b> (a current corpus gap) so it's consultable; nothing duplicated across layers.</div></div>
+</div></section>
+
+<section id="model"><div class="wrap">
+  <div class="sec-eyebrow">03 &middot; The model</div>
+  <h2>One matrix, grounded in established frameworks</h2>
+  <p>Documentation is three dimensions, not a pile: <b>audience</b> (agent vs human) &times; <b>purpose</b> (the Diátaxis four) &times; <b>target</b> (products vs internal tools). Your three asks each land in a different cell — which is why no single doc covers them.</p>
+  <table>
+    <thead><tr><th>Frame</th><th>What it gives us</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td><b>Diátaxis</b></td><td>The 4 human doc types — Tutorial · How-to · Reference · Explanation. Organizes the human cells.</td><td><a href="https://diataxis.fr/start-here/">diataxis.fr</a></td></tr>
+      <tr><td><b>llms.txt</b></td><td>The agent-facing render convention — a markdown index at a well-known path. Anthropic, Cursor, Mintlify already serve it.</td><td><a href="https://www.mintlify.com/blog/what-is-llms-txt">Mintlify</a> · <a href="https://vercel.com/academy/agent-friendly-apis/add-llms-txt">Vercel</a></td></tr>
+      <tr><td><b>Doc-agent-as-final-step</b></td><td>On merged PR → diff → update docs → <b>open a docs PR</b> (never direct-commit). A real, widespread pattern.</td><td><a href="https://www.docuwriter.ai/">DocuWriter</a> · <a href="https://engineering.intility.com/article/ai-documentation">Intility</a> · <a href="https://www.atlassian.com/blog/bitbucket/introducing-agentic-pipelines-ai-automation">Atlassian</a> · <a href="https://arxiv.org/html/2504.08725v1">DocAgent</a></td></tr>
+      <tr><td><b>doc-author</b> (ours)</td><td>Vendored Mintlify agent with an <b>autonomous mode</b> ("write, open a PR, never commit directly, TODO what you can't verify"). The engine — parked in the wiki, scoped to article prose.</td><td><code>wiki/.claude/skills/doc-author/</code></td></tr>
+    </tbody>
+  </table>
+  <p><b>Core principle — one source, many renders:</b> author the facts once; render the agent view (<code>llms.txt</code>, terse, in-repo) and the human view (Diátaxis guide) from it. Diátaxis says never mix the four purposes in one doc — but they can share a source. That's the anti-rot <em>and</em> anti-duplication mechanism.</p>
+</div></section>
+
+<section id="state"><div class="wrap">
+  <div class="sec-eyebrow">04 &middot; Where we stand (honest)</div>
+  <h2>Coverage by cell — and what's auto vs manual</h2>
+  <table class="matrix">
+    <thead><tr><th>Target \ cell</th><th>agent · Reference (nav)</th><th>human · How-to</th><th>human · Tutorial</th><th>human · Explanation</th></tr></thead>
+    <tbody>
+      <tr><td class="rowh">Products (REDE)</td><td class="cell-part">partial — intent contract, schemas, graphify</td><td class="cell-none">none</td><td class="cell-none">none</td><td class="cell-part">scattered — PRDs/RFCs, Linear</td></tr>
+      <tr><td class="rowh">Internal tools</td><td class="cell-have">strong — graphify, CLAUDE.md indexes</td><td class="cell-part">thin — CLAUDE.md is agent-shaped</td><td class="cell-none">none</td><td class="cell-part">scattered — plans/, memory</td></tr>
+    </tbody>
+  </table>
+  <div class="callout amber"><b>The maintenance split (the real problem).</b> <span class="tag have">auto</span> <b>graphify</b> rebuilds on every commit + branch switch (git <code>post-commit</code>/<code>post-checkout</code> hooks) — our best nav asset self-heals. <span class="tag risk">manual</span> Everything else: <code>update-context</code> (CLAUDE.md indexes + <code>feature-index.yaml</code>) is invoked by hand, not hooked, not in the heartbeat; <code>prototype/documentation/</code> (the new intent contract) isn't even routed in root <code>CLAUDE.md</code>; the factory ledger (<code>validate → pr → merged</code>) has <b>no docs step</b>. We own the engines; none is wired.</div>
+</div></section>
+
+<section id="phases"><div class="wrap">
+  <div class="sec-eyebrow">05 &middot; Implementation phases</div>
+  <h2>Agent-nav leads; human docs follow on the same engine</h2>
+
+  <div class="phase"><h3><span class="pnum">P1</span>The agent-navigation front door <span class="tag new">build</span> <span class="tag project">project</span></h3>
+    <p>The single "agent, start here" the lead cell lacks. Adopt the <b><code>llms.txt</code></b> convention: a root <code>llms.txt</code> (+ a terse <code>AGENTS.md</code>) indexing the nav assets — how to query <b>graphify</b> (<code>query/path/explain</code>), the per-folder <code>CLAUDE.md</code> indexes, the <b>intent contract</b> (and route <code>prototype/documentation/</code> into root <code>CLAUDE.md</code> — currently unrouted), and the key conventions. One hop from "start" to any fact.</p>
+    <div class="check"><b>Checkpoint:</b> a fresh agent given only <code>llms.txt</code> locates the graph, the intent contract, and any folder's index without grepping.</div>
+  </div>
+
+  <div class="phase"><h3><span class="pnum">P2</span>Auto-maintain the nav layer <span class="tag wire">wire-up</span> <span class="tag harness">harness</span></h3>
+    <p>graphify already self-heals; join the rest. Wire <b><code>update-context</code></b> (CLAUDE.md indexes + <code>feature-index</code>) <b>+ <code>llms.txt</code> regen</b> into the factory's <code>merged</code> step (or a heartbeat pass) as a <b>sensor→actuator</b>: on a feature merge, refresh indexes, index the new feature, flag intent-contract drift → auto-enqueue a doc card (reuse the No-Dead-End escalation→card sink). No new standing human touch.</p>
+    <div class="check"><b>Checkpoint:</b> ship a feature via the factory → its <code>CLAUDE.md</code> index + <code>feature-index</code> + <code>llms.txt</code> update with no human; a deliberately-drifted index is auto-corrected next ship.</div>
+  </div>
+
+  <div class="phase"><h3><span class="pnum">P3</span>The documentation factory step (doc-agent-as-final-step) <span class="tag new">build</span> <span class="tag harness">harness</span></h3>
+    <p>Promote <b><code>doc-author</code></b> from the wiki into the harness (generic; scope beyond wiki prose). Add a <code>docs</code> actuator <b>after <code>validate</code> / at <code>merged</code></b> that diffs the shipped change and, when it touches human-facing behavior or the intent model, runs <code>doc-author</code> in <b>autonomous mode → opens a docs PR</b> (never direct-commit; matches the external pattern + our auto-merge). Verify-only — its own rule is "only document what you can verify; TODO/escalate otherwise."</p>
+    <div class="check"><b>Checkpoint:</b> a persona-visibility change triggers a docs PR updating the human reference + a changelog entry, with TODOs for anything unverifiable.</div>
+  </div>
+
+  <div class="phase"><h3><span class="pnum">P4</span>Human how-to cells (the "as a &lt;role&gt;" docs) <span class="tag new">build</span> <span class="tag project">project</span></h3>
+    <p>Stand up the <b>Diátaxis-structured</b> human surface — an in-repo <code>docs/</code> set, <b>How-to + Reference</b>, persona/role-shaped (REDE personas for the product; operator/agent roles for the tools), authored by <code>doc-author</code>, with <code>llms.txt</code> as the agent render of the same source. Lead proof: <b>one product how-to</b> ("as a GP, using REDE") + <b>one tool how-to</b> ("how to run the factory / kick off discovery").</p>
+    <div class="check"><b>Checkpoint:</b> a non-engineer follows the GP guide end-to-end; the agent render of the same source is one file.</div>
+  </div>
+
+  <div class="phase"><h3><span class="pnum">P5</span>Wiki: the documentation-system reference <span class="tag new">file</span> <span class="tag wiki">wiki</span></h3>
+    <p>File the framework (Diátaxis + <code>llms.txt</code> + doc-agent-as-final-step + our matrix) into <code>wiki/raw/</code> — the wiki had <b>no</b> doc-framework article. The discovery + doc skills reference it.</p>
+    <div class="check"><b>Checkpoint:</b> <code>wiki-search "documentation system"</code> returns the compiled article.</div>
+  </div>
+</div></section>
+
+<section id="tree"><div class="wrap">
+  <div class="sec-eyebrow">06 &middot; Files</div>
+  <h2>What changes, and where</h2>
+<div class="file-tree"><span class="cmt"># PROJECT — real-estate-deal-ecosystem</span>
+<span class="new-item">llms.txt</span>                          <span class="cmt"># NEW — the agent front door (P1)</span>
+<span class="new-item">AGENTS.md</span>                        <span class="cmt"># NEW — terse agent-onboarding index (P1)</span>
+<span class="wire-item">CLAUDE.md</span>                        <span class="cmt"># route prototype/documentation/ (P1)</span>
+<span class="dir">docs/</span><span class="new-item">{how-to,reference}/...</span>       <span class="cmt"># NEW — Diataxis human guides (P4)</span>
+feature-index.yaml                 <span class="cmt"># auto-refreshed on merge (P2)</span>
+
+<span class="cmt"># HARNESS — claude-harness  (branch + PR + CI, then install-harness.ps1)</span>
+skills/<span class="new-item">doc-author/</span>               <span class="cmt"># PROMOTED from wiki/.claude/skills (P3)</span>
+skills/<span class="wire-item">feature-factory/SKILL.md</span>   <span class="cmt"># new `docs` ledger row (P3)</span>
+commands/<span class="wire-item">update-context.md</span>       <span class="cmt"># + autonomous wiring (P2)</span>
+hooks/<span class="new-item">docs-on-merge.*</span>            <span class="cmt"># OR a factory-heartbeat.ps1 step (P2)</span>
+
+<span class="cmt"># WIKI — C:\AI Projects\wiki</span>
+raw/articles/<span class="new-item">documentation-system-canon.md</span>   <span class="cmt"># the framework (P5)</span>
+</div>
+</div></section>
+
+<section id="engines"><div class="wrap">
+  <div class="sec-eyebrow">07 &middot; Engines we reuse</div>
+  <h2>Don't reinvent — wire what we own</h2>
+  <table>
+    <thead><tr><th>Engine</th><th>State</th><th>Role in this plan</th><th>Pri</th></tr></thead>
+    <tbody>
+      <tr><td><b>graphify</b></td><td><span class="tag have">auto</span></td><td>The code graph; already self-maintained via git hooks. The model for P2; indexed by the P1 front door.</td><td class="P0">P0</td></tr>
+      <tr><td><b>doc-author</b> (Mintlify, vendored)</td><td><span class="tag have">own</span></td><td>The autonomous doc engine for P3/P4. Promote to harness; keep current via the <code>vendor-skill</code> drift-check.</td><td class="P0">P0</td></tr>
+      <tr><td><code>update-context</code></td><td><span class="tag wire">manual</span></td><td>Refreshes CLAUDE.md indexes + <code>feature-index</code>. Make it the P2 actuator.</td><td class="P1">P1</td></tr>
+      <tr><td><code>document-app</code> / <code>ship-check</code></td><td><span class="tag have">own</span></td><td>Reverse-engineer + shipping-packet generators (pm-ai-shipping). Seed the intent/reference render.</td><td class="P1">P1</td></tr>
+      <tr><td>Intent contract</td><td><span class="tag have">own</span></td><td><code>permissions.md</code>/<code>flows.md</code>/<code>tests.md</code> — the as-built reference; route it in P1, drift-check in P2/P3.</td><td class="P1">P1</td></tr>
+      <tr><td>No-Dead-End escalation→card</td><td><span class="tag have">own</span></td><td>The sink for drift→doc-card (P2).</td><td class="P1">P1</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section id="decide"><div class="wrap">
+  <div class="sec-eyebrow">08 &middot; Decisions</div>
+  <h2>Tune scope &amp; the two open choices, then send</h2>
+  <p class="small">Native Lavish controls — tick what you want and hit send; or just annotate any element directly.</p>
+
+  <div class="decision">
+    <h3>Phase scope</h3>
+    <p class="hint">Uncheck to defer. P1+P2 (agent-nav) are the lead; P3 is the generalizable engine; P4 is the human cells.</p>
+    <div class="opt"><input type="checkbox" checked onchange="window.lavish && window.lavish.queuePrompt((this.checked?'Include ':'Defer ')+'P1 — agent-nav front door (llms.txt + route intent contract)',{tag:'scope',text:'P1'})"><label><b>P1</b> — agent-nav front door (llms.txt)</label></div>
+    <div class="opt"><input type="checkbox" checked onchange="window.lavish && window.lavish.queuePrompt((this.checked?'Include ':'Defer ')+'P2 — auto-maintain the nav layer on merge',{tag:'scope',text:'P2'})"><label><b>P2</b> — auto-maintain the nav layer</label></div>
+    <div class="opt"><input type="checkbox" checked onchange="window.lavish && window.lavish.queuePrompt((this.checked?'Include ':'Defer ')+'P3 — documentation factory step (doc-author on merge)',{tag:'scope',text:'P3'})"><label><b>P3</b> — documentation factory step</label></div>
+    <div class="opt"><input type="checkbox" checked onchange="window.lavish && window.lavish.queuePrompt((this.checked?'Include ':'Defer ')+'P4 — human how-to guides (GP + operator)',{tag:'scope',text:'P4'})"><label><b>P4</b> — human how-to guides</label></div>
+    <div class="opt"><input type="checkbox" checked onchange="window.lavish && window.lavish.queuePrompt((this.checked?'Include ':'Defer ')+'P5 — wiki framework article',{tag:'scope',text:'P5'})"><label><b>P5</b> — wiki framework article</label></div>
+  </div>
+
+  <div class="decision">
+    <h3>Open Q1 — human-docs surface</h3>
+    <p class="hint">Where the human guides render.</p>
+    <div class="opt"><input type="radio" name="surface" checked onchange="window.lavish && window.lavish.queuePrompt('Human-docs surface: in-repo docs/ markdown + llms.txt now, hosted site later (recommended)',{tag:'surface',text:'in-repo'})"><label><b>In-repo <code>docs/</code> + llms.txt now</b>, hosted site later <span class="small">(recommended)</span></label></div>
+    <div class="opt"><input type="radio" name="surface" onchange="window.lavish && window.lavish.queuePrompt('Human-docs surface: stand up a hosted Mintlify-style docs site now',{tag:'surface',text:'hosted'})"><label>Hosted Mintlify-style docs site now</label></div>
+    <div class="callout green" style="margin-top:12px"><b>Recommendation &mdash; in-repo <code>docs/</code> + <code>llms.txt</code> now; hosted site is a triggered fast-follow.</b> These aren't a real fork: <b>in-repo <code>docs/</code> is the SOURCE a hosted site renders FROM</b> (Mintlify/Docusaurus build a site from your in-repo markdown and serve <code>llms.txt</code> for free), so starting in-repo forecloses nothing. Hosted-first builds the storefront before the content or the autonomous engine exist &mdash; and REDE is still a prototype (MSW, no real GP users yet), so a polished public site is premature. In-repo also wires straight into the on-merge actuator (P2/P3) and adds <b>zero</b> infra / auth / standing-touch surface. <b>Trigger to add the hosted render:</b> REDE gets real external users (or content worth publishing) &rarr; point Mintlify at <code>docs/</code>; nothing is lost by waiting.</div>
+  </div>
+
+  <div class="decision">
+    <h3>Open Q2 — first proof guides</h3>
+    <p class="hint">Which How-to to write first (P4).</p>
+    <div class="opt"><input type="checkbox" checked onchange="window.lavish && window.lavish.queuePrompt((this.checked?'First proof: ':'Skip: ')+'product how-to — as a GP, using REDE',{tag:'proof',text:'GP-REDE'})"><label>Product: <b>"as a GP, using REDE"</b></label></div>
+    <div class="opt"><input type="checkbox" checked onchange="window.lavish && window.lavish.queuePrompt((this.checked?'First proof: ':'Skip: ')+'tool how-to — running the factory / kicking off discovery',{tag:'proof',text:'factory'})"><label>Tool: <b>"running the factory / discovery"</b></label></div>
+  </div>
+
+  <button class="primary" onclick="window.lavish && window.lavish.sendQueuedPrompts()">Send selections to agent &rarr;</button>
+</div></section>
+
+<section id="verify"><div class="wrap">
+  <div class="sec-eyebrow">09 &middot; Verification</div>
+  <h2>How each piece is known to work</h2>
+  <ul class="tight">
+    <li><b>Agent-nav (P1/P2):</b> fresh-agent navigation test (llms.txt only, no grep); ship a factory feature and confirm indexes + <code>feature-index</code> + <code>llms.txt</code> auto-update; drift an index → auto-corrected next ship.</li>
+    <li><b>Docs step (P3):</b> a persona-visibility change opens a docs PR with a changelog entry + TODOs; doc-author never direct-commits.</li>
+    <li><b>Human docs (P4):</b> a non-engineer completes the GP how-to; the agent render of the same source is a single <code>llms.txt</code>.</li>
+    <li><b>Wiki (P5):</b> <code>wiki-search "documentation system"</code> returns the compiled article.</li>
+    <li><b>Deploy:</b> harness changes green on CI → <code>install-harness.ps1</code> → <code>~/.claude</code> reflects them.</li>
+  </ul>
+</div></section>
+
+<section id="risks"><div class="wrap">
+  <div class="sec-eyebrow">10 &middot; Risks &amp; open questions</div>
+  <h2>Each risk has a mitigation</h2>
+  <table>
+    <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag risk">rot</span> Docs go stale</td><td>The whole point: on-merge regen + drift→card; graphify already proves the pattern works.</td></tr>
+      <tr><td><span class="tag risk">noise</span> Doc-PR spam on every merge</td><td>doc-author fires only on human-facing/intent changes, verify-only, opens a PR (not direct-commit).</td></tr>
+      <tr><td><span class="tag risk">scope</span> Boiling the ocean</td><td>Lead with agent-nav (P1–P2); human docs (P4) sequenced behind, same engine.</td></tr>
+      <tr><td><span class="tag risk">dup</span> Same content in 3 places</td><td>One source → renders; harness/project/wiki litmus.</td></tr>
+      <tr><td><span class="tag risk">hallucination</span> Invented docs</td><td>doc-author's own guardrail: only document what you can verify; TODO/escalate otherwise.</td></tr>
+      <tr><td><b>Open Q</b></td><td>Surface (in-repo vs hosted) + first proof guides — see §08 controls.</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section id="next"><div class="wrap">
+  <div class="sec-eyebrow">Next session</div>
+  <h2>Where to start</h2>
+  <div class="file-tree"><span class="new-item">Run P1:</span> author repo-root llms.txt + AGENTS.md indexing graphify, the
+CLAUDE.md indexes, and the intent contract; route prototype/documentation/ into
+root CLAUDE.md. Then P2: wire update-context + llms.txt regen into the factory
+merged step so the nav layer self-heals like graphify already does.</div>
+  <p class="small">Harness parts land via <code>claude-harness</code> PRs + <code>install-harness.ps1</code>; project parts via this repo; the framework via the wiki pipeline. Not the autonomous factory (process/infra).</p>
+</div></section>
+
+<footer><div class="wrap">Implemented 2026-06-10 &middot; 2026-06-08 &middot; A Documentation System &middot; agent-navigation first, one source &middot; two renders. Shipped via project PR #100 (P1+P4) &middot; harness PR #9 (P2+P3) &middot; wiki canon article (P5).</div></footer>
+</body>
+</html>

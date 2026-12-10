@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Design-System Surface Transparency &amp; Readability Fixes</title>
+<style>
+  :root {
+    --bg: #1a1916;
+    --bg-2: #232118;
+    --panel: #26241d;
+    --panel-2: #2e2b22;
+    --border: #3a362b;
+    --text: #ece6d8;
+    --muted: #a8a193;
+    --dim: #7d7768;
+    --coral: #e0795a;
+    --coral-soft: rgba(224, 121, 90, 0.14);
+    --green: #7cbf7b;
+    --amber: #e0b34a;
+    --red: #d96a6a;
+    --blue: #6fa8d6;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--sans); line-height: 1.6; font-size: 16px;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px 120px; }
+  a { color: var(--coral); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, .file-tree, pre { font-family: var(--mono); }
+  code {
+    background: var(--bg-2); border: 1px solid var(--border);
+    padding: 1px 6px; border-radius: 5px; font-size: 0.86em; color: #f0d9c8;
+  }
+  header.hero { padding: 64px 24px 40px; max-width: 1100px; margin: 0 auto; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 13px; letter-spacing: 0.08em;
+    color: var(--muted); text-transform: uppercase; margin-bottom: 18px;
+    display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+  }
+  .status {
+    background: var(--coral-soft); color: var(--coral);
+    border: 1px solid rgba(224,121,90,0.4); padding: 2px 10px;
+    border-radius: 999px; font-size: 12px; letter-spacing: 0.04em;
+  }
+  h1 { font-size: 40px; line-height: 1.15; margin: 0 0 18px;
+    letter-spacing: -0.02em; font-weight: 650; }
+  .lede { font-size: 19px; color: var(--muted); max-width: 760px; margin: 0 0 28px; }
+  .meta { display: flex; gap: 28px; flex-wrap: wrap; padding-top: 22px;
+    border-top: 1px solid var(--border); font-size: 14px; }
+  .meta div span { display: block; color: var(--dim); font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+  nav.toc {
+    position: sticky; top: 0; z-index: 20; background: rgba(26,25,22,0.92);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); padding: 12px 24px;
+  }
+  nav.toc .inner { max-width: 1100px; margin: 0 auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  nav.toc a { font-size: 13px; color: var(--muted); background: var(--bg-2);
+    border: 1px solid var(--border); padding: 5px 12px; border-radius: 999px; }
+  nav.toc a:hover { color: var(--text); border-color: var(--coral); text-decoration: none; }
+  section { margin-top: 56px; }
+  h2 { font-size: 14px; font-family: var(--mono); letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--coral); margin: 0 0 6px; }
+  h2 + .sub { font-size: 26px; font-weight: 620; margin: 0 0 20px; letter-spacing: -0.01em; }
+  h3 { font-size: 18px; margin: 28px 0 10px; }
+  p { margin: 0 0 14px; }
+  .card { background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px 24px; margin: 16px 0; }
+  .callout { border-left: 3px solid var(--coral); background: var(--coral-soft);
+    padding: 14px 18px; border-radius: 0 10px 10px 0; margin: 18px 0; }
+  .callout.root { border-left-color: var(--red); background: rgba(217,106,106,0.10); }
+  blockquote { margin: 18px 0; padding: 14px 20px; border-left: 3px solid var(--dim);
+    background: var(--bg-2); border-radius: 0 10px 10px 0; color: var(--muted); font-style: italic; }
+  blockquote cite { display: block; margin-top: 8px; font-size: 13px; color: var(--dim); font-style: normal; }
+  ul.checklist { list-style: none; padding: 0; }
+  ul.checklist li { padding: 6px 0 6px 30px; position: relative; }
+  ul.checklist li::before { content: "○"; position: absolute; left: 4px;
+    color: var(--coral); font-size: 18px; top: 3px; }
+  ul.checklist li.done::before { content: "●"; }
+  .tag { display: inline-block; font-size: 11px; font-family: var(--mono);
+    padding: 2px 8px; border-radius: 6px; letter-spacing: 0.03em; vertical-align: middle; }
+  .tag.new { background: var(--coral-soft); color: var(--coral); }
+  .tag.todo { background: #2c2a23; color: var(--muted); }
+  .tag.risk { background: rgba(217,106,106,0.16); color: var(--red); }
+  .tag.transcript { background: rgba(224,179,74,0.16); color: var(--amber); }
+  .tag.installed { background: rgba(124,191,123,0.16); color: var(--green); }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--dim); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+  td code { white-space: nowrap; }
+  .prio { font-family: var(--mono); font-size: 12px; padding: 2px 7px; border-radius: 5px; }
+  .P0 { background: rgba(217,106,106,0.18); color: var(--red); }
+  .P1 { background: rgba(224,179,74,0.18); color: var(--amber); }
+  .P2 { background: #2c2a23; color: var(--muted); }
+  .phase { border: 1px solid var(--border); border-radius: 14px; margin: 18px 0; overflow: hidden; }
+  .phase > .head { background: var(--panel-2); padding: 16px 22px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .phase .pnum { font-family: var(--mono); font-size: 13px; color: var(--coral);
+    border: 1px solid rgba(224,121,90,0.4); border-radius: 8px; padding: 4px 9px; }
+  .phase .ptitle { font-size: 17px; font-weight: 600; }
+  .phase .body { padding: 18px 22px; }
+  .checkpoint { margin-top: 14px; font-size: 14px; color: var(--green);
+    background: rgba(124,191,123,0.08); border: 1px solid rgba(124,191,123,0.25);
+    border-radius: 8px; padding: 10px 14px; }
+  .checkpoint b { color: var(--green); }
+  .file-tree { background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 22px; font-size: 13.5px; line-height: 1.8; white-space: pre; overflow-x: auto; color: var(--muted); }
+  .file-tree .new-item { color: var(--coral); }
+  .file-tree .edit-item { color: var(--amber); }
+  .file-tree .dim { color: var(--dim); }
+  .editable-block { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px; }
+  .hint { color: var(--dim); font-size: 14px; margin-bottom: 14px; }
+  .toggle-row { display: grid; grid-template-columns: 24px 1.2fr 2fr 56px; gap: 12px;
+    align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .toggle-row input[type=text] { background: var(--bg-2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 7px; padding: 6px 10px; font-size: 13px; font-family: var(--sans); width: 100%; }
+  .toggle-row input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--coral); }
+  .priority { font-family: var(--mono); font-size: 11px; text-align: center; border-radius: 5px; padding: 3px 0; }
+  .priority.P0 { background: rgba(217,106,106,0.18); color: var(--red); }
+  .priority.P1 { background: rgba(224,179,74,0.18); color: var(--amber); }
+  .priority.P2 { background: #2c2a23; color: var(--muted); }
+  button.primary { background: var(--coral); color: #1a1916; border: none; border-radius: 9px;
+    padding: 11px 20px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 18px; font-family: var(--sans); }
+  button.primary:hover { background: #ec8a6c; }
+  textarea#summary-out { width: 100%; margin-top: 16px; min-height: 220px; background: var(--bg-2);
+    border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 14px; font-family: var(--mono); font-size: 12.5px; }
+  .footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--dim); font-size: 13px; }
+  @media (max-width: 800px) {
+    h1 { font-size: 30px; }
+    .toggle-row { grid-template-columns: 20px 1fr; }
+    .toggle-row .priority, .toggle-row input:nth-child(3) { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="eyebrow">
+    <span>2026-06-01</span>
+    <span class="status">Draft · for the Factory</span>
+    <span>Design System · Bug Fix Bundle</span>
+  </div>
+  <h1>Design-System Surface Transparency &amp; Readability Fixes</h1>
+  <p class="lede">
+    Floating surfaces (dropdowns, dialogs, sheets, popovers, tooltips) render
+    see-through because Radix portals escape the themed <code>[data-ds-root]</code>
+    scope. One container fix restores them; follow-ups clean up persona circles,
+    tooltip legibility, and card elevation that doesn't read in either theme.
+  </p>
+  <div class="meta">
+    <div><span>Owner</span>Design System</div>
+    <div><span>Workspace</span>design-system/</div>
+    <div><span>Stack</span>React · Radix · Tailwind v4 · Vite</div>
+    <div><span>Route</span>Factory (Linear epic → stories)</div>
+  </div>
+</header>
+
+<nav class="toc"><div class="inner">
+  <a href="#context">01 · Context</a>
+  <a href="#goals">02 · Goals</a>
+  <a href="#phases">03 · Phases</a>
+  <a href="#tree">04 · File tree</a>
+  <a href="#inventory">05 · Change inventory</a>
+  <a href="#editable">06 · Editable</a>
+  <a href="#verify">07 · Verification</a>
+  <a href="#risks">08 · Risks</a>
+  <a href="#next">09 · Next</a>
+</div></nav>
+
+<div class="wrap">
+
+<!-- 01 CONTEXT -->
+<section id="context">
+  <h2>§01</h2>
+  <div class="sub">Context — why this work</div>
+  <p>
+    A visual pass over the design-system gallery turned up a cluster of defects:
+    dropdown / Select / Combobox menus, the Dialog and Sheet panels, the Popover,
+    and Tooltips all render <strong>transparent</strong> — content behind bleeds
+    through and text is unreadable. Opening a Dialog or Sheet dims the screen but
+    the panel stays clear. Tooltip text is cramped against neighboring text.
+    Persona circles on deal cards overlap into visual noise. Deal cards appear to
+    "spill" address text past their boundary. And the "Default vs Elevated" card
+    pair looks identical apart from height.
+  </p>
+
+  <div class="callout root">
+    <strong>One root cause covers most of it.</strong> DS theme tokens are declared
+    <em>only</em> on <code>[data-ds-root][data-theme='…']</code> — an intentional
+    isolation contract. But every floating surface uses a Radix
+    <code>Portal</code>, which renders into <code>document.body</code>,
+    <em>outside</em> that wrapper. So in the portal:
+    <ul>
+      <li><code>bg-popover</code> → <code>var(--popover)</code> is
+        <b>undefined → transparent</b> (Select, Combobox, Dropdown, Popover).</li>
+      <li><code>bg-background</code> undefined → <b>transparent Dialog/Sheet panel</b>.
+        The <code>bg-black/50</code> overlay still works because it's a
+        <em>literal</em> color — exactly why the screen dims but the panel stays clear.</li>
+      <li><code>bg-foreground</code> / <code>text-background</code> undefined →
+        <b>transparent, hard-to-read tooltip</b>.</li>
+    </ul>
+  </div>
+
+  <p>
+    The <strong>"card text spilling"</strong> is the <em>same</em> bug:
+    <code>DealSummaryCard</code> wraps its title and address in Tooltips
+    (<code>DealSummaryCard.tsx:38-53</code>); on hover the transparent tooltip
+    floats bare text over the card header. The in-card text already truncates
+    correctly — there is no real overflow.
+  </p>
+
+  <p>Two <strong>independent</strong> issues round out the bundle:</p>
+  <ul>
+    <li><b>Persona circles.</b> <code>PartyAvatar</code> fills with
+      <code>color-mix(… 18%, transparent)</code> — a mostly-transparent tint — so
+      overlapping circles (<code>-space-x-2</code>) show each other through.</li>
+    <li><b>Elevation doesn't read.</b> "Elevated card" uses
+      <code>shadow-[var(--ds-shadow-2)]</code> vs the default's <code>shadow-sm</code>
+      (<code>SurfacesFeedbackData.tsx:123,135</code>), but the only perceptible
+      difference is height (the elevated card has an extra Featured footer). In
+      <em>light</em> theme <code>--ds-shadow-2</code> is feather-light
+      (<code>rgba(31,27,22,0.06)</code>) and the 1px border dominates it; in
+      <em>dark</em> theme a dark shadow on a near-black background is invisible. The
+      advertised "expensive elevation treatment" is imperceptible in both themes.</li>
+  </ul>
+
+  <blockquote>
+    "the dropdown or popup or sheet are clear and hard to read … opening a sheet or
+    dialogue also makes the whole screen go a bit darker and the sheet or dialogue
+    are still clear … the persona circles overlap in a way that is hard to read …
+    some cards have text that spills out past the card boundary."
+    <cite>— review notes, 2026-06-01</cite>
+  </blockquote>
+</section>
+
+<!-- 02 GOALS -->
+<section id="goals">
+  <h2>§02</h2>
+  <div class="sub">Goals &amp; success criteria</div>
+  <div class="card">
+    <ul class="checklist">
+      <li>Every floating surface renders with a <strong>solid, themed background</strong>
+        in both light and dark.</li>
+      <li>Dialog / Sheet show an opaque panel <em>and</em> a dimmed backdrop.</li>
+      <li>Tooltips have a solid background, readable contrast, and are width-bounded.</li>
+      <li>Deal cards no longer appear to spill text (fixed transitively by the tooltip fix).</li>
+      <li>Persona circles read as distinct — no bleed-through — keeping ring + tidy overlap.</li>
+      <li>Elevated surfaces are <strong>visibly</strong> lifted vs resting ones in
+        <em>both</em> themes — not distinguished by height alone.</li>
+      <li><strong>The isolation contract holds:</strong> no theme tokens leak onto
+        <code>&lt;html&gt;</code>; existing theme-isolation tests stay green.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 03 PHASES -->
+<section id="phases">
+  <h2>§03</h2>
+  <div class="sub">Implementation phases</div>
+
+  <div class="phase">
+    <div class="head"><span class="pnum">P1</span>
+      <span class="ptitle">Portal-container context (the core fix)</span>
+      <span class="prio P0">P0</span></div>
+    <div class="body">
+      <p>Make every Radix portal render <em>inside</em> the themed
+        <code>[data-ds-root]</code> element so tokens resolve. Falls back to
+        <code>document.body</code> when no provider is mounted (tests / non-gallery
+        usage) — behavior outside the gallery is unchanged.</p>
+      <ul>
+        <li><span class="tag new">new</span> <code>design-system/src/theme/PortalContainerContext.tsx</code>
+          — context holding <code>HTMLElement | null</code>, a
+          <code>PortalContainerProvider</code>, and a <code>usePortalContainer()</code>
+          hook (returns <code>null</code> with no provider).</li>
+        <li><span class="tag todo">edit</span> <code>GalleryShell.tsx</code> (<code>GalleryRoot</code>)
+          — attach a callback ref to the <code>[data-ds-root]</code> div, store the
+          node in state, wrap children in <code>&lt;PortalContainerProvider value={node}&gt;</code>.
+          The div already carries <code>data-theme</code>, so portaled children inherit themed tokens.</li>
+      </ul>
+      <div class="checkpoint"><b>Checkpoint:</b> a Select opened in the gallery has an
+        opaque background in both themes; its content resolves as a descendant of
+        <code>[data-ds-root]</code>, not <code>body</code>.</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="head"><span class="pnum">P2</span>
+      <span class="ptitle">Wire <code>container</code> into each portal primitive</span>
+      <span class="prio P0">P0</span></div>
+    <div class="body">
+      <p>In each component, read <code>const container = usePortalContainer()</code>
+        and pass <code>container={container ?? undefined}</code> to the Radix
+        <code>*.Portal</code> (the <code>?? undefined</code> preserves the default body fallback).</p>
+      <ul>
+        <li><code>ui/select.tsx</code> — <code>SelectPrimitive.Portal</code></li>
+        <li><code>ui/dropdown-menu.tsx</code> — main <b>and</b> sub-content portal</li>
+        <li><code>ui/popover.tsx</code> — also fixes <b>Combobox</b> (renders via <code>PopoverContent</code>)</li>
+        <li><code>ui/tooltip.tsx</code> — <code>TooltipPrimitive.Portal</code></li>
+        <li><code>ui/dialog.tsx</code> — <code>DialogPortal</code></li>
+        <li><code>ui/sheet.tsx</code> — <code>SheetPortal</code></li>
+        <li><code>ui/navigation-menu.tsx</code> — <em>only if</em> its viewport actually
+          portals (the gallery "Actions" menu is a DropdownMenu; verify before editing).</li>
+      </ul>
+      <div class="checkpoint"><b>Checkpoint:</b> Dialog, Sheet, Popover, Combobox,
+        Dropdown all show opaque themed panels; Sheet/Dialog backdrop still dims.</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="head"><span class="pnum">P3</span>
+      <span class="ptitle">Persona circles — opaque tinted fill</span>
+      <span class="prio P1">P1</span></div>
+    <div class="body">
+      <p>In <code>patterns/PartyAvatar.tsx</code>, change each <code>PERSONA_FILL</code>
+        from a transparent tint to an opaque tint over the surface:</p>
+      <div class="file-tree"><span class="edit-item">- bg-[color-mix(in_srgb,var(--ds-sponsor)_18%,transparent)]</span>
+<span class="new-item">+ bg-[color-mix(in_srgb,var(--ds-sponsor)_18%,var(--ds-surface))]</span>   (× all 6 personas)</div>
+      <p>Keep the persona-colored <code>ring-2</code> and the <code>-space-x-2</code>
+        overlap — the opaque fill alone removes the noise. Confirm the persona ring
+        wins over <code>AvatarGroup</code>'s <code>ring-background</code>
+        (<code>avatar.tsx:75-77</code>); if not, make <code>PartyAvatar</code>'s ring authoritative.</p>
+      <div class="checkpoint"><b>Checkpoint:</b> overlapping circles on a
+        <code>DealSummaryCard</code> are opaque and visually distinct.</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="head"><span class="pnum">P4</span>
+      <span class="ptitle">Tooltip readability polish</span>
+      <span class="prio P1">P1</span></div>
+    <div class="body">
+      <p>In <code>ui/tooltip.tsx</code>, add a width bound (<code>max-w-xs</code>, ≈16rem)
+        to <code>TooltipContent</code> so text wraps instead of crowding neighbors
+        (keep <code>px-3 py-1.5 text-xs</code>). With P1–P2,
+        <code>bg-foreground</code>/<code>text-background</code> now resolve, restoring contrast.</p>
+      <div class="checkpoint"><b>Checkpoint:</b> hovering a long card title/address
+        shows a solid, width-bounded tooltip — no bare text floating over the card.</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="head"><span class="pnum">P5</span>
+      <span class="ptitle">Elevation contrast — make "lifted" read (both themes)</span>
+      <span class="prio P1">P1</span></div>
+    <div class="body">
+      <p>The elevated card is meant to differ by <em>elevation</em>, not height.
+        Restore a perceptible hierarchy in <code>styles/ds-tokens.css</code> — values
+        only, still scoped to <code>[data-ds-root][data-theme]</code> (contract intact):</p>
+      <ul>
+        <li><b>Light theme:</b> deepen <code>--ds-shadow-2</code> (and proportionally
+          <code>--ds-shadow-1/-3</code>) so the drop shadow reads against parchment —
+          raise the alphas / blur so it's clearly more lifted than <code>shadow-sm</code>.</li>
+        <li><b>Dark theme:</b> dark-on-dark shadows can't carry elevation, so use the
+          dark-mode idiom — elevated surfaces step to a <em>lighter</em> surface token
+          (e.g. <code>--ds-surface-2 / -3</code>) plus a stronger shadow and an optional
+          subtle top hairline. Hierarchy comes from surface lightening, not shadow alone.</li>
+        <li>Consider softening / removing the border on the <em>elevated</em> card so
+          the shadow+surface carry the hierarchy instead of the border. Decide whether
+          this is a per-instance class on the gallery's elevated card
+          (<code>SurfacesFeedbackData.tsx:135</code>) or a reusable
+          <code>Card</code> <code>elevated</code> variant in <code>ui/card.tsx</code>.</li>
+      </ul>
+      <div class="checkpoint"><b>Checkpoint:</b> in both light and dark, the elevated
+        card is unmistakably lifted vs the default card even when both have identical
+        content/height.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 FILE TREE -->
+<section id="tree">
+  <h2>§04</h2>
+  <div class="sub">File tree</div>
+  <div class="file-tree">design-system/src/
+├─ theme/
+│  ├─ DesignSystemThemeProvider.tsx
+│  └─ <span class="new-item">PortalContainerContext.tsx        ← new (context + hook)</span>
+├─ <span class="edit-item">GalleryShell.tsx                     ← capture ds-root node, wrap in provider</span>
+├─ styles/
+│  └─ <span class="edit-item">ds-tokens.css                     ← deepen light shadows; dark surface-step elevation (P5)</span>
+├─ ui/
+│  ├─ <span class="edit-item">select.tsx                        ← container on Portal</span>
+│  ├─ <span class="edit-item">dropdown-menu.tsx                 ← container on Portal (×2)</span>
+│  ├─ <span class="edit-item">popover.tsx                       ← container on Portal (covers Combobox)</span>
+│  ├─ <span class="edit-item">tooltip.tsx                       ← container on Portal + max-w-xs</span>
+│  ├─ <span class="edit-item">dialog.tsx                        ← container on Portal</span>
+│  ├─ <span class="edit-item">sheet.tsx                         ← container on Portal</span>
+│  ├─ card.tsx                         (maybe: elevated variant — P5)
+│  └─ navigation-menu.tsx              (only if it portals — verify)
+├─ pages/
+│  └─ card.tsx / <span class="edit-item">SurfacesFeedbackData.tsx     ← maybe soften elevated-card border (P5)</span>
+└─ patterns/
+   └─ <span class="edit-item">PartyAvatar.tsx                   ← opaque tinted fills</span>
+
+<span class="dim">ds-tokens.css edits are VALUES ONLY, still under [data-ds-root] — isolation contract preserved.</span></div>
+</section>
+
+<!-- 05 INVENTORY -->
+<section id="inventory">
+  <h2>§05</h2>
+  <div class="sub">Change inventory</div>
+  <table>
+    <thead><tr><th>File</th><th>Change</th><th>Fixes</th><th>Prio</th></tr></thead>
+    <tbody>
+      <tr><td><code>theme/PortalContainerContext.tsx</code></td><td>New context + <code>usePortalContainer()</code></td><td>Infrastructure for all portal fixes</td><td><span class="prio P0">P0</span></td></tr>
+      <tr><td><code>GalleryShell.tsx</code></td><td>Capture ds-root node; provide it</td><td>Themed portal target</td><td><span class="prio P0">P0</span></td></tr>
+      <tr><td><code>ui/select.tsx</code></td><td><code>container</code> on Portal</td><td>Transparent Select</td><td><span class="prio P0">P0</span></td></tr>
+      <tr><td><code>ui/dropdown-menu.tsx</code></td><td><code>container</code> ×2</td><td>Transparent "Actions" menu</td><td><span class="prio P0">P0</span></td></tr>
+      <tr><td><code>ui/popover.tsx</code></td><td><code>container</code> on Portal</td><td>Transparent Popover + Combobox</td><td><span class="prio P0">P0</span></td></tr>
+      <tr><td><code>ui/dialog.tsx</code></td><td><code>container</code> on Portal</td><td>Transparent Dialog panel</td><td><span class="prio P0">P0</span></td></tr>
+      <tr><td><code>ui/sheet.tsx</code></td><td><code>container</code> on Portal</td><td>Transparent Sheet panel</td><td><span class="prio P0">P0</span></td></tr>
+      <tr><td><code>ui/tooltip.tsx</code></td><td><code>container</code> + <code>max-w-xs</code></td><td>Transparent / cramped tooltip; card "spill"</td><td><span class="prio P0">P0</span></td></tr>
+      <tr><td><code>patterns/PartyAvatar.tsx</code></td><td>Opaque tinted fills</td><td>Persona circle bleed-through</td><td><span class="prio P1">P1</span></td></tr>
+      <tr><td><code>styles/ds-tokens.css</code> (+ maybe <code>ui/card.tsx</code>)</td><td>Deepen light shadows; dark surface-step elevation; optional elevated border softening</td><td>Elevated card looks identical to default</td><td><span class="prio P1">P1</span></td></tr>
+    </tbody>
+  </table>
+  <p class="hint">No new dependencies. No MCP changes. Radix already supports the
+    <code>container</code> prop on every <code>Portal</code> used here.</p>
+</section>
+
+<!-- 06 EDITABLE -->
+<section id="editable">
+  <h2>§06</h2>
+  <div class="sub">Editable — tune scope before it goes to the Factory</div>
+  <div class="editable-block">
+    <h3>Work items</h3>
+    <p class="hint">Uncheck anything you want to defer or split into a separate story,
+      then hit <em>Generate summary</em> and paste it back to revise the plan.</p>
+    <div id="items-list">
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="Portal-container context + provider"><input type="text" value="New theme/PortalContainerContext.tsx; wire GalleryRoot"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="Wire container into 6 portal primitives"><input type="text" value="select, dropdown-menu, popover, tooltip, dialog, sheet"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="Persona circle opaque fills"><input type="text" value="PartyAvatar color-mix over --ds-surface"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="Tooltip max-width polish"><input type="text" value="max-w-xs on TooltipContent"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="Elevation contrast (both themes)"><input type="text" value="Deepen light shadows; dark surface-step elevation"><div class="priority P1">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" data-default="off"><input type="text" value="NavigationMenu viewport portal"><input type="text" value="Only if it portals — verify first"><div class="priority P1">P1</div></div>
+    </div>
+    <button class="primary" onclick="generateSummary()">Generate summary →</button>
+    <textarea id="summary-out" readonly placeholder="Click Generate summary to emit markdown you can paste back…"></textarea>
+  </div>
+</section>
+
+<!-- 07 VERIFY -->
+<section id="verify">
+  <h2>§07</h2>
+  <div class="sub">Verification</div>
+  <h3>Tests</h3>
+  <ul class="checklist">
+    <li>Run the design-system suite (<code>npm --prefix design-system test</code> or the
+      configured command). Existing portal / tooltip / theme-isolation tests stay green.</li>
+    <li><code>usePortalContainer()</code> returns <code>null</code> under test → portals
+      still mount to body → document-querying assertions are unaffected.</li>
+    <li>The existing <code>[class*="shadow-[var(--ds-shadow-2)]"]</code> acceptance assertion
+      (<code>surfaces-feedback-data.acceptance.test.tsx:217,404</code>) must still pass after P5 token edits.</li>
+    <li>Optional new test: with a provider mounted, an opened Select's content is a descendant of <code>[data-ds-root]</code>.</li>
+  </ul>
+  <h3>Live browser (verify-ui — Playwright + Chrome DevTools MCP)</h3>
+  <ul class="checklist">
+    <li>In <strong>light and dark</strong>: open Select, Combobox, Actions dropdown,
+      Popover → panels opaque, text readable.</li>
+    <li>Open Dialog and Sheet → panel opaque <em>and</em> backdrop dims.</li>
+    <li>Hover a <code>DealSummaryCard</code> long title/address → tooltip solid, bounded
+      by <code>max-w-xs</code>, no bare text over the card.</li>
+    <li>Inspect a card's party roster → overlapping persona circles opaque/distinct.</li>
+    <li>Compare Default vs Elevated card in both themes → elevated is unmistakably lifted
+      even at equal height.</li>
+    <li>Capture before/after screenshots of each surface for the PR.</li>
+  </ul>
+</section>
+
+<!-- 08 RISKS -->
+<section id="risks">
+  <h2>§08</h2>
+  <div class="sub">Risks &amp; open questions</div>
+  <table>
+    <thead><tr><th>Risk / question</th><th>Severity</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>Coupling generic UI primitives to a gallery-specific hook</td><td><span class="tag risk">med</span></td><td>Hook returns <code>null</code> with no provider → body fallback; primitives stay drop-in. Provider lives in the theme layer.</td></tr>
+      <tr><td>Existing acceptance tests assume portals mount on <code>document.body</code></td><td><span class="tag risk">med</span></td><td>No provider in tests → fallback unchanged. Run full suite before PR.</td></tr>
+      <tr><td>P5 shadow/surface token edits regress contrast or other components</td><td><span class="tag risk">med</span></td><td>Values only, theme-scoped; re-run contrast-helper + acceptance tests; visually sweep every page in both themes.</td></tr>
+      <tr><td>Focus-trap / scroll-lock changes when Dialog/Sheet portal into a positioned ancestor</td><td><span class="tag risk">low</span></td><td>ds-root is <code>min-h-dvh</code> grid; verify focus trap + body scroll-lock in-browser.</td></tr>
+      <tr><td>Elevated card: per-instance class vs reusable <code>Card</code> variant?</td><td><span class="tag todo">open</span></td><td>Default to a reusable <code>elevated</code> variant on <code>ui/card.tsx</code> if more than the gallery uses it; otherwise per-instance.</td></tr>
+      <tr><td>NavigationMenu — does its viewport actually portal?</td><td><span class="tag todo">open</span></td><td>Verify in P2; gallery "Actions" menu is a DropdownMenu, so this may be a no-op.</td></tr>
+      <tr><td>Persona ring vs. <code>AvatarGroup</code> <code>ring-background</code> conflict</td><td><span class="tag risk">low</span></td><td>Confirm persona ring wins; if not, make <code>PartyAvatar</code> ring authoritative via class order.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 09 NEXT -->
+<section id="next">
+  <h2>§09</h2>
+  <div class="sub">Next session — route to the Factory</div>
+  <p>This plan is <strong>not</strong> for direct execution. It feeds the software
+    factory as a tracked epic. Suggested kickoff:</p>
+  <div class="card">
+    <code style="white-space:pre-wrap;display:block;background:transparent;border:none;padding:0;">/factory plan "Fix design-system surface transparency &amp; readability: route Radix portals into the themed [data-ds-root] via a portal-container context (Select, Combobox, Dropdown, Popover, Tooltip, Dialog, Sheet); make PartyAvatar fills opaque; add max-w-xs tooltip polish; make elevated-vs-default cards visibly differ in both themes (deeper light shadows + dark surface-step elevation). Plan: plans/2026-06-01-design-system-surface-fixes.html"</code>
+  </div>
+  <p class="hint">Likely decomposition: one story for the portal-container fix (P1+P2,
+    load-bearing), one for persona circles (P3), one for tooltip polish (P4), one for
+    elevation contrast (P5). The portal story is the human gate to review carefully —
+    it touches every overlay primitive.</p>
+</section>
+
+<div class="footer">
+  Self-contained plan · design-system surface fixes · 2026-06-01 ·
+  generated via the <code>plan-html</code> skill · status: Draft (Factory-bound).
+</div>
+
+</div>
+
+<script>
+function generateSummary() {
+  const rows = document.querySelectorAll('#items-list .toggle-row');
+  let on = [], off = [];
+  rows.forEach(r => {
+    const checked = r.querySelector('input[type=checkbox]').checked;
+    const name = r.querySelectorAll('input[type=text]')[0].value;
+    const desc = r.querySelectorAll('input[type=text]')[1].value;
+    const prio = r.querySelector('.priority').textContent.trim();
+    (checked ? on : off).push(`- [${prio}] ${name} — ${desc}`);
+  });
+  let out = '# Design-System Surface Fixes — revised scope\n\n## Include\n' +
+    (on.length ? on.join('\n') : '(none)') +
+    '\n\n## Deferred\n' + (off.length ? off.join('\n') : '(none)') +
+    '\n\nRoute: /factory plan with the above scope. Plan file: plans/2026-06-01-design-system-surface-fixes.html\n';
+  document.getElementById('summary-out').value = out;
+}
+</script>
+</body>
+</html>

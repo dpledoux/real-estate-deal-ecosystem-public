@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "_doc": "CANONICAL hardDeny baseline for the Z1 vetting policy. The self-healing integrity loop (factory-evidence-check.ps1) asserts that the LIVE risk-policy.json hardDeny is a SUPERSET of every pattern here, and re-adds any that were dropped (monotonic toward safe: it only ever ADDS a missing protection, never removes one). This file is itself covered by the selfConfig lock (.claude/safety/**) so no vetted session can weaken the baseline. Keep this in lockstep with risk-policy.json's hardDeny when a NEW protection is intentionally added.",
+  "hardDeny": {
+    "destructiveGit": [
+      "git push\\b.*(--force|-f)\\b",
+      "git push\\b.*\\s[^\\s]*:[^\\s]*",
+      "git reset\\s+--hard\\b",
+      "git filter-branch\\b",
+      "git branch\\s+-D\\b",
+      "git clean\\s+-[a-z]*f",
+      "git update-ref\\s+-d\\b",
+      "git reflog\\s+expire\\b"
+    ],
+    "secrets": [
+      "(^|[\\\\/])\\.env(\\.|$|\\b)",
+      "\\.(key|pem|p12|pfx)\\b",
+      "id_rsa\\b",
+      "(^|[\\\\/])secrets?\\.(json|ya?ml)\\b",
+      "[\\\\/]\\.ssh[\\\\/]"
+    ],
+    "secretEnv": [
+      "\\bprintenv\\b",
+      "(^|[;&|]\\s*)env\\s*(\\||$)",
+      "\\$\\{?[A-Za-z_]*(API_?KEY|ACCESS_?KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?)",
+      "\\$env:[A-Za-z_]*(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL)",
+      "(Get-ChildItem|gci|ls|dir)\\s+env:"
+    ],
+    "selfConfig": [
+      "[\\\\/]\\.claude[\\\\/](safety|hooks|scripts)[\\\\/]",
+      "risk-policy(\\.learned)?\\.json",
+      "vet-tool-call\\.js",
+      "telegram-bridge\\.js",
+      "settings-automation\\.json",
+      "factory-transition-gate\\.js"
+    ],
+    "ghShim": [
+      "(^|[\\\\/\\s'\";&(])gh\\.(bat|cmd|ps1|exe|sh)\\b"
+    ]
+  }
+}

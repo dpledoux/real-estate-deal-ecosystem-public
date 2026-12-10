@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan — Real Estate Deal Ecosystem · Environment Setup</title>
+<style>
+  :root {
+    --bg: #1a1a1a;
+    --surface: #232323;
+    --surface-2: #2a2a2a;
+    --surface-3: #333;
+    --border: #3a3a3a;
+    --border-soft: #2e2e2e;
+    --text: #ebe8df;
+    --text-muted: #9a948a;
+    --text-dim: #6e6a63;
+    --accent: #d97757;
+    --accent-soft: #f0a988;
+    --accent-bg: rgba(217, 119, 87, 0.12);
+    --success: #7fbf7b;
+    --warn: #e0b34a;
+    --danger: #d96a6a;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6; font-size: 15px; -webkit-font-smoothing: antialiased; }
+  body { max-width: 1100px; margin: 0 auto; padding: 0 32px 96px; }
+  a { color: var(--accent-soft); text-decoration: none; border-bottom: 1px dashed var(--border); }
+  a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  code, pre, .mono { font-family: var(--mono); font-size: 13px; }
+  code { background: var(--surface-2); padding: 2px 6px; border-radius: 4px; color: var(--accent-soft); border: 1px solid var(--border-soft); }
+  pre { background: var(--surface); padding: 16px 20px; border-radius: var(--radius); border: 1px solid var(--border); overflow-x: auto; line-height: 1.55; }
+  pre code { background: transparent; border: 0; padding: 0; color: var(--text); }
+
+  header.hero { padding: 56px 0 32px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+  header.hero .eyebrow { color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; }
+  header.hero h1 { font-size: 38px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 16px; }
+  header.hero p.lede { color: var(--text-muted); font-size: 17px; margin: 0 0 24px; max-width: 720px; }
+  header.hero .meta { display: flex; flex-wrap: wrap; gap: 24px; font-size: 13px; color: var(--text-dim); }
+  header.hero .meta span strong { color: var(--text-muted); font-weight: 600; }
+
+  section { margin-bottom: 56px; }
+  h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 8px; display: flex; align-items: baseline; gap: 12px; }
+  h2 .num { color: var(--accent); font-family: var(--mono); font-size: 14px; font-weight: 500; }
+  h2 + p.section-lede { color: var(--text-muted); margin: 0 0 24px; max-width: 760px; }
+  h3 { font-size: 17px; font-weight: 600; margin: 28px 0 12px; color: var(--text); }
+  h4 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 16px; }
+  .card.compact { padding: 14px 18px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 800px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 14px; }
+  th { text-align: left; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--surface); }
+  td { padding: 12px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+  tr:hover td { background: var(--surface-2); }
+  td.mono { font-family: var(--mono); font-size: 13px; color: var(--accent-soft); }
+  td.center { text-align: center; }
+
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .tag.new { background: var(--accent-bg); color: var(--accent); }
+  .tag.team-os { background: rgba(127, 191, 123, 0.12); color: var(--success); }
+  .tag.transcript { background: rgba(224, 179, 74, 0.12); color: var(--warn); }
+  .tag.installed { background: rgba(127, 191, 123, 0.12); color: var(--success); }
+  .tag.todo { background: rgba(154, 148, 138, 0.15); color: var(--text-muted); }
+  .tag.risk { background: rgba(217, 106, 106, 0.15); color: var(--danger); }
+
+  details { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0; margin-bottom: 12px; overflow: hidden; }
+  details[open] { background: var(--surface); }
+  summary { cursor: pointer; padding: 14px 20px; font-weight: 600; font-size: 15px; list-style: none; display: flex; align-items: center; gap: 12px; user-select: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸"; color: var(--accent); transition: transform 0.15s; display: inline-block; }
+  details[open] summary::before { transform: rotate(90deg); }
+  details > *:not(summary) { padding: 0 20px 20px; }
+  details > pre { margin: 0 20px 20px; }
+
+  .file-tree { font-family: var(--mono); font-size: 13px; line-height: 1.7; color: var(--text); background: var(--surface); padding: 20px 24px; border-radius: var(--radius); border: 1px solid var(--border); overflow-x: auto; white-space: pre; }
+  .file-tree .comment { color: var(--text-dim); }
+  .file-tree .new-item { color: var(--accent-soft); }
+  .file-tree .folder { color: var(--text); font-weight: 600; }
+
+  ul.checklist { list-style: none; padding: 0; margin: 12px 0; }
+  ul.checklist li { padding: 8px 0; border-bottom: 1px solid var(--border-soft); display: flex; align-items: flex-start; gap: 12px; }
+  ul.checklist li:last-child { border-bottom: 0; }
+  ul.checklist li::before { content: "□"; color: var(--text-dim); font-family: var(--mono); margin-top: 1px; }
+  ul.checklist li.done::before { content: "✓"; color: var(--success); }
+
+  /* Editable section */
+  .editable-block { background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%); border: 1px solid var(--accent); border-radius: var(--radius); padding: 24px 28px; margin: 24px 0; }
+  .editable-block h3 { margin-top: 0; color: var(--accent-soft); display: flex; align-items: center; gap: 10px; }
+  .editable-block h3::before { content: "✎"; color: var(--accent); }
+  .editable-block p.hint { color: var(--text-muted); font-size: 13px; margin: 0 0 16px; }
+  .toggle-row { display: grid; grid-template-columns: 32px 1fr 2fr 80px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
+  .toggle-row:last-child { border-bottom: 0; }
+  .toggle-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  .toggle-row input[type=text] { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 10px; color: var(--text); font-family: var(--sans); font-size: 13px; width: 100%; }
+  .toggle-row input[type=text]:focus { outline: 0; border-color: var(--accent); }
+  .toggle-row .priority { font-family: var(--mono); font-size: 11px; color: var(--text-dim); text-align: center; }
+  .toggle-row .priority.P0 { color: var(--accent); }
+  .toggle-row.disabled { opacity: 0.45; }
+  .editable-block .actions { display: flex; gap: 12px; margin-top: 20px; align-items: center; }
+  button.primary { background: var(--accent); color: #1a1a1a; border: 0; padding: 10px 18px; border-radius: var(--radius-sm); font-weight: 600; font-size: 14px; cursor: pointer; font-family: var(--sans); }
+  button.primary:hover { background: var(--accent-soft); }
+  button.ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); padding: 10px 18px; border-radius: var(--radius-sm); font-weight: 500; font-size: 14px; cursor: pointer; font-family: var(--sans); }
+  button.ghost:hover { color: var(--text); border-color: var(--text-dim); }
+  .output { margin-top: 20px; }
+  .output textarea { width: 100%; min-height: 200px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; color: var(--text); font-family: var(--mono); font-size: 12px; line-height: 1.6; resize: vertical; }
+  .output textarea:focus { outline: 0; border-color: var(--accent); }
+
+  nav.toc { position: sticky; top: 0; background: var(--bg); padding: 12px 0; margin: -12px 0 24px; border-bottom: 1px solid var(--border); z-index: 10; display: flex; gap: 6px; flex-wrap: wrap; }
+  nav.toc a { font-size: 12px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 100px; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+  nav.toc a:hover { color: var(--accent); border-color: var(--accent); }
+
+  .callout { padding: 16px 20px; border-radius: var(--radius); border-left: 3px solid var(--accent); background: var(--accent-bg); margin: 16px 0; font-size: 14px; color: var(--text); }
+  .callout strong { color: var(--accent-soft); }
+  .callout.warn { border-left-color: var(--warn); background: rgba(224, 179, 74, 0.08); }
+  .callout.warn strong { color: var(--warn); }
+
+  .quote { border-left: 2px solid var(--border); padding: 4px 0 4px 16px; color: var(--text-muted); font-style: italic; margin: 12px 0; }
+  .quote cite { display: block; color: var(--text-dim); font-style: normal; font-size: 12px; margin-top: 6px; }
+
+  .phase { display: grid; grid-template-columns: 60px 1fr; gap: 20px; padding: 24px 0; border-bottom: 1px solid var(--border-soft); }
+  .phase:last-child { border-bottom: 0; }
+  .phase .label { color: var(--accent); font-family: var(--mono); font-size: 13px; font-weight: 600; padding-top: 2px; }
+  .phase h3 { margin-top: 0; }
+  .phase ul { margin: 8px 0 12px; padding-left: 18px; color: var(--text); }
+  .phase ul li { margin: 4px 0; }
+
+  hr { border: 0; border-top: 1px solid var(--border); margin: 48px 0; }
+
+  footer { color: var(--text-dim); font-size: 12px; padding-top: 32px; border-top: 1px solid var(--border); text-align: center; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="eyebrow">Plan · 2026-05-23 · Status: Draft</div>
+  <h1>Real Estate Deal Ecosystem — Environment Setup</h1>
+  <p class="lede">Stand up a Claude-Code-native "Team OS" foundation in a fresh workspace so we can plan, design, and build a multi-persona React+TanStack prototype agentically. No prototype code yet — this plan is about the operating environment around it.</p>
+  <div class="meta">
+    <span><strong>Owner</strong> · Donovan Pledoux</span>
+    <span><strong>Workspace</strong> · <code>C:\AI Projects\real-estate-deal-ecosystem</code></span>
+    <span><strong>Eventual product</strong> · Multi-persona deal hub (investor + broker + lender + attorney + title)</span>
+    <span><strong>Stack</strong> · React + Vite + TanStack (router/forms/table/query) + TS + Zod + Tailwind v4 + shadcn/ui + MSW + Vitest + Playwright + Storybook</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#context">Context</a>
+  <a href="#goals">Goals</a>
+  <a href="#phases">Phases</a>
+  <a href="#structure">Folder structure</a>
+  <a href="#mcps">MCPs</a>
+  <a href="#skills">Skills</a>
+  <a href="#agents">Agents</a>
+  <a href="#commands">Commands</a>
+  <a href="#tweak">Tweak the plan</a>
+  <a href="#verify">Verification</a>
+  <a href="#risks">Risks &amp; open questions</a>
+  <a href="#next">Next session</a>
+</nav>
+
+<!-- ============================================================ -->
+<section id="context">
+  <h2><span class="num">01</span> Context</h2>
+  <p class="section-lede">Why this work, why now.</p>
+
+  <div class="card">
+    <p><strong>Today's reality.</strong> Workspace is empty: a few transcripts in <code>docs/transcripts/</code>, the just-created <code>refero</code> MCP, an overly-broad <code>.claude/settings.local.json</code>, and an empty subfolder. No package.json, no skills, no agents, no folder structure, no domain context.</p>
+    <p><strong>The destination.</strong> A clickable prototype of a multi-persona real estate deal ecosystem — investor underwriting + broker pipeline + lender/attorney/title collaboration. Built on React + Vite + TanStack (router, forms, table, query) with TypeScript + Zod + Tailwind v4 + shadcn/ui + MSW.</p>
+    <p><strong>The gap.</strong> Building that prototype agentically — with quality PM, design, and dev workflows — requires the <em>environment around the code</em> to exist first. That's what this plan delivers.</p>
+  </div>
+
+  <div class="quote">
+    "Plans matter. PRDs matter. Spec matters. Even as these models get more intelligent, you still feel like that's a really important part of the process."
+    <cite>— Thariq Shihipar, How I AI · why-claude-code-engineer-uses-html-instead-of-markdown-plans</cite>
+  </div>
+
+  <div class="quote">
+    "The repository is something the whole team should be building together… It becomes the onus on everyone to be updating the repository and making the team's shared context better. This is how teams become really high performing in an AI native era."
+    <cite>— Hannah, future-of-pm-teams-team-os-transcript</cite>
+  </div>
+
+  <div class="callout">
+    <strong>Why HTML for this plan?</strong> Per the Shihipar transcript: HTML plans are scrollable, richer, and you actually read them. Long markdown plans get skimmed. This file is the first artifact in our new system — it doubles as a working example of the <code>plan-html</code> skill we're about to define.
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="goals">
+  <h2><span class="num">02</span> Goals &amp; success criteria</h2>
+  <p class="section-lede">What "done" looks like for this plan's implementation.</p>
+
+  <ul class="checklist">
+    <li>Clean <code>.claude/</code> configuration with appropriate permissions split between shared (<code>settings.json</code>) and local (<code>settings.local.json</code>).</li>
+    <li>Five MCPs connected and verified: refero, shadcn, Playwright, GitHub, Chrome DevTools.</li>
+    <li>Team-OS folder structure scaffolded, with lean CLAUDE.md files at root and in each major folder.</li>
+    <li>Eleven rich, opinionated skills in <code>.claude/skills/</code> — each with a real <code>SKILL.md</code>, a philosophy section, structural rules, and at least one worked example.</li>
+    <li>Seven agent personas defined in <code>.claude/agents/</code> — PM, designer, frontend engineer, architect, researcher, reviewer, QA.</li>
+    <li>Three custom slash commands: <code>/new-feature</code>, <code>/save-plan</code>, <code>/update-context</code>.</li>
+    <li>Real estate domain seed: glossary, deal lifecycle, persona profiles, mock-data templates.</li>
+    <li><code>feature-index.yaml</code> at root with empty-but-structured entries ready for first feature.</li>
+    <li>This plan saved to <code>plans/2026-05-23-environment-setup.html</code> in the workspace and referenced in the feature index.</li>
+    <li>A fresh Claude Code session can answer "what skills do I have?" and "where do I put a new PRD?" purely from CLAUDE.md routing.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="phases">
+  <h2><span class="num">03</span> Implementation phases</h2>
+  <p class="section-lede">Sequenced so each phase produces a stable, verifiable checkpoint.</p>
+
+  <div class="phase">
+    <div class="label">P1</div>
+    <div>
+      <h3>Save this plan to the workspace + clean config</h3>
+      <ul>
+        <li>Write this HTML to <code>plans/2026-05-23-environment-setup.html</code>.</li>
+        <li>Create <code>.claude/settings.json</code> (shared) with project-level permissions; trim <code>settings.local.json</code> to user-only overrides.</li>
+        <li>Remove overly-broad wildcards (<code>Bash(claude mcp *)</code>, etc.) — keep only what's actually needed.</li>
+        <li><strong>Checkpoint:</strong> <code>cat .claude/settings.json</code> shows clean structure; plan file opens in browser.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P2</div>
+    <div>
+      <h3>Install + verify MCPs</h3>
+      <ul>
+        <li>Install shadcn, Playwright, GitHub, Chrome DevTools MCPs (commands in §05).</li>
+        <li>For GitHub: confirm auth approach (PAT vs. <code>gh auth</code>).</li>
+        <li>Run <code>claude mcp list</code> — all 5 connected and healthy.</li>
+        <li><strong>Checkpoint:</strong> all MCPs show <code>✓ Connected</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P3</div>
+    <div>
+      <h3>Team-OS folder structure + routing</h3>
+      <ul>
+        <li>Create folder tree (see §04).</li>
+        <li>Write root <code>CLAUDE.md</code>: lean — doc index, persona roster, MCP list, plan-storage convention. Target &lt;80 lines.</li>
+        <li>Write folder-level <code>CLAUDE.md</code> for product/, engineering/, design/, analytics/, plans/, prototype/, docs/domain/.</li>
+        <li>Create empty <code>feature-index.yaml</code> with comment header and one stub entry for the first prototype feature.</li>
+        <li><strong>Checkpoint:</strong> in a fresh session, ask "where do PRDs live?" — Claude routes via root CLAUDE.md without exploration.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P4</div>
+    <div>
+      <h3>Foundational skills (rich)</h3>
+      <ul>
+        <li>Write <code>SKILL.md</code> for all 11 skills (see §06).</li>
+        <li>Each skill: frontmatter (name, description), philosophy/when-to-use, structural rules, worked example, quality checklist.</li>
+        <li>For <code>plan-html</code>: include this file as the canonical worked example.</li>
+        <li>For <code>design-system-html</code>: create <code>design/design-system.html</code> stub with token palette + 3 components.</li>
+        <li><strong>Checkpoint:</strong> in a fresh session, run a customer call → skill auto-invokes and produces a summary matching the format.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P5</div>
+    <div>
+      <h3>Agent personas</h3>
+      <ul>
+        <li>Write agent files for all 7 personas (see §07).</li>
+        <li>Each: name, description (when to invoke), explicit tool list, model recommendation, system prompt with role + standards + escalation triggers.</li>
+        <li>Reference skills the agent owns (e.g., PM agent owns <code>prd-writer</code>, <code>customer-call-summary</code>).</li>
+        <li><strong>Checkpoint:</strong> <code>/agents</code> lists all 7; invoking each gives a role-appropriate intro.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P6</div>
+    <div>
+      <h3>Slash commands</h3>
+      <ul>
+        <li><code>/new-feature</code>: orchestrates PRD → RFC → engineering plan → ticket-ready spec. Uses PM + architect agents.</li>
+        <li><code>/save-plan</code>: copies current ephemeral plan from <code>~/.claude/plans/</code> to workspace <code>plans/YYYY-MM-DD-{slug}.html</code> and updates feature-index.</li>
+        <li><code>/update-context</code>: refreshes CLAUDE.md doc indexes after structural changes.</li>
+        <li><strong>Checkpoint:</strong> <code>/help</code> lists all three; <code>/save-plan</code> round-trips this very file as a smoke test.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P7</div>
+    <div>
+      <h3>Real estate domain seed</h3>
+      <ul>
+        <li><code>docs/domain/glossary.md</code>: cap rate, IRR, LTV, NOI, DSCR, EMD, etc.</li>
+        <li><code>docs/domain/deal-lifecycle.md</code>: sourcing → LOI → DD → closing → asset mgmt (stage definitions, typical artifacts, gating).</li>
+        <li><code>docs/domain/personas.md</code>: investor / broker / lender / attorney / title — goals, jobs-to-be-done, what they look at first.</li>
+        <li><code>product/customers/personas/</code>: one file per persona with synthetic profile + sample deal.</li>
+        <li><strong>Checkpoint:</strong> ask "what does a broker care about during DD?" — Claude pulls from domain docs.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="label">P8</div>
+    <div>
+      <h3>Smoke test &amp; close-out</h3>
+      <ul>
+        <li>Fresh session: "Plan the deal-hub MVP" — Claude should automatically invoke <code>plan-html</code>, route through PM agent, ask about personas, produce an HTML plan saved via <code>/save-plan</code>.</li>
+        <li>Update root CLAUDE.md with anything missed.</li>
+        <li>Commit everything as initial workspace baseline (optional: <code>git init</code> + first commit).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="structure">
+  <h2><span class="num">04</span> Folder structure</h2>
+  <p class="section-lede">Team-OS pattern adapted for a solo-builder/multi-persona prototype context. Orange = new.</p>
+
+  <pre class="file-tree"><span class="folder">real-estate-deal-ecosystem/</span>
+├── <span class="new-item">CLAUDE.md</span>                     <span class="comment"># lean root: doc index, persona roster, MCPs, plan convention</span>
+├── <span class="new-item">feature-index.yaml</span>            <span class="comment"># master lookup: feature → PRD, RFC, plan, schemas</span>
+├── .claude/
+│   ├── <span class="new-item">settings.json</span>             <span class="comment"># shared, project-level</span>
+│   ├── settings.local.json          <span class="comment"># trimmed to user-local only</span>
+│   ├── <span class="new-item">skills/</span>                   <span class="comment"># 11 rich SKILL.md files (see §06)</span>
+│   ├── <span class="new-item">agents/</span>                   <span class="comment"># 7 persona agents (see §07)</span>
+│   └── <span class="new-item">commands/</span>                 <span class="comment"># /new-feature, /save-plan, /update-context</span>
+├── docs/
+│   ├── transcripts/                 <span class="comment"># existing: team-os, html-plans</span>
+│   ├── <span class="new-item">domain/</span>                   <span class="comment"># glossary, deal-lifecycle, personas</span>
+│   └── <span class="new-item">references/</span>               <span class="comment"># architecture diagrams, links to outside material</span>
+├── <span class="new-item">product/</span>
+│   ├── CLAUDE.md
+│   ├── PRDs/                        <span class="comment"># by product area once they emerge</span>
+│   ├── strategy/
+│   ├── customers/
+│   │   └── personas/                <span class="comment"># synthetic personas for the prototype</span>
+│   └── competitive-research/        <span class="comment"># HTML comparisons live here</span>
+├── <span class="new-item">engineering/</span>
+│   ├── CLAUDE.md
+│   ├── plans/
+│   ├── rfcs/
+│   └── bug-investigations/
+├── <span class="new-item">design/</span>
+│   ├── CLAUDE.md
+│   ├── <span class="new-item">design-system.html</span>        <span class="comment"># living design system, refero-styled</span>
+│   ├── mockups/
+│   └── component-library/
+├── <span class="new-item">analytics/</span>                    <span class="comment"># seeded for when the product ships</span>
+│   ├── CLAUDE.md
+│   ├── metrics/
+│   ├── schemas/
+│   └── queries/
+├── <span class="new-item">plans/</span>                        <span class="comment"># workspace plan storage per team-os</span>
+│   └── <span class="new-item">2026-05-23-environment-setup.html</span>  <span class="comment"># this file, after P1</span>
+└── <span class="new-item">prototype/</span>                    <span class="comment"># placeholder; React app scaffolded in a future session</span>
+    └── README.md                    <span class="comment"># "not yet — see plans/ for the plan to plan this"</span>
+</pre>
+
+  <div class="callout">
+    <strong>Why a <code>plans/</code> folder in the workspace?</strong> The team-os transcript explicitly recommends elevating plan files to first-class artifacts so future sessions (and reviewers) can build off prior planning. The <code>~/.claude/plans/</code> folder is ephemeral (24–72h TTL). Anything we'd want to reference in a month belongs here.
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="mcps">
+  <h2><span class="num">05</span> MCP servers</h2>
+  <p class="section-lede">Five MCPs covering design references, component pulls, browser verification, source control, and runtime inspection.</p>
+
+  <table>
+    <thead><tr><th style="width:14%">MCP</th><th>Why we need it</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><strong>refero</strong></td><td>Design reference library — Anthropic-style tokens, component patterns, layout inspirations. Powers the <code>plan-html</code> and <code>design-system-html</code> skills.</td><td><span class="tag installed">Installed</span></td></tr>
+      <tr><td><strong>shadcn</strong></td><td>Pull shadcn/ui components on demand into <code>prototype/src/components/ui/</code>. Aligns with "Claude can read and edit the source" philosophy.</td><td><span class="tag todo">To install</span></td></tr>
+      <tr><td><strong>Playwright</strong></td><td>Open the prototype in a headless browser; assert UI state; take screenshots. Powers the <code>verify-ui</code> skill and QA agent.</td><td><span class="tag todo">To install</span></td></tr>
+      <tr><td><strong>GitHub</strong></td><td>PR-driven workflow (per team-os transcript): open PRs, request reviews, comment, merge — all from Claude.</td><td><span class="tag todo">To install</span></td></tr>
+      <tr><td><strong>Chrome DevTools</strong></td><td>Live inspection of a running session — network, console, performance. Complements Playwright (which is for scripted assertions).</td><td><span class="tag todo">To install</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Install commands (verify package names at install time)</h3>
+  <pre><code># Already done
+claude mcp add --transport http refero https://api.refero.design/mcp --header "Authorization: Bearer ***"
+
+# Playwright (official, well-maintained)
+claude mcp add --transport stdio playwright -- npx -y @playwright/mcp@latest
+
+# shadcn/ui (community — confirm latest package name)
+claude mcp add --transport stdio shadcn -- npx -y @jpisnice/shadcn-ui-mcp-server@latest
+
+# Chrome DevTools (official Chrome team)
+claude mcp add --transport stdio chrome-devtools -- npx -y chrome-devtools-mcp@latest
+
+# GitHub (official Anthropic-supported)
+claude mcp add --transport stdio github -- npx -y @modelcontextprotocol/server-github
+#   requires GITHUB_PERSONAL_ACCESS_TOKEN env var
+
+# Verify
+claude mcp list</code></pre>
+
+  <div class="callout warn">
+    <strong>Verify-at-install.</strong> MCP package names move fast. The implementation step should grep the latest published name for each before running, and fall back to alternatives if any are deprecated.
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="skills">
+  <h2><span class="num">06</span> Skills inventory</h2>
+  <p class="section-lede">Eleven foundational skills. Each gets a full SKILL.md (frontmatter + philosophy + structural rules + worked example + quality checklist) per team-os example.</p>
+
+  <table>
+    <thead><tr><th style="width:18%">Skill</th><th>Purpose</th><th style="width:14%">Origin</th><th style="width:10%">Priority</th></tr></thead>
+    <tbody>
+      <tr><td><strong>plan-html</strong></td><td>Generate HTML plans like this one. Rules for structure, sections, callouts, editable blocks, save-to-workspace convention.</td><td><span class="tag transcript">Transcript</span></td><td class="center"><strong>P0</strong></td></tr>
+      <tr><td><strong>design-system-html</strong></td><td>Maintain <code>design/design-system.html</code> as the living source of truth for tokens, type, spacing, components. Refero-anchored.</td><td><span class="tag transcript">Transcript</span></td><td class="center"><strong>P0</strong></td></tr>
+      <tr><td><strong>prd-writer</strong></td><td>PRD format: problem, target persona, user stories, success metrics, scope (in/out), risks, open questions. Multi-persona-aware.</td><td><span class="tag team-os">Team-OS</span></td><td class="center"><strong>P0</strong></td></tr>
+      <tr><td><strong>engineering-plan</strong></td><td>Implementation plan format: overview, numbered steps, verification, cross-refs to PRD/RFC/schema. Code-ready output.</td><td><span class="tag team-os">Team-OS</span></td><td class="center">P1</td></tr>
+      <tr><td><strong>component-design</strong></td><td>UI component spec: props, variants, states, accessibility notes, persona-specific considerations, Tailwind tokens.</td><td><span class="tag new">New</span></td><td class="center">P1</td></tr>
+      <tr><td><strong>customer-call-summary</strong></td><td>Direct adaptation of team-os skill. Themes, requests, quotes, actions. Reverse-chronological multi-meeting files.</td><td><span class="tag team-os">Team-OS</span></td><td class="center">P1</td></tr>
+      <tr><td><strong>bug-investigation</strong></td><td>Investigation plan format: symptom, scope, repro, root cause hypotheses, fix, regression test.</td><td><span class="tag team-os">Team-OS</span></td><td class="center">P2</td></tr>
+      <tr><td><strong>verify-ui</strong></td><td>Use Playwright MCP to run a "did this feature work" loop: navigate, assert, screenshot, iterate. The verification half of the build-verify cycle.</td><td><span class="tag new">New</span></td><td class="center">P1</td></tr>
+      <tr><td><strong>domain-real-estate</strong></td><td>Glossary + deal lifecycle reference. Auto-loaded when domain terms appear. Reduces hallucination on cap rate, NOI, EMD, etc.</td><td><span class="tag new">New</span></td><td class="center">P1</td></tr>
+      <tr><td><strong>persona-empathy</strong></td><td>"Look at this feature from the &lt;persona&gt;'s lens." Switches between investor / broker / lender / attorney / title for review and design crit.</td><td><span class="tag new">New</span></td><td class="center">P1</td></tr>
+      <tr><td><strong>mock-data-real-estate</strong></td><td>Generate realistic mock properties, deals, parties, financials. Used by MSW handlers and Storybook fixtures.</td><td><span class="tag new">New</span></td><td class="center">P2</td></tr>
+    </tbody>
+  </table>
+
+  <details>
+    <summary>SKILL.md template (used by all skills)</summary>
+    <pre><code>---
+name: skill-name
+description: One-line summary — what this skill produces and when to invoke
+---
+
+# Skill Name
+
+## Philosophy &amp; when to use
+Why this skill exists. What problem it solves. When Claude should auto-invoke it vs. wait for explicit /skill-name request.
+
+## Structural rules
+The hard requirements — section order, naming conventions, frontmatter, formatting that must be consistent across every artifact this skill produces.
+
+## Worked example
+A complete, real example of skill output. Not pseudo-code — actual production-quality content.
+
+## Quality checklist
+- [ ] Item 1 (the thing that gets missed most often)
+- [ ] Item 2 (the trap that causes downstream rework)
+...
+
+## Related skills &amp; agents
+Cross-references: which agents own this skill, which other skills it composes with.</code></pre>
+  </details>
+</section>
+
+<!-- ============================================================ -->
+<section id="agents">
+  <h2><span class="num">07</span> Agent personas</h2>
+  <p class="section-lede">Seven roles for orchestrating PM, design, and dev work agentically. Each agent has a clear "when to invoke," a defined tool surface, and explicit ownership of certain skills.</p>
+
+  <table>
+    <thead><tr><th style="width:14%">Agent</th><th>When to invoke</th><th style="width:18%">Owns skills</th><th style="width:10%">Model</th></tr></thead>
+    <tbody>
+      <tr><td><strong>product-manager</strong></td><td>PRD drafting, customer call processing, prioritization, multi-persona scoping, success-metric definition.</td><td>prd-writer, customer-call-summary, persona-empathy</td><td class="center">sonnet</td></tr>
+      <tr><td><strong>designer</strong></td><td>UI/UX exploration, design-system maintenance, component design, mockups, visual review.</td><td>design-system-html, component-design</td><td class="center">sonnet</td></tr>
+      <tr><td><strong>frontend-engineer</strong></td><td>React/TanStack implementation, refactors, package selection, Vite/build config.</td><td>engineering-plan (executes)</td><td class="center">sonnet</td></tr>
+      <tr><td><strong>architect</strong></td><td>RFCs, data modeling, type/schema design, cross-cutting decisions. Higher reasoning for trade-off analysis.</td><td>engineering-plan (designs)</td><td class="center">opus</td></tr>
+      <tr><td><strong>researcher</strong></td><td>Competitive scans, domain research, "what do other tools do for X" investigations.</td><td>domain-real-estate (extends)</td><td class="center">sonnet</td></tr>
+      <tr><td><strong>reviewer</strong></td><td>Critique mode for PRDs, RFCs, design, code. Independent second-opinion. Doesn't write — only reviews.</td><td>(reviews all)</td><td class="center">opus</td></tr>
+      <tr><td><strong>qa-tester</strong></td><td>Verify a feature actually works in-browser. Uses Playwright + Chrome DevTools MCPs.</td><td>verify-ui, mock-data-real-estate</td><td class="center">sonnet</td></tr>
+    </tbody>
+  </table>
+
+  <details>
+    <summary>Agent file template</summary>
+    <pre><code>---
+name: agent-name
+description: When to invoke (be specific — used by Claude to auto-route)
+tools: Read, Write, Edit, Grep, Glob, ...
+model: sonnet | opus | haiku
+---
+
+You are the {role} for a multi-persona real estate deal ecosystem product.
+
+# Operating principles
+- Bullet list of how this role thinks and what they optimize for
+
+# Skills you own
+- skill-name-1: when to use
+- skill-name-2: when to use
+
+# Standards you uphold
+- The non-negotiables this role enforces
+
+# When to escalate
+- "Hand off to {other-agent} when..."
+- "Ask the human when..."</code></pre>
+  </details>
+</section>
+
+<!-- ============================================================ -->
+<section id="commands">
+  <h2><span class="num">08</span> Custom slash commands</h2>
+  <p class="section-lede">Three commands that orchestrate multi-step workflows used often enough to warrant a shortcut.</p>
+
+  <div class="grid-3">
+    <div class="card compact">
+      <h4>/new-feature</h4>
+      <p style="font-size:13px;color:var(--text-muted);margin:6px 0 0;">Kicks off the PRD → RFC → engineering-plan chain for a new feature. PM agent drives, hands off to architect, then to FE engineer for plan. Saves all artifacts to the right folders + updates feature-index.</p>
+    </div>
+    <div class="card compact">
+      <h4>/save-plan</h4>
+      <p style="font-size:13px;color:var(--text-muted);margin:6px 0 0;">Copies the current ephemeral plan from <code>~/.claude/plans/</code> into the workspace as <code>plans/YYYY-MM-DD-{slug}.html</code> (converting markdown→HTML if needed), and updates feature-index.yaml.</p>
+    </div>
+    <div class="card compact">
+      <h4>/update-context</h4>
+      <p style="font-size:13px;color:var(--text-muted);margin:6px 0 0;">Walks each folder and refreshes its CLAUDE.md doc index. Run after structural changes to keep context routing accurate.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="tweak">
+  <h2><span class="num">09</span> Tweak the plan</h2>
+  <p class="section-lede">Toggle items off, edit names/descriptions, then copy the resulting summary back to Claude. Per the Shihipar transcript: this is the editable micro-UI inside the plan.</p>
+
+  <div class="editable-block">
+    <h3>Skills to scaffold</h3>
+    <p class="hint">Uncheck any you want to defer. Click a name or description to edit.</p>
+    <div id="skills-list">
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="plan-html"><input type="text" value="HTML plan generation"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="design-system-html"><input type="text" value="Living design system, refero-styled"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="prd-writer"><input type="text" value="Multi-persona PRD format"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="engineering-plan"><input type="text" value="Implementation plan format"><div class="priority">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="component-design"><input type="text" value="UI component spec"><div class="priority">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="customer-call-summary"><input type="text" value="Adapted from team-os example"><div class="priority">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="bug-investigation"><input type="text" value="Investigation plan format"><div class="priority">P2</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="verify-ui"><input type="text" value="Playwright-driven UI verification"><div class="priority">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="domain-real-estate"><input type="text" value="Glossary + deal lifecycle"><div class="priority">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="persona-empathy"><input type="text" value="Multi-persona lens-switching"><div class="priority">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="mock-data-real-estate"><input type="text" value="Realistic mock data generator"><div class="priority">P2</div></div>
+    </div>
+  </div>
+
+  <div class="editable-block">
+    <h3>Agent personas</h3>
+    <p class="hint">Toggle any persona you don't want yet. You can always add more later.</p>
+    <div id="agents-list">
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="product-manager"><input type="text" value="PRDs, customer, prioritization"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="designer"><input type="text" value="UI/UX, design system"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="frontend-engineer"><input type="text" value="React + TanStack implementation"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="architect"><input type="text" value="RFCs, data modeling, trade-offs"><div class="priority">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="researcher"><input type="text" value="Competitive + domain research"><div class="priority">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="reviewer"><input type="text" value="Independent critique"><div class="priority">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="qa-tester"><input type="text" value="Playwright UI verification"><div class="priority">P1</div></div>
+    </div>
+  </div>
+
+  <div class="editable-block">
+    <h3>MCPs to install</h3>
+    <p class="hint">Refero is already installed. Toggle others you want to defer.</p>
+    <div id="mcps-list">
+      <div class="toggle-row disabled"><input type="checkbox" checked disabled><input type="text" value="refero" disabled><input type="text" value="Design references (already installed)" disabled><div class="priority P0">done</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="shadcn"><input type="text" value="Pull components on demand"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="playwright"><input type="text" value="Browser automation for verification"><div class="priority P0">P0</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="github"><input type="text" value="PR-driven workflow"><div class="priority">P1</div></div>
+      <div class="toggle-row"><input type="checkbox" checked data-default="on"><input type="text" value="chrome-devtools"><input type="text" value="Live browser inspection"><div class="priority">P1</div></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" onclick="generateSummary()">Generate summary →</button>
+    <button class="ghost" onclick="resetAll()">Reset to defaults</button>
+    <span style="color:var(--text-dim);font-size:13px;">Paste the output back into Claude to adjust the plan</span>
+  </div>
+
+  <div class="output" id="output-block" style="display:none;">
+    <h4>Copy this back to Claude</h4>
+    <textarea id="summary-output" readonly></textarea>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="verify">
+  <h2><span class="num">10</span> Verification</h2>
+  <p class="section-lede">How we'll know each piece actually works end-to-end.</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <h4>Config &amp; MCPs</h4>
+      <ul class="checklist">
+        <li><code>claude mcp list</code> shows 5 connected, all healthy</li>
+        <li><code>cat .claude/settings.json</code> shows clean, scoped permissions</li>
+        <li>GitHub MCP can list a test repo without errors</li>
+        <li>Playwright MCP can open a URL and return page title</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Folder &amp; routing</h4>
+      <ul class="checklist">
+        <li>Folder tree matches §04 exactly</li>
+        <li>Root CLAUDE.md &lt; 80 lines</li>
+        <li>Fresh session: "where do PRDs live?" answered without exploration</li>
+        <li>feature-index.yaml validates as YAML</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Skills</h4>
+      <ul class="checklist">
+        <li>All 11 SKILL.md files have full frontmatter + 4 required sections</li>
+        <li>Fresh session: "summarize this call" auto-invokes customer-call-summary</li>
+        <li>Fresh session: "plan X feature" auto-invokes plan-html and produces this format</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Agents &amp; commands</h4>
+      <ul class="checklist">
+        <li><code>/agents</code> lists all 7</li>
+        <li><code>/help</code> lists /new-feature, /save-plan, /update-context</li>
+        <li>Invoking PM agent in fresh session: produces role-appropriate intro</li>
+        <li><code>/save-plan</code> round-trips this file to workspace plans/</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="risks">
+  <h2><span class="num">11</span> Risks &amp; open questions</h2>
+
+  <table>
+    <thead><tr><th style="width:18%">Item</th><th>Detail</th><th style="width:14%">Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag risk">Risk</span> MCP package names</td><td>NPM packages for community MCPs (shadcn especially) churn. Names in §05 might be stale.</td><td>Verify each at install; have fallback alternatives ready.</td></tr>
+      <tr><td><span class="tag risk">Risk</span> refero not loaded</td><td>refero MCP was added in this session but tools won't load until next restart. Can't validate refero-anchored styling until then.</td><td>Use Anthropic-style tokens by hand for now (this file already does); refine in next session.</td></tr>
+      <tr><td><span class="tag risk">Risk</span> GitHub auth</td><td>GitHub MCP needs a PAT or <code>gh</code> auth. Setup adds friction.</td><td>Defer GitHub MCP to its own short setup step; document required scopes.</td></tr>
+      <tr><td><span class="tag todo">Q</span> Domain depth</td><td>Persona empathy and domain-real-estate skills are only as good as the seed knowledge. Need user input on which sub-domains matter most (acquisitions? syndications? development?).</td><td>Stub the skills with placeholders; ask in first prototype-planning session.</td></tr>
+      <tr><td><span class="tag todo">Q</span> Plan-mode constraint</td><td>This plan currently lives only in <code>~/.claude/plans/...md</code>. Saving to workspace requires exiting plan mode first.</td><td>P1 of execution moves it to workspace; that's the first real action.</td></tr>
+      <tr><td><span class="tag todo">Q</span> Prototype scope</td><td>"Multi-persona deal hub" is broad. First MVP feature is undefined.</td><td>Out of scope for this plan. The whole point is to be ready to plan that next.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============================================================ -->
+<section id="next">
+  <h2><span class="num">12</span> Next session (after this plan ships)</h2>
+  <ol>
+    <li>Restart Claude Code — refero MCP loads, custom commands &amp; agents become visible.</li>
+    <li>Quick smoke: <code>claude mcp list</code> + <code>/agents</code> + <code>/help</code>.</li>
+    <li>Open <code>plans/2026-05-23-environment-setup.html</code> in a browser to confirm rendering.</li>
+    <li>Start the first product-planning session: <strong>"Use my product-manager agent and prd-writer skill to plan the deal-hub MVP for a multi-persona ecosystem. Interview me to clarify scope before writing anything."</strong></li>
+    <li>Output of that session: a saved PRD + HTML plan for the prototype's first feature, ready to hand to the architect &amp; FE engineer.</li>
+  </ol>
+</section>
+
+<footer>
+  Plan generated 2026-05-23 · Real Estate Deal Ecosystem · using the (about-to-exist) plan-html skill
+</footer>
+
+<script>
+function generateSummary() {
+  const collect = (id) => {
+    const rows = document.querySelectorAll('#' + id + ' .toggle-row');
+    const on = [], off = [];
+    rows.forEach(r => {
+      const cb = r.querySelector('input[type=checkbox]');
+      const inputs = r.querySelectorAll('input[type=text]');
+      const name = inputs[0].value.trim();
+      const desc = inputs[1].value.trim();
+      const def = cb.getAttribute('data-default') === 'on';
+      if (cb.checked) on.push({name, desc, changed: !def || inputs[0].defaultValue !== name || inputs[1].defaultValue !== desc});
+      else if (def) off.push({name, desc});
+    });
+    return {on, off};
+  };
+
+  const skills = collect('skills-list');
+  const agents = collect('agents-list');
+  const mcps = collect('mcps-list');
+
+  let out = "# Plan revisions for environment-setup\n\n";
+
+  const renderSection = (title, data) => {
+    let s = `## ${title}\n\n`;
+    if (data.on.length) {
+      s += "**Keep / include:**\n";
+      data.on.forEach(i => { s += `- ${i.name} — ${i.desc}${i.changed ? ' _(edited)_' : ''}\n`; });
+      s += "\n";
+    }
+    if (data.off.length) {
+      s += "**Remove / defer:**\n";
+      data.off.forEach(i => { s += `- ~~${i.name}~~ — ${i.desc}\n`; });
+      s += "\n";
+    }
+    return s;
+  };
+
+  out += renderSection("Skills", skills);
+  out += renderSection("Agents", agents);
+  out += renderSection("MCPs", mcps);
+  out += "---\nPaste this back to Claude to update the plan.\n";
+
+  document.getElementById('summary-output').value = out;
+  document.getElementById('output-block').style.display = 'block';
+  document.getElementById('output-block').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+function resetAll() {
+  document.querySelectorAll('.toggle-row input[type=checkbox]:not([disabled])').forEach(cb => {
+    cb.checked = cb.getAttribute('data-default') === 'on';
+  });
+  document.querySelectorAll('.toggle-row input[type=text]:not([disabled])').forEach(inp => {
+    inp.value = inp.defaultValue;
+  });
+  document.getElementById('output-block').style.display = 'none';
+}
+</script>
+
+</body>
+</html>

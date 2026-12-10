@@ -1,0 +1,49 @@
+# project-profile.yaml
+#
+# The PRODUCT SHAPE of this project. The generic harness agents/skills read this
+# instead of hardcoding "five personas" or "prototype/design-system". A second
+# project supplies its own profile and the same harness builds for it unchanged.
+# Generated for real-estate-deal-ecosystem 2026-06-03; factory-init generates this.
+# See plans/2026-06-03-three-systems-decoupling.html (Flavors B + C).
+
+name: real-estate-deal-ecosystem
+summary: >
+  Multi-persona real estate deal hub - investor, broker, lender, attorney, title
+  coordinating on shared deals.
+
+# Personas this product serves. Generic agents (story-writer, spec-writer,
+# implementation-validator, persona-empathy) treat THIS list as authoritative -
+# never an assumed five. A single-persona product lists one; a non-persona
+# product sets `personas: []`.
+personas:
+  - investor
+  - broker
+  - lender
+  - attorney
+  - title
+
+# Buildable packages the factory targets, with their layer conventions. Builders
+# read this list rather than assuming "prototype" + "design-system".
+packages:
+  - name: prototype
+    role: app
+    backendStyle: msw          # msw | real | none
+    uiDirs: [src/components, src/features, src/pages]
+    dataDirs: [src/lib, src/mocks]
+  - name: design-system
+    role: design-system        # the single source of visual truth for this project
+    backendStyle: none
+    uiDirs: [src/patterns, src/ui, src/pages]
+    dataDirs: [src/lib]
+
+# Whether UI work must pass a computed-style conformance test against the
+# design-system's real token values (the HARD GATE). Projects without a design
+# system set this false.
+designSystemGate: true
+
+# Where domain terminology + lifecycle live, so story/spec agents pull correct
+# terms generically instead of assuming real estate.
+domain:
+  skill: domain-real-estate
+  docs: docs/domain/
+  lifecycle: sourcing -> LOI -> DD -> closing -> asset management -> exit
